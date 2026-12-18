@@ -1,0 +1,43 @@
+# Windows, editors and builds
+Thumbs.db
+Desktop.ini
+.vs/
+.vscode/
+.idea/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.exe
+*.pdb
+*.dll
+*.zip
+/app/QuotaDesk.ico
+
+# Tests produce snapshots, temporary profiles and isolated history folders.
+/qa/*
+!/qa/*.cs
+!/qa/check.ps1
+
+# Never commit local account state, logs or signing material.
+.codex/
+QuotaDesk/
+Profiles/
+sessions/
+archived_sessions/
+auth.json
+config.toml
+.env
+.env.*
+*.dat
+*.pid
+*.db
+*.db-*
+*.sqlite*
+*.jsonl
+*.log
+*.pfx
+*.p12
+*.pem
+*.key
+*.token
