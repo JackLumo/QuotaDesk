@@ -1,0 +1,399 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Globalization;
+using System.Windows.Threading;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Diagnostics;
+using System.Linq;
+using QuotaDesk;
+internal static class UiTests {
+    static void Assert(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("PASS "+name);}
+    static T Find<T>(FrameworkElement elem,string name)where T:FrameworkElement{
+        if(elem==null)return null;
+        if(elem.Name==name&&elem is T)return elem as T;
+        foreach(var node in LogicalTreeHelper.GetChildren(elem)){
+            var result=Find<T>(node as FrameworkElement,name);if(result!=null)return result;
+        }
+        return null;
+    }
+    static void Click(Button b){if(b==null||!b.IsEnabled)throw new Exception("Unavailable test button");b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+    static bool HasText(FrameworkElement root,string text){
+        if(root==null)return false;
+        var label=root as TextBlock;
+        if(label!=null&&label.Text==text)return true;
+        foreach(var node in LogicalTreeHelper.GetChildren(root))if(HasText(node as FrameworkElement,text))return true;
+        return false;
+    }
+    static void Pump(int delay){
+        var frame=new DispatcherFrame();
+        var interval=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(delay)};
+        interval.Tick+=delegate{interval.Stop();frame.Continue=false;};interval.Start();Dispatcher.PushFrame(frame);
+    }
+    static void CheckQuotaLinks(Desk d,FrameworkElement root,string address,string surface){
+        var panel=(Grid)d.Win.FindName("DetailsPanel");
+        var info=(StackPanel)d.Win.FindName("DetailItems");
+        foreach(bool weekly in new[]{false,true}){
+            var link=Find<Button>(root,weekly?"WeeklyQuota":"ShortQuota");
+            Assert(link!=null&&Find<TextBlock>(link,weekly?"WeeklyReset":"ShortReset")!=null,surface+" time inside quota button");
+            Click(link);
+            var focus=Find<Border>(info,weekly?"WeeklyDetail":"ShortDetail");
+            var other=Find<Border>(info,weekly?"ShortDetail":"WeeklyDetail");
+            Assert(panel.Visibility==Visibility.Visible&&HasText(info,address)&&focus.BorderBrush!=System.Windows.Media.Brushes.Transparent&&other.BorderBrush==System.Windows.Media.Brushes.Transparent,surface+" opens correct account and highlights clicked period");
+            Assert(Find<Button>(info,"ShortQuota")==null&&Find<Button>(info,"WeeklyQuota")==null,"no nested quota triggers");
+            Click((Button)d.Win.FindName("CloseDetails"));
+        }
+    }
+    static void Release(FrameworkElement target){
+        if(target==null)throw new Exception("Missing click target");
+        target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left){RoutedEvent=Mouse.MouseUpEvent});
+    }
+    static void Dates(FrameworkElement view,Entry e,bool detail=false){
+        var date=Find<TextBlock>(view,"PlanDate");
+        Assert(date!=null&&date.Text.EndsWith(e.Billing.Date.Substring(0,10).Replace("-","/")),"subscription includes year on "+view.Name);
+        ResetTimes(view,e,detail);
+    }
+    static void ResetTimes(FrameworkElement view,Entry e,bool detail=false){
+        foreach(bool weekly in new[]{false,true}){
+            Meter m=weekly?e.Long:e.Short;
+            var label=Find<TextBlock>(view,weekly?"WeeklyReset":"ShortReset");
+            string due=m.Reset.Value.ToString(detail?"yyyy/MM/dd HH:mm":"MM/dd HH:mm",CultureInfo.InvariantCulture);
+            Assert(label!=null&&label.Text==due+" 重置",m.Period+" reset includes local date and time on "+view.Name);
+        }
+    }
+    static void AssertFits(FrameworkElement root,params string[] names){
+        foreach(string name in names){
+            var label=Find<TextBlock>(root,name);
+            var test=new TextBlock{FontFamily=label.FontFamily,FontSize=label.FontSize,FontWeight=label.FontWeight,Text=label.Text};
+            System.Windows.Media.TextOptions.SetTextFormattingMode(test,System.Windows.Media.TextOptions.GetTextFormattingMode(label));
+            test.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
+            Assert(label.ActualWidth+1>=test.DesiredSize.Width,name+" fits at minimum width");
+        }
+    }
+    static void Centered(Desk d){
+        var panel=(Grid)d.Win.FindName("DetailsPanel");
+        var dialog=(Border)d.Win.FindName("DetailDialog");
+        Point p=dialog.TranslatePoint(new Point(dialog.ActualWidth/2,dialog.ActualHeight/2),panel);
+        Assert(dialog.ActualHeight>0&&Math.Abs(p.X-panel.ActualWidth/2)<1.1&&Math.Abs(p.Y-panel.ActualHeight/2)<1.1&&
+            dialog.ActualHeight<=panel.ActualHeight-38,"centered popup stays inside the client area");
+    }
+    static Entry Fake(int i){
+        var addresses=new[]{"arbor@sample.test","cedar@example.com","lucid@sample.test","moss@sample.test","blue@sample.test"};
+        var e=new Entry{Index=i+1,Home=Path.GetFullPath("fake-"+Guid.NewGuid().ToString("N")),Email=addresses[i],Plan="PLUS",Authorized=true,UserId="sample"+i,UsageAllowed=true,
+            Attempted=DateTime.Today.AddHours(9).AddMinutes(36).AddSeconds(10+i),Cached=true,Credits="0",Cards=new ResetInfo{Count=i==1?2:0},
+            Short=new Meter{Minutes=300,Left=new[]{84,97,14,63,77}[i],Reset=DateTime.Today.AddHours(12).AddMinutes(i*7+19)},
+            Long=new Meter{Minutes=10080,Left=new[]{65,83,38,29,56}[i],Reset=DateTime.Today.AddDays(i+1).AddHours(8+i).AddMinutes(8*i)},
+            Billing=new Subscription{Date=DateTime.Today.AddDays(7+i*5).ToString("yyyy-MM-dd")+" 10:18",Kind="本期有效至"}};
+        e.Checked=e.Attempted;
+        if(i==1)e.Cards.Expiries=new[]{(long)(DateTime.UtcNow.AddDays(4)-new DateTime(1970,1,1)).TotalSeconds,(long)(DateTime.UtcNow.AddDays(8)-new DateTime(1970,1,1)).TotalSeconds};
+        return e;
+    }
+    public static void Run(Desk d){
+        var rows=(StackPanel)d.Win.FindName("Rows");
+        var filter=(ComboBox)d.Win.FindName("Filter");var mask=(CheckBox)d.Win.FindName("Mask");
+        mask.IsChecked=true;
+        var items=Enumerable.Range(0,5).Select(Fake).ToArray();
+        d.LoadRows(items);
+        var address=Find<TextBlock>((FrameworkElement)rows.Children[0],"Address");
+        Assert(address.Text.Contains("•••")&&!address.Text.Contains("arbor")&&address.ToolTip.ToString()==address.Text,"mask does not leak full address in hover");
+        string copied=null;d.CopySink=x=>copied=x;
+        var copy=Find<Button>((FrameworkElement)rows.Children[0],"CopyEmail");Click(copy);
+        var toast=(TextBlock)d.Win.FindName("ToastText");
+        Assert(copied==items[0].Email&&!toast.Text.Contains(copied)&&copy.Tag as string=="copied","copy full email while masked, private confirmation");
+        Assert(!Desk.CanCopy(new Entry())&&!Desk.CanCopy(new Entry{Email="x@domain.test\nmore"}),"block empty or multiline address");
+        var m=Find<Button>((FrameworkElement)rows.Children[1],"RowMenu");
+        ((MenuItem)m.ContextMenu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert(copied==items[1].Email,"copy from account menu selects correct account");
+        var first=(FrameworkElement)rows.Children[0];
+        var second=(FrameworkElement)rows.Children[1];
+        var panel=(Grid)d.Win.FindName("DetailsPanel");
+        var main=(Grid)d.Win.FindName("MainPanel");
+        Assert(panel.Visibility==Visibility.Collapsed,"copy actions do not open details");
+        Dates(first,items[0]);
+        Release(first);Release(Find<StackPanel>(first,"AccountStatus"));
+        Release(Find<TextBlock>(first,"PlanDate"));Release(Find<StackPanel>(second,"TicketCount"));
+        Assert(panel.Visibility==Visibility.Collapsed,"row background, status, plan and tickets stay passive");
+        CheckQuotaLinks(d,first,address.Text,"list");
+        var btn=Find<Button>(first,"DetailButton");
+        Assert(Find<TextBlock>(btn,"Address")==address,"account link only wraps the address");
+        Click(btn);
+        Assert(panel.Visibility==Visibility.Visible&&main.IsEnabled&&!main.IsHitTestVisible,"account name opens a modal popup");
+        var info=(StackPanel)d.Win.FindName("DetailItems");
+        Assert(HasText(info,address.Text)&&Find<Button>(info,"DetailButton")==null,"correct masked account without nested details");
+        Dates(info,items[0],true);
+        Click((Button)d.Win.FindName("DetailCopy"));
+        Assert(copied==items[0].Email&&panel.Visibility==Visibility.Visible,"copy current detail email without changing the modal");
+        Click((Button)d.Win.FindName("CloseDetails"));
+        Assert(panel.Visibility==Visibility.Collapsed&&main.IsEnabled&&main.IsHitTestVisible&&info.Children.Count==0,"close restores main view and clears details");
+        ((MenuItem)m.ContextMenu.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert(panel.Visibility==Visibility.Visible&&HasText(info,Find<TextBlock>(second,"Address").Text),"menu opens the correct account");
+        ((Border)d.Win.FindName("Shade")).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left){RoutedEvent=UIElement.MouseLeftButtonDownEvent});
+        Assert(panel.Visibility==Visibility.Collapsed&&main.IsEnabled&&main.IsHitTestVisible,"backdrop dismisses popup");
+        var avatar=Find<Button>(second,"AvatarButton");
+        Click(avatar);
+        Assert(HasText(info,Find<TextBlock>(second,"Address").Text)&&Find<Button>(info,"AvatarButton")==null,"avatar opens correct row without nested avatar actions");
+        Assert(!panel.HasAnimatedProperties&&panel.Opacity==1&&((Border)d.Win.FindName("DetailDialog")).Effect==null,"modal skips opacity animation and blur");
+        Click((Button)d.Win.FindName("CloseDetails"));
+        var cycle=Stopwatch.StartNew();
+        for(int i=0;i<20;i++){
+            Click(i%2==0?avatar:btn);
+            if(!HasText(info,i%2==0?Find<TextBlock>(second,"Address").Text:address.Text))throw new Exception("Stale details");
+            Click((Button)d.Win.FindName("CloseDetails"));
+        }
+        Assert(info.Children.Count==0&&main.IsHitTestVisible&&panel.Visibility==Visibility.Collapsed,"rapid open and close never retains old rows");
+        Console.WriteLine("DETAIL-CYCLES ms="+cycle.ElapsedMilliseconds);
+        var edge=Fake(0);
+        edge.Billing=new Subscription{Kind="下次账单",Date="2031-01-01"};
+        edge.Short.Reset=new DateTime(2030,12,31,23,47,0);
+        edge.Long.Reset=new DateTime(2031,1,4,0,8,0);
+        d.LoadRows(new[]{edge});
+        Dates(rows,edge);
+        Assert(HasText(rows,"下次账单 2031/01/01"),"year-only rollover preserves the billing label");
+        edge.Long.Reset=null;edge.Billing=null;d.Draw();
+        Assert(HasText(rows,"重置时间未知")&&HasText(rows,"订阅日期未取得"),"missing dates are not guessed");
+        d.LoadRows(items);
+        var head=(Grid)d.Win.FindName("Head");
+        Click((Button)head.Children[2]);Assert(d.Showing().First().Index==3,"ascending short allowance");
+        Click((Button)head.Children[2]);Assert(d.Showing().First().Index==2,"descending short allowance");
+        Click((Button)head.Children[2]);Assert(d.Showing().First().Index==1,"reset table order");
+        Click((Button)d.Win.FindName("LowFilter"));Assert(rows.Children.Count==1&&filter.SelectedIndex==2,"clickable summary filter");
+        Click((Button)d.Win.FindName("AllFilter"));Assert(rows.Children.Count==5,"show all metrics");
+        var search=(TextBox)d.Win.FindName("Search");
+        search.Text="unmatched";Assert(rows.Children.Count==0&&((Button)d.Win.FindName("Reset")).Visibility==Visibility.Visible,"actionable empty search");
+        Click((Button)d.Win.FindName("Reset"));Assert(rows.Children.Count==5&&search.Text=="","clear all filters");
+        TestBatch(d);
+        Click((Button)d.Win.FindName("GridMode"));
+        TestBatch(d);
+        var refreshed=(Panel)d.Win.FindName("Tiles");
+        Assert(refreshed.Children.Count==6&&refreshed.Children.Cast<FrameworkElement>().Take(5).All(r=>HasText(r,"77%")),"card view displays all refreshed quotas");
+        Click((Button)d.Win.FindName("ListMode"));
+        TestPipeline(d);
+        d.LoadRows(items);
+        ((Border)d.Win.FindName("Toast")).Visibility=Visibility.Collapsed;
+        var st=(TextBlock)d.Win.FindName("Status");
+        st.Text="单击「切换并重启」会直接关闭 Codex，3 秒后仍在运行将强制结束。请先保存工作。";
+        d.Win.Width=1440;d.Win.Height=934;
+        Assert(!HasText(rows,"当前窗口"),"no current marker when no running window was verified");
+        d.SimulateWindow(items[0]);
+        var current=Find<Border>((FrameworkElement)rows.Children[0],"CurrentWindow");
+        Assert(IsMonitor(current)&&current.Background.ToString()=="#FFDCF5E9","current window uses the mint 1.7 desktop SVG and caption");
+        Assert(HasText((StackPanel)d.Win.FindName("Hero"),"ar•••@sample.test"),"current profile header respects masking");
+        Assert(HasText((FrameworkElement)d.Win.FindName("Rings"),"84%")&&HasText((FrameworkElement)d.Win.FindName("Rings"),"65%"),"both quota rings show the selected profile");
+        var rings=(Panel)d.Win.FindName("Rings");ResetTimes(rings,items[0]);
+        Release(current);
+        Assert(panel.Visibility==Visibility.Collapsed,"current marker stays passive");
+        CheckQuotaLinks(d,rings,"ar•••@sample.test","header");
+        Click(Find<Button>((StackPanel)d.Win.FindName("Hero"),"DetailButton"));
+        Assert(panel.Visibility==Visibility.Visible&&HasText(info,"ar•••@sample.test"),"current account email opens its own details");
+        Click((Button)d.Win.FindName("CloseDetails"));
+        d.SimulateWindow(items[1]);
+        Assert(!IsMonitor(Find<Border>((FrameworkElement)rows.Children[0],"CurrentWindow"))&&IsMonitor(Find<Border>((FrameworkElement)rows.Children[1],"CurrentWindow")),"monitor follows a changed window");
+        Test.Snap(d,"design",1410,890);
+        Click((Button)d.Win.FindName("GridMode"));
+        var cards=(Panel)d.Win.FindName("Tiles");
+        Assert(cards.Children.Count==6&&IsMonitor(Find<Border>((FrameworkElement)cards.Children[1],"CurrentWindow")),"card view has current-window icon and add button");
+        var card=(FrameworkElement)cards.Children[1];
+        Dates(card,items[1]);Release(card);
+        Assert(panel.Visibility==Visibility.Collapsed,"card whitespace stays passive");
+        CheckQuotaLinks(d,card,"ce•••@example.com","card");
+        Click(Find<Button>(card,"DetailButton"));
+        Assert(panel.Visibility==Visibility.Visible&&HasText(info,"ce•••@example.com"),"card email opens corresponding account");
+        Click((Button)d.Win.FindName("CloseDetails"));
+        Click(Find<Button>(card,"AvatarButton"));
+        Assert(panel.Visibility==Visibility.Visible&&HasText(info,"ce•••@example.com"),"card avatar opens a centered popup");
+        Click((Button)d.Win.FindName("CloseDetails"));
+        Test.Snap(d,"cards",1410,1060);
+        Click((Button)d.Win.FindName("LowFilter"));
+        Assert(cards.Children.Count==1&&!HasText(cards,"当前窗口")&&HasText((StackPanel)d.Win.FindName("Hero"),"ce•••@example.com"),"filtering does not change the current account");
+        Click((Button)d.Win.FindName("AllFilter"));
+        Click((Button)d.Win.FindName("ListMode"));
+        Assert(rows.Children.Count==5&&IsMonitor(Find<Border>((FrameworkElement)rows.Children[1],"CurrentWindow")),"list view retains current window");
+        Click(Find<Button>((FrameworkElement)rows.Children[1],"DetailButton"));Pump(230);
+        Test.Snap(d,"detail",1410,890);Centered(d);Click((Button)d.Win.FindName("CloseDetails"));
+        Click(Find<Button>((FrameworkElement)rows.Children[1],"WeeklyQuota"));
+        Test.Snap(d,"weekly",1410,890);Centered(d);Click((Button)d.Win.FindName("CloseDetails"));
+        d.Win.Width=980;d.Win.Height=670;
+        d.Draw();Test.Snap(d,"compact",960,630);
+        AssertFits(rows,"PlanDate","ShortReset","WeeklyReset");AssertFits(rings,"ShortReset","WeeklyReset");
+        Click(Find<Button>((FrameworkElement)rows.Children[1],"DetailButton"));Pump(200);
+        Test.Snap(d,"compactdetail",960,580);Centered(d);
+        Click((Button)d.Win.FindName("CloseDetails"));
+        Click((Button)d.Win.FindName("GridMode"));Test.Snap(d,"narrowcards",960,665);
+        AssertFits(cards,"PlanDate","ShortReset","WeeklyReset");
+        Click((Button)d.Win.FindName("ListMode"));
+        d.SimulateWindow(null);
+        Assert(!HasText(rows,"当前窗口"),"current marker clears when its window closes");
+        Assert(!rings.Children.OfType<Button>().Any(),"unmatched window has no clickable ring");
+        TestLocalEvents(d);
+        TestRefreshSettings(d);
+    }
+    static string SampleUsage(DateTime now,long end,long week){
+        var item=new{timestamp=now.ToString("o",CultureInfo.InvariantCulture),ordinal=101,type="event_msg",
+          payload=new{type="token_count",rate_limits=new{limit_id="codex",plan_type="plus",
+             primary=new{used_percent=19.5,window_minutes=300,resets_at=end},
+             secondary=new{used_percent=38,window_minutes=10080,resets_at=week}}}};
+        return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(item);
+    }
+    static bool CanApply(UsageEvent u,Entry e,Entry[] list,DateTime utc){
+        return u.Evaluate(e,list,utc)==UsageEvent.Decision.Apply;
+    }
+    static void TestLocalEvents(Desk d){
+        var utc=DateTime.UtcNow;
+        var epoch=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc);
+        long t=(long)(utc-epoch).TotalSeconds;
+        string json=SampleUsage(utc,t+2400,t+70000);
+        var u=UsageEvent.Parse(json);
+        Assert(u!=null&&u.Short.Left==80.5&&u.Long.Left==62,"local event maps both remaining percentages");
+        Assert(UsageEvent.Parse(json.Replace("token_count","agent_message"))==null&&UsageEvent.Parse(json.Replace("\"codex\"","\"other\""))==null,"ignore non-quota events and other rate buckets");
+        Assert(UsageEvent.Parse("{bad")==null&&UsageEvent.Parse(json.Replace("rate_limits","empty"))==null,"invalid or missing limits stay unknown");
+        Assert(UsageEvent.Parse(SampleUsage(utc,t-1,t-1))==null,"expired windows do not apply");
+        var item=Fake(0);item.Short.Reset=epoch.AddSeconds(t+2400).ToLocalTime();item.Long.Reset=epoch.AddSeconds(t+70000).ToLocalTime();
+        item.Checked=item.Attempted=utc.AddMinutes(-4).ToLocalTime();
+        var other=Fake(1);other.Short.Reset=item.Short.Reset;other.Long.Reset=item.Long.Reset;
+        var list=new[]{item,other};
+        Assert(!CanApply(u,item,list,utc),"reject ambiguous shared-history matches");
+        other.Long.Reset=other.Long.Reset.Value.AddHours(1);
+        Assert(CanApply(u,item,list,utc)&&!CanApply(u,other,list,utc),"unique window match only");
+        Assert(!CanApply(u,item,list,utc.AddMinutes(3))&&!CanApply(u,item,list,utc.AddMinutes(-1)),"stale and future events ignored");
+        item.NeedsLogin=true;Assert(!CanApply(u,item,list,utc),"local telemetry cannot restore a signed-out row");item.NeedsLogin=false;
+        item.Checked=DateTime.Now.AddSeconds(3);Assert(!CanApply(u,item,list,utc),"manual result newer than event wins");item.Checked=item.Attempted;
+        var billing=item.Billing;var cards=item.Cards;var attempt=item.Attempted;
+        d.LoadRows(list);d.SimulateWindow(other);d.SimulateLocal(item,u);
+        Assert(item.Short.Left==84,"other current window cannot receive the event");
+        d.SimulateWindow(item);
+        var control=(Button)d.Win.FindName("Manual");
+        var late=UsageEvent.Parse(SampleUsage(utc.AddSeconds(-120),t+2400,t+70000));
+        d.SimulateLocal(item,late);
+        Assert(HasText(control,"本地同步 · 开")&&item.Short.Left==84,"old event does not produce a warning at startup");
+        var conflict=UsageEvent.Parse(SampleUsage(utc,t+3800,t+70000));
+        d.SimulateLocal(item,conflict);
+        Assert(HasText(control,"本地同步 · 等待")&&control.ToolTip.ToString().Contains("重置时间")&&item.Short.Left==84,"mismatch keeps cached result and gives a reason");
+        other.Long.Reset=item.Long.Reset;d.SimulateLocal(item,u);
+        Assert(control.ToolTip.ToString().Contains("多个账号")&&item.Short.Left==84,"duplicate window leaves both accounts untouched");
+        other.Long.Reset=other.Long.Reset.Value.AddHours(1);
+        var replacement=Fake(0);replacement.Home=item.Home;replacement.Checked=item.Checked;
+        d.SimulateLocal(replacement,null);
+        Assert(HasText(control,"本地同步 · 开")&&!control.ToolTip.ToString().Contains("多个账号"),"same-profile refresh clears previous warning");
+        d.SimulateLocal(item,conflict);d.SimulateLocal(item,u);
+        Assert(HasText(control,"本地同步 · 开")&&control.ToolTip.ToString().Contains("最近"),"next valid event resumes sync");
+        Assert(item.Short.Left==80.5&&item.Long.Left==62&&other.Short.Left==97&&HasText((StackPanel)d.Win.FindName("Rows"),"80.5%")&&
+           HasText((Panel)d.Win.FindName("Rings"),"62%"),"event updates active row and header only");
+        Assert(item.Attempted==attempt&&item.Billing==billing&&item.Cards==cards&&!CanApply(u,item,list,utc),"manual timestamp, subscription, credits preserved and duplicates skipped");
+        Click((Button)d.Win.FindName("GridMode"));
+        var next=UsageEvent.Parse(SampleUsage(utc.AddSeconds(1),t+2400,t+70000));next.Short.Left=71;
+        d.SimulateLocal(item,next);
+        Assert(HasText((Panel)d.Win.FindName("Tiles"),"71%"),"active card updated in place");
+        var baseDir=Path.GetFullPath("qa-live-"+Guid.NewGuid().ToString("N"));
+        var dir=Directory.CreateDirectory(Path.Combine(baseDir,"2031","01","12")).FullName;
+        var file=Path.Combine(dir,"rollout-2031-01-12T09-30-10-"+Guid.NewGuid().ToString("D")+"_"+Guid.NewGuid().ToString("D")+".jsonl");
+        File.WriteAllText(file,json+"\n");
+        int received=0;
+        using(var done=new ManualResetEvent(false))
+        using(var watch=new QuotaWatch(baseDir,x=>{if(x.Short.Left==80.5){Interlocked.Increment(ref received);done.Set();}},()=>{})){
+            var line=SampleUsage(DateTime.UtcNow.AddMilliseconds(10),t+2400,t+70000);
+            File.AppendAllText(file,"{\"type\":\"unrelated\"}\n"+line.Substring(0,55));
+            Assert(!done.WaitOne(420),"watcher ignores prior lines and incomplete records");
+            File.AppendAllText(file,line.Substring(55)+"\n");
+            Assert(done.WaitOne(3600)&&received==1,"local file event joins split append without a network query");
+        }
+        File.AppendAllText(file,json+"\n");
+        Assert(received==1,"disposed watcher remains idle");
+    }
+    static bool IsMonitor(Border marker){
+        if(marker==null)return false;
+        var content=marker.Child as StackPanel;
+        var glyph=content.Children[0] as Viewbox;
+        return glyph!=null&&glyph.Tag as string=="screen"&&HasText(content,"当前窗口")&&
+          ((System.Windows.Shapes.Path)((Canvas)glyph.Child).Children[0]).Data.Bounds.Width>=18;
+    }
+    static void TestRefreshSettings(Desk d){
+        var root=Directory.CreateDirectory(Path.GetFullPath("ui-batch-timer-"+Guid.NewGuid().ToString("N"))).FullName;
+        Click((Button)d.Win.FindName("ListMode"));
+        var pref=Path.Combine(root,"interval.txt");d.TestPreferences(pref);
+        var menu=(ComboBox)d.Win.FindName("AutoRefresh");
+        var button=(Button)d.Win.FindName("Refresh");
+        Assert(menu.SelectedIndex==0&&d.ArmedMinutes==0&&d.LocalDefault,"local sync defaults on and network schedule is off");
+        Assert(Desk.ReadMinutes(pref)==0,"missing preference is off");
+        File.WriteAllText(pref,"13");Assert(Desk.ReadMinutes(pref)==0,"non-menu preference is off");
+        var intervals=new[]{0,1,5,10,20,30,60};
+        Assert(menu.Items.Count==7&&menu.Items[0].ToString()=="关闭"&&menu.Items[6].ToString()=="1 小时","six network intervals plus off");
+        Assert(d.Win.Title=="QuotaDesk（额度管家）"&&((Image)d.Win.FindName("Logo")).Source.Width>0,"requested product title and logo");
+        var rows=Enumerable.Range(0,2).Select(i=>new Entry{Index=i+1,Home=Directory.CreateDirectory(Path.Combine(root,"acct"+i)).FullName}).ToArray();
+        d.LoadRows(rows);
+        Func<int,string> reads=i=>File.Exists(Path.Combine(rows[i].Home,"reads.txt"))?File.ReadAllText(Path.Combine(rows[i].Home,"reads.txt")):"";
+        Action wait=()=>{var t=Stopwatch.StartNew();while(!button.IsEnabled&&t.ElapsedMilliseconds<12000)Pump(25);};
+        for(int i=1;i<intervals.Length;i++){
+            menu.SelectedIndex=i;
+            Assert(d.ArmedMinutes==intervals[i]&&Desk.ReadMinutes(pref)==intervals[i],"timer and saved preference for "+intervals[i]+" min");
+        }
+        menu.SelectedIndex=0;
+        d.TickForTest();d.AfterSwitchForTest(rows[0],false);
+        Assert(d.ArmedMinutes==0&&Desk.ReadMinutes(pref)==0&&button.IsEnabled&&reads(0)==""&&reads(1)=="","off, canceled and no-op switches issue no queries");
+        d.AfterSwitchForTest(rows[1],true);
+        d.AfterSwitchForTest(rows[1],true);wait();
+        Assert(button.IsEnabled&&reads(0)==""&&reads(1)=="1"&&d.ArmedMinutes==0,"successful switch reads only target once even when schedule is off");
+        d.AfterSwitchForTest(rows[1],true);
+        Assert(button.IsEnabled,"stale switch row ignored");
+        menu.SelectedIndex=1;
+        var search=(TextBox)d.Win.FindName("Search");search.Text="acct1";
+        var view=(StackPanel)d.Win.FindName("Rows");
+        Click(Find<Button>((FrameworkElement)view.Children[0],"AvatarButton"));
+        d.TickForTest();
+        Assert(((Grid)d.Win.FindName("DetailsPanel")).Visibility==Visibility.Visible&&reads(0)==""&&reads(1)=="1","no refresh while details are being read");
+        Click((Button)d.Win.FindName("CloseDetails"));
+        if(Environment.GetEnvironmentVariable("QD_QA_MINUTE")=="1"){
+            var elapsed=Stopwatch.StartNew();
+            while(button.IsEnabled&&elapsed.ElapsedMilliseconds<68000)Pump(50);
+            Assert(!button.IsEnabled&&elapsed.ElapsedMilliseconds>57500,"one-minute timer fires without a manual trigger");
+            Console.WriteLine("Timer actual ms="+elapsed.ElapsedMilliseconds);
+        }else d.TickForTest();
+        d.TickForTest();wait();
+        Assert(reads(0)=="1"&&reads(1)=="11"&&button.IsEnabled,"timer queries every account despite filter and skips overlapping ticks");
+        menu.SelectedIndex=0;d.TickForTest();search.Clear();
+        Assert(button.IsEnabled&&reads(1)=="11"&&d.ArmedMinutes==0,"switching off disarms the timer");
+    }
+    static void TestBatch(Desk d){
+        var root=Directory.CreateDirectory(Path.GetFullPath("ui-batch-"+Guid.NewGuid().ToString("N"))).FullName;
+        var rows=Enumerable.Range(0,5).Select(i=>new Entry{Index=i+1,Home=Directory.CreateDirectory(Path.Combine(root,"acct"+i)).FullName}).ToArray();
+        d.LoadRows(rows);
+        var clock=Stopwatch.StartNew();var refresh=(Button)d.Win.FindName("Refresh");
+        Click(refresh);long first=-1,rendered=-1;
+        bool pending=false;
+        while(!refresh.IsEnabled&&clock.ElapsedMilliseconds<12000){
+            Pump(12);
+            var count=d.Showing().Count(e=>e.Checked.HasValue);
+            if(first<0&&count>0)first=clock.ElapsedMilliseconds;
+            if(rendered<0&&count==5)rendered=clock.ElapsedMilliseconds;
+            if(d.Showing().All(e=>e.BillingPending&&e.Short!=null))pending=true;
+        }
+        Console.WriteLine("BENCH first="+first+"ms all_quotas="+rendered+"ms complete="+clock.ElapsedMilliseconds+"ms");
+        Assert(refresh.IsEnabled&&d.Showing().All(x=>x.Short!=null&&x.Short.Left==77&&!x.BillingPending&&!x.Busy),"all five results and final state");
+        Assert(pending&&rendered>0&&rendered<clock.ElapsedMilliseconds,"all five quotas visible before delayed billing finishes");
+        Assert(rows.All(x=>File.ReadAllText(Path.Combine(x.Home,"reads.txt"))=="1"),"one user action queries each profile exactly once");
+        Assert(rows.All(x=>Snapshot.Load(x.Home,x.Index).Short.Left==77),"persist final quota results off UI thread");
+    }
+    static void TestPipeline(Desk d){
+        var root=Directory.CreateDirectory(Path.GetFullPath("ui-batch-"+Guid.NewGuid().ToString("N"))).FullName;
+        var items=Enumerable.Range(0,12).Select(i=>new Entry{Index=i+1,Home=Directory.CreateDirectory(Path.Combine(root,"acct"+i)).FullName}).ToArray();
+        var refresh=(Button)d.Win.FindName("Refresh");
+        var panel=(StackPanel)d.Win.FindName("Rows");
+        var gate=new TaskCompletionSource<Subscription>();
+        var old=Entry.Lookup;
+        try{
+            Entry.Lookup=(c,u,t)=>gate.Task;
+            d.LoadRows(items);
+            var elapsed=Stopwatch.StartNew();Click(refresh);
+            while(!refresh.IsEnabled&&elapsed.ElapsedMilliseconds<10000&&d.Showing().Any(x=>!x.BillingPending))Pump(15);
+            Console.WriteLine("BENCH 12 quotas while subscription is blocked: "+elapsed.ElapsedMilliseconds+"ms");
+            Assert(!gate.Task.IsCompleted&&d.Showing().Count(x=>x.BillingPending&&x.Short!=null)==12,"second group of six runs before first subscription completes");
+            Assert(panel.Children.Count==12&&panel.Children.Cast<FrameworkElement>().All(x=>HasText(x,"77%")&&HasText(x,"查询订阅中…")),"twelve visible quota rows with pending billing labels");
+            gate.SetResult(new Subscription{Kind="续费日",Date="2030-01-10"});
+            while(!refresh.IsEnabled&&elapsed.ElapsedMilliseconds<12000)Pump(15);
+            Assert(refresh.IsEnabled&&d.Showing().All(x=>x.Billing!=null&&x.Billing.Date=="2030-01-10"&&!x.Busy&&!x.BillingPending),"all dates join their quota rows");
+            Assert(items.All(x=>File.ReadAllText(Path.Combine(x.Home,"reads.txt"))=="1"),"12-account refresh issues only one quota request per account");
+        }finally{gate.TrySetResult(Subscription.Unknown("test"));Entry.Lookup=old;}
+    }
+}
