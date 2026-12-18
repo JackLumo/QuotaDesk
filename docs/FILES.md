@@ -1,6 +1,8 @@
 # QuotaDesk 文件导览
 
-**简体中文** · [English](./FILES.en.md) · [返回首页](../README.md) · [使用说明](../使用说明-1.9.1.md) · [安全与隐私](../SECURITY.md)
+<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./FILES.en.md">English</a> · <a href="./FILES.ar.md">العربية</a> · <a href="./FILES.ja.md">日本語</a> · <a href="./FILES.es.md">Español</a> · <a href="./FILES.pt-BR.md">Português (Brasil)</a></p>
+
+[返回首页](../README.md) · [使用说明](../使用说明-1.9.1.md) · [安全与隐私](../SECURITY.md)
 
 修改窗口布局从 [Desk.xaml](../app/Desk.xaml) 开始，调整刷新间隔看 [RefreshSettings.cs](../app/RefreshSettings.cs)，排查本地同步看 [LiveUsage.cs](../app/LiveUsage.cs)。截图均使用模拟数据。
 
@@ -16,6 +18,18 @@
 | [README.en.md](../README.en.md) | 英文首页、下载与构建说明。 |
 | [User-Guide-1.9.1.en.md](../User-Guide-1.9.1.en.md) | 英文操作手册，附中文界面标签对照。 |
 | [SECURITY.en.md](../SECURITY.en.md) | 英文安全与隐私说明。 |
+| [README.ar.md](../README.ar.md) | 项目首页 · العربية |
+| [README.ja.md](../README.ja.md) | 项目首页 · 日本語 |
+| [README.es.md](../README.es.md) | 项目首页 · Español |
+| [README.pt-BR.md](../README.pt-BR.md) | 项目首页 · Português (Brasil) |
+| [User-Guide-1.9.1.ar.md](../User-Guide-1.9.1.ar.md) | 使用说明 · العربية |
+| [User-Guide-1.9.1.ja.md](../User-Guide-1.9.1.ja.md) | 使用说明 · 日本語 |
+| [User-Guide-1.9.1.es.md](../User-Guide-1.9.1.es.md) | 使用说明 · Español |
+| [User-Guide-1.9.1.pt-BR.md](../User-Guide-1.9.1.pt-BR.md) | 使用说明 · Português (Brasil) |
+| [SECURITY.ar.md](../SECURITY.ar.md) | 安全与隐私 · العربية |
+| [SECURITY.ja.md](../SECURITY.ja.md) | 安全与隐私 · 日本語 |
+| [SECURITY.es.md](../SECURITY.es.md) | 安全与隐私 · Español |
+| [SECURITY.pt-BR.md](../SECURITY.pt-BR.md) | 安全与隐私 · Português (Brasil) |
 
 ## 主窗口与交互
 
@@ -80,3 +94,7 @@
 | [docs/detail.png](../docs/detail.png) | 查看单个账号额度和订阅信息的详情弹窗。 |
 | [docs/FILES.md](../docs/FILES.md) | 本页，按功能列出文件用途和源码链接。 |
 | [docs/FILES.en.md](../docs/FILES.en.md) | 英文文件导览。 |
+| [docs/FILES.ar.md](../docs/FILES.ar.md) | 文件导览 · العربية |
+| [docs/FILES.ja.md](../docs/FILES.ja.md) | 文件导览 · 日本語 |
+| [docs/FILES.es.md](../docs/FILES.es.md) | 文件导览 · Español |
+| [docs/FILES.pt-BR.md](../docs/FILES.pt-BR.md) | 文件导览 · Português (Brasil) |

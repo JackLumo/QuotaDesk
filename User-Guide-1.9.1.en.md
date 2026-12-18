@@ -1,6 +1,8 @@
 # QuotaDesk 1.9.1 · User guide
 
-[简体中文](./使用说明-1.9.1.md) · **English** · [Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/SECURITY.en.md)
+<p align="center" dir="ltr"><a href="./使用说明-1.9.1.md">简体中文</a> · <strong>English</strong> · <a href="./User-Guide-1.9.1.ar.md">العربية</a> · <a href="./User-Guide-1.9.1.ja.md">日本語</a> · <a href="./User-Guide-1.9.1.es.md">Español</a> · <a href="./User-Guide-1.9.1.pt-BR.md">Português (Brasil)</a></p>
+
+[Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/SECURITY.en.md)
 
 ## Install or upgrade
 

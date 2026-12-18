@@ -2,7 +2,9 @@
 
 <h1 align="center">QuotaDesk</h1>
 
-<p align="center"><a href="./README.md">简体中文</a> · <strong>English</strong></p>
+<p align="center" dir="ltr"><a href="./README.md">简体中文</a> · <strong>English</strong> · <a href="./README.ar.md">العربية</a> · <a href="./README.ja.md">日本語</a> · <a href="./README.es.md">Español</a> · <a href="./README.pt-BR.md">Português (Brasil)</a></p>
+
+<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · MIT</p>
 
 <p align="center">See how much Codex usage you have left across your accounts and when each limit resets.</p>
 

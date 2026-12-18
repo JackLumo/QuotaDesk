@@ -1,6 +1,8 @@
 # QuotaDesk file guide
 
-[简体中文](./FILES.md) · **English** · [Home](../README.en.md) · [User guide](../User-Guide-1.9.1.en.md) · [Security](../SECURITY.en.md)
+<p align="center" dir="ltr"><a href="./FILES.md">简体中文</a> · <strong>English</strong> · <a href="./FILES.ar.md">العربية</a> · <a href="./FILES.ja.md">日本語</a> · <a href="./FILES.es.md">Español</a> · <a href="./FILES.pt-BR.md">Português (Brasil)</a></p>
+
+[Home](../README.en.md) · [User guide](../User-Guide-1.9.1.en.md) · [Security](../SECURITY.en.md)
 
 Start with [Desk.xaml](../app/Desk.xaml) for layout, [RefreshSettings.cs](../app/RefreshSettings.cs) for timing or [LiveUsage.cs](../app/LiveUsage.cs) for local events. Screenshots use sample data.
 
@@ -16,6 +18,18 @@ Start with [Desk.xaml](../app/Desk.xaml) for layout, [RefreshSettings.cs](../app
 | [README.en.md](../README.en.md) | English overview, download and build instructions. |
 | [User-Guide-1.9.1.en.md](../User-Guide-1.9.1.en.md) | English guide with Chinese control labels. |
 | [SECURITY.en.md](../SECURITY.en.md) | English security and privacy policy. |
+| [README.ar.md](../README.ar.md) | Overview · العربية |
+| [README.ja.md](../README.ja.md) | Overview · 日本語 |
+| [README.es.md](../README.es.md) | Overview · Español |
+| [README.pt-BR.md](../README.pt-BR.md) | Overview · Português (Brasil) |
+| [User-Guide-1.9.1.ar.md](../User-Guide-1.9.1.ar.md) | User guide · العربية |
+| [User-Guide-1.9.1.ja.md](../User-Guide-1.9.1.ja.md) | User guide · 日本語 |
+| [User-Guide-1.9.1.es.md](../User-Guide-1.9.1.es.md) | User guide · Español |
+| [User-Guide-1.9.1.pt-BR.md](../User-Guide-1.9.1.pt-BR.md) | User guide · Português (Brasil) |
+| [SECURITY.ar.md](../SECURITY.ar.md) | Security and privacy · العربية |
+| [SECURITY.ja.md](../SECURITY.ja.md) | Security and privacy · 日本語 |
+| [SECURITY.es.md](../SECURITY.es.md) | Security and privacy · Español |
+| [SECURITY.pt-BR.md](../SECURITY.pt-BR.md) | Security and privacy · Português (Brasil) |
 
 ## Window and controls
 
@@ -80,3 +94,7 @@ Start with [Desk.xaml](../app/Desk.xaml) for layout, [RefreshSettings.cs](../app
 | [docs/detail.png](../docs/detail.png) | Account details dialog. |
 | [docs/FILES.md](../docs/FILES.md) | Chinese guide to the repository. |
 | [docs/FILES.en.md](../docs/FILES.en.md) | English guide to the repository. |
+| [docs/FILES.ar.md](../docs/FILES.ar.md) | File guide · العربية |
+| [docs/FILES.ja.md](../docs/FILES.ja.md) | File guide · 日本語 |
+| [docs/FILES.es.md](../docs/FILES.es.md) | File guide · Español |
+| [docs/FILES.pt-BR.md](../docs/FILES.pt-BR.md) | File guide · Português (Brasil) |

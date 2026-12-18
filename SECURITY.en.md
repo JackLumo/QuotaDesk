@@ -1,6 +1,8 @@
 # Security and privacy
 
-[简体中文](./SECURITY.md) · **English** · [User guide](./User-Guide-1.9.1.en.md)
+<p align="center" dir="ltr"><a href="./SECURITY.md">简体中文</a> · <strong>English</strong> · <a href="./SECURITY.ar.md">العربية</a> · <a href="./SECURITY.ja.md">日本語</a> · <a href="./SECURITY.es.md">Español</a> · <a href="./SECURITY.pt-BR.md">Português (Brasil)</a></p>
+
+[User guide](./User-Guide-1.9.1.en.md)
 
 ## Account data and requests
 

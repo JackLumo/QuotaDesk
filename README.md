@@ -1,7 +1,9 @@
 <p align="center"><img src="./app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
 
 <h1 align="center">QuotaDesk（额度管家）</h1>
-<p align="center"><strong>简体中文</strong> · <a href="./README.en.md">English</a></p>
+<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./README.en.md">English</a> · <a href="./README.ar.md">العربية</a> · <a href="./README.ja.md">日本語</a> · <a href="./README.es.md">Español</a> · <a href="./README.pt-BR.md">Português (Brasil)</a></p>
+
+<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · MIT</p>
 
 <p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
 

@@ -1,5 +1,5 @@
 # 安全与隐私
-**简体中文** · [English](./SECURITY.en.md)
+<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./SECURITY.en.md">English</a> · <a href="./SECURITY.ar.md">العربية</a> · <a href="./SECURITY.ja.md">日本語</a> · <a href="./SECURITY.es.md">Español</a> · <a href="./SECURITY.pt-BR.md">Português (Brasil)</a></p>
 
 ## 数据流
 
