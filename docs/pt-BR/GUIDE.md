@@ -1,8 +1,10 @@
-# QuotaDesk 1.9.1 · Guia de uso
+# QuotaDesk 1.9.2 · Guia de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <strong>Português (Brasil)</strong></p>
 
 [QuotaDesk](./README.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
+
+A versão 1.9.2 verifica as sessões antes de reiniciar. Confere caminho, nome e ID antes de corrigir o caminho no índice compartilhado sem alterar a conversa. A sincronização local pode recuperar eventos dos últimos 90 segundos e corrigir a previsão de renovação quando a outra janela identifica uma única conta. Se ambos os períodos começarem juntos, são verificados o horário de abertura, a consulta e os conflitos entre contas.
 
 ## Primeiros passos
 

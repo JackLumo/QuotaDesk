@@ -1,8 +1,10 @@
-# QuotaDesk 1.9.1 · Guía de uso
+# QuotaDesk 1.9.2 · Guía de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <strong>Español</strong> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [QuotaDesk](./README.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md)
+
+La versión 1.9.2 comprueba las sesiones antes de reiniciar. Tras verificar la ruta, el nombre y el ID, corrige la ruta en el índice compartido sin cambiar los chats. La sincronización local puede recuperar eventos de los últimos 90 segundos y corregir el reinicio provisional si la otra ventana identifica una sola cuenta. Si ambos períodos empiezan juntos, se comprueban la hora de inicio, la consulta y los posibles conflictos entre cuentas.
 
 ## Primeros pasos
 

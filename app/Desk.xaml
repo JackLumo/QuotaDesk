@@ -67,7 +67,7 @@
    <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="178"/><RowDefinition Height="20"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Image Name="Logo" ToolTip="QuotaDesk（额度管家） 1.9.1" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <Image Name="Logo" ToolTip="QuotaDesk（额度管家） 1.9.2" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
      <TextBlock VerticalAlignment="Center" Margin="9,0,0,0" FontSize="23" FontWeight="Bold">QuotaDesk<Run FontSize="17" Foreground="#425473" FontWeight="SemiBold">（额度管家）</Run></TextBlock>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Height="39">

@@ -301,6 +301,50 @@ internal static class UiTests {
         }
         File.AppendAllText(file,json+"\n");
         Assert(received==1,"disposed watcher remains idle");
+        var seenAt=DateTime.UtcNow;
+        var first=Fake(0);first.Short.Left=100;
+        first.Checked=seenAt.AddSeconds(-149).ToLocalTime();
+        first.Short.Reset=first.Checked.Value.AddHours(5);
+        first.Long.Reset=epoch.AddSeconds(t+70000).ToLocalTime();
+        long started=(long)(seenAt-epoch).TotalSeconds-35;
+        var firstUse=UsageEvent.Parse(SampleUsage(seenAt,started+18000,t+70000));
+        var only=new[]{first};
+        Assert(CanApply(firstUse,first,only,seenAt),"first use moves a provisional 5h reset by 114s with a unique 7d anchor");
+        first.Short.Left=99;
+        Assert(!CanApply(firstUse,first,only,seenAt),"fixed 5h clock cannot be replaced");
+        first.Short.Left=100;
+        var twin=Fake(1);twin.Long.Reset=first.Long.Reset;twin.Short.Reset=first.Short.Reset;twin.Short.Left=100;twin.Checked=first.Checked;
+        Assert(!CanApply(firstUse,first,new[]{first,twin},seenAt),"duplicate provisional clocks rejected");
+        first.Long.Reset=first.Long.Reset.Value.AddHours(1);
+        Assert(!CanApply(firstUse,first,only,seenAt),"no 7d anchor prevents cross-profile changes");
+        var full=Fake(0);full.Short.Left=full.Long.Left=100;
+        full.Checked=epoch.AddSeconds(started-51).ToLocalTime();
+        full.Short.Reset=full.Checked.Value.AddHours(5);full.Long.Reset=full.Checked.Value.AddDays(7);
+        var both=UsageEvent.Parse(SampleUsage(seenAt,started+18000,started+604800));
+        var single=new[]{full};
+        Assert(!CanApply(both,full,single,seenAt),"two provisional clocks require a verified launch");
+        both.WindowOpened=epoch.AddSeconds(started+10);
+        Assert(!CanApply(both,full,single,seenAt),"two clocks cannot predate launch");
+        both.WindowOpened=epoch.AddSeconds(started-41);
+        Assert(CanApply(both,full,single,seenAt),"two full windows start together after a 51 second shift");
+        var duplicate=Fake(1);duplicate.Short=full.Short;duplicate.Long=full.Long;duplicate.Checked=full.Checked;
+        Assert(!CanApply(both,full,new[]{full,duplicate},seenAt),"ambiguous simultaneous full windows rejected");
+        duplicate.Checked=full.Checked.Value.AddMinutes(-1);
+        Assert(CanApply(both,full,new[]{full,duplicate},seenAt),"a previous batch estimate predates this launch");
+        duplicate.Short=both.Short;duplicate.Long=both.Long;
+        Assert(!CanApply(both,full,new[]{full,duplicate},seenAt),"another account already owns both resets");
+        both.Long.Reset=both.Long.Reset.Value.AddSeconds(10);
+        Assert(!CanApply(both,full,single,seenAt),"unrelated reset starts rejected");
+        first.Long.Reset=twin.Long.Reset;
+        var prior=Fake(0);prior.Home=first.Home;
+        d.LoadRows(new[]{prior});d.SimulateWindow(prior);
+        d.TestPending(prior,firstUse,first);
+        Assert(first.Short.Left==80.5&&first.LiveUtc==seenAt,"queued usage survives row replacement during billing");
+        File.AppendAllText(file,SampleUsage(DateTime.UtcNow,t+2400,t+70000)+"\n");
+        using(var caught=new ManualResetEvent(false))
+        using(var watch=new QuotaWatch(baseDir,x=>caught.Set(),()=>{},DateTime.UtcNow.AddSeconds(-5))){
+            Assert(caught.WaitOne(3500),"replay recent local event after watcher startup without another append");
+        }
     }
     static bool IsMonitor(Border marker){
         if(marker==null)return false;

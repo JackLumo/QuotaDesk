@@ -4,6 +4,8 @@
 
 [QuotaDesk](./README.md) · [Guia de uso](./GUIDE.md) · [Guia de arquivos](./FILES.md)
 
+A versão 1.9.2 verifica as sessões antes de reiniciar. Confere caminho, nome e ID antes de corrigir o caminho no índice compartilhado sem alterar a conversa. A sincronização local pode recuperar eventos dos últimos 90 segundos e corrigir a previsão de renovação quando a outra janela identifica uma única conta. Se ambos os períodos começarem juntos, são verificados o horário de abertura, a consulta e os conflitos entre contas.
+
 ## Autorização e armazenamento
 
 A autorização ocorre no site oficial com a CLI do Codex e o repositório de credenciais do Windows. Nunca compartilhe senhas, códigos, segredos de autenticação de dois fatores ou chaves de recuperação. As cotas são consultadas pela CLI. Para obter as datas do Plus, o aplicativo usa um token em memória em solicitações HTTPS somente de leitura a `chatgpt.com`.

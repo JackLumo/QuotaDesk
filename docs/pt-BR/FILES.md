@@ -42,6 +42,7 @@
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Detecção e inicialização do cliente Windows |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | Verificação antes do encerramento forçado |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Gerenciamento das junções do histórico |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | Verifica e corrige caminhos de conversas compartilhadas antes da reinicialização. |
 
 ## Compilação e recursos
 

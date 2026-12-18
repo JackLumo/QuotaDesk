@@ -82,6 +82,13 @@ class Test {
                 Write(new{id,result=new{loginId="123",authUrl="https://auth.openai.com/mock"}});
                 Write(new{method="account/login/completed",@params=new{loginId="123",success=true}});
             }
+            if(name=="thread/list"){
+                var prm=Json.Obj(req,"params");var root=Environment.GetEnvironmentVariable("CODEX_SQLITE_HOME");
+                if(root!=null&&object.Equals(Json.Val(prm,"useStateDbOnly"),false)){
+                    File.WriteAllText(Path.Combine(dir,"list-seen.txt"),root);
+                    Write(new{id,result=new{data=new object[0]}});
+                }else Write(new{id,error=new{code=-1}});
+            }
             if(name=="account/read"){
                 if(dir.EndsWith("-empty"))Write(new{id,result=new{account=(object)null}});
                 else Write(new{id,result=new{account=new{type="chatgpt",email=Path.GetFileName(dir)+"@example.com",planType="plus"},userId="demo-user"}});

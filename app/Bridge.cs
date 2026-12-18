@@ -56,7 +56,7 @@ internal static class Json {
     internal static string Str(Map m,string key) {return Convert.ToString(Val(m,key),CultureInfo.InvariantCulture)??"";}
     internal static Map Parse(string text){return new JavaScriptSerializer().Deserialize<Map>(text);}
 }
-internal enum HomeMode { Quota, Existing }
+internal enum HomeMode { Quota, Existing, History }
 internal sealed class Bridge:IDisposable {
     readonly Process proc=new Process();
     readonly CancellationToken stop;
@@ -80,11 +80,11 @@ internal sealed class Bridge:IDisposable {
         if(File.Exists(config) && (File.GetAttributes(config)&FileAttributes.ReparsePoint)!=0)
             throw new Problem("独立配置路径异常，已停止读取。");
         if(!File.Exists(config)){
-            if(mode==HomeMode.Existing)throw new Problem("未找到原登录配置。");
+            if(mode!=HomeMode.Quota)throw new Problem("未找到原登录配置。");
             File.WriteAllText(config,Config,new UTF8Encoding(false));
         }
         if(File.Exists(Path.Combine(home,"auth.json"))) throw new Problem("发现明文登录文件，已停止读取。");
-        string store=mode==HomeMode.Existing?"":"-c cli_auth_credentials_store=keyring ";
+        string store=mode!=HomeMode.Quota?"":"-c cli_auth_credentials_store=keyring ";
         string opts=store+"-c analytics.enabled=false -c feedback.enabled=false -c check_for_update_on_startup=false";
         var si=new ProcessStartInfo(exe,"app-server --listen stdio:// "+opts){
             UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=home,
@@ -96,13 +96,17 @@ internal sealed class Bridge:IDisposable {
         si.EnvironmentVariables["CODEX_HOME"]=home;
         return si;
     }
-    public Bridge(string exe,string home,CancellationToken token,HomeMode mode=HomeMode.Quota){
+    public Bridge(string exe,string home,CancellationToken token,HomeMode mode=HomeMode.Quota,string indexRoot=null){
         stop=token; stop.ThrowIfCancellationRequested();
         proc.StartInfo=LaunchInfo(exe,home,mode);
+        if(mode==HomeMode.History){
+            if(String.IsNullOrEmpty(indexRoot))throw new Problem("未找到共享索引。");
+            proc.StartInfo.EnvironmentVariables["CODEX_SQLITE_HOME"]=indexRoot;
+        }
         try {
             proc.ErrorDataReceived+=InspectRefresh;
             proc.Start(); proc.BeginErrorReadLine();
-            Map info=Call("initialize",new{clientInfo=new{name="quota_desk",version="1.9.1",title="Quota Desk"}},18);
+            Map info=Call("initialize",new{clientInfo=new{name="quota_desk",version="1.9.2",title="Quota Desk"}},18);
             string actual=Json.Str(info,"codexHome");
             if(actual.StartsWith(@"\\?\")) actual=actual.Substring(4);
             if(!String.Equals(home,actual,StringComparison.OrdinalIgnoreCase))

@@ -443,9 +443,8 @@ internal sealed partial class Desk {
         var main=Get<Grid>("MainPanel");main.IsHitTestVisible=true;
         main.ClearValue(KeyboardNavigation.TabNavigationProperty);
         if(back!=null&&back.IsVisible&&back.IsEnabled)back.Focus();
-        var next=held;var source=localWatch;held=null;
-        if(next!=null)Win.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,
-            new Action(()=>{if(detailAccount==null&&localWatch!=null&&localWatch==source)ApplyLocal(next);}));
+        if(held!=null)Win.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,
+            new Action(FlushLocal));
     }
     void InitControls(){
         Btn("Chain").Content=Label("chain","连续授权","#38575D",13,17);Accessible(Btn("Chain"),"连续授权");

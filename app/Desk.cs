@@ -15,8 +15,8 @@ using System.Globalization;
 
 [assembly:AssemblyTitle("QuotaDesk（额度管家）")]
 [assembly:AssemblyProduct("QuotaDesk（额度管家）")]
-[assembly:AssemblyVersion("1.9.1.0")]
-[assembly:AssemblyFileVersion("1.9.1.0")]
+[assembly:AssemblyVersion("1.9.2.0")]
+[assembly:AssemblyFileVersion("1.9.2.0")]
 
 namespace QuotaDesk {
 internal sealed partial class Desk {
@@ -128,12 +128,17 @@ internal sealed partial class Desk {
             var homes=real.Select(r=>r.Home).ToArray();
             var report=await Task.Run(()=>{
                 var host=new WindowsHost(progress);
+                var cli=Official.Find();
+                bool indexed=true;
                 var result=
-                    new ProfileSwitch(host,new ProfileReader(),Precheck,home=>{
+                    new ProfileSwitch(host,new ProfileReader(cli),Precheck,home=>{
                         host.CloseLegacy(home);
                         SharedHistory.Ensure(home,LocalProfiles.Default);
                     },
-                        LocalProfiles.DetachInactive).Run(target,token,progress,commit);
+                        LocalProfiles.DetachInactive,home=>{
+                            indexed=SessionIndex.Prepare(home,LocalProfiles.Default,homes,cli);
+                        }).Run(target,token,progress,commit);
+                if(!indexed)result+=" 最近会话索引未完全核对，请检查会话列表。";
                 if(host.Forced)result="已自动结束驻留进程。"+result;
                 if(!LocalProfiles.ReleaseUnused(homes,target.Home))result+=" 部分旧目录仍联接，可在行菜单中断开。";
                 return result;

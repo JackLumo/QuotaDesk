@@ -1,14 +1,16 @@
-# QuotaDesk 1.9.1 · User guide
+# QuotaDesk 1.9.2 · User guide
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <strong>English</strong> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/SECURITY.md)
 
+Version 1.9.2 checks recent sessions via the official CLI after exit and before relaunch. For active sessions indexed under a managed profile, it verifies the path, file name and session ID before updating only rollout_path in the shared state_5.sqlite. It does not edit transcripts. Local sync can replay up to 90 seconds of recent usage events. A provisional reset at 100% can change on first use when the other window uniquely matches. When both windows start together at full quota, the app also checks launch time, query time and competing account matches.
+
 ## Install or upgrade
 
 Extract the ZIP, close any older copy of 余量 or 额度管家, and double-click `QuotaDesk（额度管家）.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
 
-Version 1.9.1 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
+Version 1.9.2 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
 
 ## Read the dashboard
 

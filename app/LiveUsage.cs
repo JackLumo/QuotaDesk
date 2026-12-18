@@ -12,6 +12,7 @@ namespace QuotaDesk {
 // 本地额度没有账号 ID，不能按文件名推断归属。
 internal sealed class UsageEvent {
     internal DateTime Utc;
+    internal DateTime? WindowOpened;
     internal Meter Short,Long;
     internal string Plan;
     static Meter Window(Map m){
@@ -45,10 +46,30 @@ internal sealed class UsageEvent {
         if(baseline==null||next==null||!baseline.Reset.HasValue||baseline.Reset.Value.ToUniversalTime()<=Utc)return 0;
         return baseline.Minutes==next.Minutes&&Math.Abs((baseline.Reset.Value-next.Reset.Value).TotalSeconds)<=2?1:-1;
     }
+    // 未使用的周期可能先返回“查询时间 + 周期”，首次使用时才确定实际重置点。
+    bool StartsWindow(Entry e,Meter before,Meter next){
+        if(before==null||next==null||!before.Reset.HasValue||!next.Reset.HasValue||
+           !e.Checked.HasValue||before.Minutes!=next.Minutes||before.Left!=100||next.Left>=100)return false;
+        DateTime check=e.Checked.Value.ToUniversalTime(),start=next.Reset.Value.ToUniversalTime().AddMinutes(-next.Minutes);
+        return Math.Abs((before.Reset.Value.ToUniversalTime().AddMinutes(-before.Minutes)-check).TotalSeconds)<=90
+            && start>=check.AddSeconds(-5)&&start<=Utc.AddSeconds(5);
+    }
     internal bool Matches(Entry e){
         if(Plan==""||!String.Equals(e.Plan,Plan,StringComparison.OrdinalIgnoreCase))return false;
         int a=Match(e.Short,Short),b=Match(e.Long,Long);
+        if(a<0&&b>0&&StartsWindow(e,e.Short,Short))a=0;
+        if(b<0&&a>0&&StartsWindow(e,e.Long,Long))b=0;
         return a>=0&&b>=0&&(a+b)>0;
+    }
+    bool BothStarted(Entry e){
+        if(!WindowOpened.HasValue||!String.Equals(e.Plan,Plan,StringComparison.OrdinalIgnoreCase)||
+           !StartsWindow(e,e.Short,Short)||!StartsWindow(e,e.Long,Long))return false;
+        var opened=WindowOpened.Value;
+        var five=Short.Reset.Value.ToUniversalTime().AddMinutes(-Short.Minutes);
+        var week=Long.Reset.Value.ToUniversalTime().AddMinutes(-Long.Minutes);
+        return e.Checked.Value.ToUniversalTime()>=opened.AddSeconds(-20)
+            && five>=opened.AddSeconds(-2)&&week>=opened.AddSeconds(-2)
+            && Math.Abs((five-week).TotalSeconds)<=2;
     }
     internal enum Decision { Apply, Ignore, NoBaseline, DifferentPlan, DifferentWindow, Ambiguous }
     internal Decision Evaluate(Entry current,IEnumerable<Entry> all,DateTime now){
@@ -57,8 +78,9 @@ internal sealed class UsageEvent {
         if(!current.Authorized||current.NeedsLogin||current.AccountClosed||current.Error!=""||!current.Checked.HasValue)
             return Decision.NoBaseline;
         if(Plan==""||!String.Equals(current.Plan,Plan,StringComparison.OrdinalIgnoreCase))return Decision.DifferentPlan;
-        if(!Matches(current))return Decision.DifferentWindow;
-        return all.Any(e=>e!=current&&Matches(e))?Decision.Ambiguous:Decision.Apply;
+        bool anchored=Matches(current);
+        if(!anchored&&!BothStarted(current))return Decision.DifferentWindow;
+        return all.Any(e=>e!=current&&(Matches(e)||(!anchored&&BothStarted(e))))?Decision.Ambiguous:Decision.Apply;
     }
 }
 
@@ -76,7 +98,7 @@ internal sealed class QuotaWatch:IDisposable {
     const int MaxTail=131072;
     static readonly Regex Rollout=new Regex(@"^\d{4}\\\d\d\\\d\d\\rollout-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-[a-f0-9-]{36}(?:_[a-f0-9-]{36})?\.jsonl$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     static readonly byte[] Marker=Encoding.ASCII.GetBytes("\"payload\":{\"type\":\"token_count\",");
-    internal QuotaWatch(string sessions,Action<UsageEvent> onUpdate,Action onFault){
+    internal QuotaWatch(string sessions,Action<UsageEvent> onUpdate,Action onFault,DateTime? since=null){
         root=Path.GetFullPath(sessions).TrimEnd('\\');
         if(!Directory.Exists(root)||IsLink(root)||IsLink(Path.GetDirectoryName(root)))throw new IOException();
         deliver=onUpdate;fault=onFault;
@@ -85,14 +107,43 @@ internal sealed class QuotaWatch:IDisposable {
             NotifyFilter=NotifyFilters.Size|NotifyFilters.LastWrite|NotifyFilters.FileName};
         watcher.Changed+=Changed;watcher.Created+=Changed;
         watcher.Error+=(s,e)=>fault();
-        try{watcher.EnableRaisingEvents=true;}catch{Dispose();throw;}
+        if(since.HasValue&&since.Value<started)
+            started=since.Value>started.AddSeconds(-90)?since.Value:started.AddSeconds(-90);
+        try{
+            watcher.EnableRaisingEvents=true;
+            if(since.HasValue)ThreadPool.QueueUserWorkItem(Recover);
+        }catch{Dispose();throw;}
     }
     static bool IsLink(string path){return (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0;}
-    void Changed(object sender,FileSystemEventArgs args){
-        if(String.IsNullOrEmpty(args.Name)||args.Name.Length>160||!Rollout.IsMatch(args.Name))return;
+    void Recover(object state){
+        try{
+            // 旧会话也会被续写，按修改时间检查最近的文件，不依据创建日期判断归属。
+            var dirs=new Stack<string>();dirs.Push(root);
+            int budget=6000;
+            while(dirs.Count>0&&budget>0){
+                var dir=dirs.Pop();
+                lock(sync){if(disposed)return;}
+                if(IsLink(dir))continue;
+                var suffix=dir.Substring(root.Length);
+                if(suffix.Length<11){
+                    foreach(var child in Directory.EnumerateDirectories(dir)){
+                        if(--budget<=0)break;
+                        var key=Path.GetFileName(child);
+                        if(key.Length==(dir==root?4:2)&&key.All(Char.IsDigit)&&!IsLink(child))dirs.Push(child);
+                    }
+                }else foreach(var file in Directory.EnumerateFiles(dir,"rollout-*.jsonl")){
+                    if(--budget<=0)break;
+                    if(!IsLink(file)&&File.GetLastWriteTimeUtc(file)>=started)Queue(file.Substring(root.Length+1));
+                }
+            }
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    void Changed(object sender,FileSystemEventArgs args){Queue(args.Name);}
+    void Queue(string name){
+        if(String.IsNullOrEmpty(name)||name.Length>160||!Rollout.IsMatch(name))return;
         lock(sync){
             if(disposed||pending.Count>=16)return;
-            pending.Add(args.Name);
+            pending.Add(name);
             if(!scheduled){scheduled=true;timer.Change(220,Timeout.Infinite);}
         }
     }

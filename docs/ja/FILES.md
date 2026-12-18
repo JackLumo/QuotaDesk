@@ -42,6 +42,7 @@
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Windows クライアントの検出と起動 |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | 強制終了前のプロセス再確認 |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | 履歴フォルダーの接続と解除 |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | 再起動前に共有セッションを照合し、検証済みの古いパスを修正します。 |
 
 ## ビルドと画像
 

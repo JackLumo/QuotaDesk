@@ -132,6 +132,12 @@ internal static class SwitchTests {
             typeof(IProfileReader).GetMethods()[0].GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[]{typeof(string),typeof(CancellationToken)}),
             "profile reader accepts no login flag, URL or credentials");
         Assert(f.Notes.Count>0&&f.Notes.All(s=>!s.Contains(Address)&&!s.Contains(Home)&&!s.Contains(User)),"progress messages keep synthetic identity private");
+        var sync=new Fixture();
+        new ProfileSwitch(sync,sync,h=>{},h=>{},null,h=>{
+            Assert(!sync.Live&&!sync.Calls.Contains("launch"),"repair shared history after exit before first launch");
+            sync.Calls.Add("sync");
+        }).Run(sync.Row,sync.Stop.Token,s=>{},()=>true);
+        Assert(sync.Trace.EndsWith("close,running,sync,running,launch,owner"),"one launch only after session reconciliation");
         f.Calls.Clear();f.Switch();
         Assert(f.Trace=="validate,identity,owner"&&f.Untouched,"same selected process does not restart");
         f=new Fixture{Live=false};f.Switch();

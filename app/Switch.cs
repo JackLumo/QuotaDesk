@@ -24,7 +24,7 @@ internal interface IProfileReader {
 }
 internal sealed class ProfileReader:IProfileReader {
     readonly string cli;
-    internal ProfileReader(){cli=Official.Find();}
+    internal ProfileReader(string verifiedCli){cli=verifiedCli;}
     public Map Read(string home,CancellationToken stop){
         using(var client=new Bridge(cli,home,stop,HomeMode.Existing)){
             var cfg=Json.Obj(client.Call("config/read",new{includeLayers=false},12),"config");
@@ -87,9 +87,9 @@ internal static class LocalProfiles {
 internal sealed class ProfileSwitch {
     readonly IProfileHost client;
     readonly IProfileReader identity;
-    readonly Action<string> check,prepare,abort;
-    internal ProfileSwitch(IProfileHost app,IProfileReader reader,Action<string> precheck,Action<string> mount,Action<string> detach=null){
-        client=app;identity=reader;check=precheck;prepare=mount;abort=detach;
+    readonly Action<string> check,prepare,abort,afterClose;
+    internal ProfileSwitch(IProfileHost app,IProfileReader reader,Action<string> precheck,Action<string> mount,Action<string> detach=null,Action<string> reconcile=null){
+        client=app;identity=reader;check=precheck;prepare=mount;abort=detach;afterClose=reconcile;
     }
     static void CheckAccount(Entry row,Map current){
         if(!row.SameIdentity(current))throw new Problem("已授权的邮箱、用户或工作区与这行记录不一致。请刷新核对。");
@@ -118,6 +118,11 @@ internal sealed class ProfileSwitch {
                 client.Close();
             }
             if(client.Running())throw new Problem("检测到 Codex 仍在运行或已由其他程序启动，已阻止重复启动。");
+            if(afterClose!=null){
+                report("正在核对最近会话和共享索引…");
+                afterClose(row.Home);
+                if(client.Running())throw new Problem("Codex 已由其他进程启动，已阻止重复启动。");
+            }
         }catch{
             if(abort!=null)try{abort(row.Home);}catch{}
             throw;

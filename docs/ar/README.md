@@ -10,11 +10,11 @@
 
 <p align="center">تابع ما تبقّى من حصص استخدام Codex في حساباتك على ويندوز، واعرف متى تتجدد كل حصة.</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip">تنزيل الإصدار 1.9.1 لويندوز (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">أحدث إصدار</a> · <a href="./GUIDE.md">دليل الاستخدام</a> · <a href="./FILES.md">دليل الملفات</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.2/QuotaDesk-1.9.2-Windows.zip">تنزيل الإصدار 1.9.2 لويندوز (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">أحدث إصدار</a> · <a href="./GUIDE.md">دليل الاستخدام</a> · <a href="./FILES.md">دليل الملفات</a></p>
 
 **متطلبات التشغيل** تشمل ويندوز وتطبيق Codex من متجر Microsoft Store وأداة سطر الأوامر Codex CLI الموقّعة رسميًا وإطار .NET Framework 4.8. تتطلب مشاركة سجل المحادثات نظام ملفات NTFS. واجهة البرنامج بالصينية المبسطة، ويشرح الدليل العربي أسماء الأزرار كما تظهر في التطبيق.
 
-مشروع QuotaDesk مستقل وغير تابع لشركة OpenAI. **الملف التنفيذي للإصدار 1.9.1 غير موقّع رقميًا.** قارن قيمة SHA-256 لملف ZIP بالقيمة المنشورة في [صفحة الإصدار](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.1)، أو ابنِ البرنامج من الشفرة المصدرية.
+مشروع QuotaDesk مستقل وغير تابع لشركة OpenAI. **الملف التنفيذي للإصدار 1.9.2 غير موقّع رقميًا.** قارن قيمة SHA-256 لملف ZIP بالقيمة المنشورة في [صفحة الإصدار](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.2)، أو ابنِ البرنامج من الشفرة المصدرية.
 
 ![قائمة حسابات تجريبية تعرض الحصص المتبقية ومواعيد تجددها وتواريخ الاشتراك](../overview.png)
 

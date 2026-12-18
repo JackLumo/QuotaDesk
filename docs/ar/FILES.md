@@ -44,6 +44,7 @@
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | تشغيل عميل ويندوز وتحديد نوافذه |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | التحقق قبل الإنهاء القسري |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | وصل مجلدات السجل وفصلها |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | يتحقق من مسارات الجلسات المشتركة ويصحح مسارات الملفات القديمة قبل إعادة التشغيل. |
 
 ## البناء والرسومات
 

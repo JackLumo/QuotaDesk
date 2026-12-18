@@ -44,6 +44,7 @@
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | 定位 Windows 客户端，判断窗口归属，执行关闭与启动操作。 |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | 请求窗口退出，超时后再次核验原进程，符合条件才尝试强制结束。 |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | 检查共享历史路径，建立或断开本机会话目录联接。 |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | 重启前核对会话文件和共享索引，修复已验证的旧配置路径。 |
 
 ## 构建与视觉资源
 

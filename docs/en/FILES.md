@@ -44,6 +44,7 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Finds the installed Windows client, checks windows and manages launches. |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | Checks process identity again before forcing a timed-out client to exit. |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Checks history paths and creates or detaches junctions. |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | Checks shared session paths before restart and repairs verified profile aliases. |
 
 ## Build and visual assets
 

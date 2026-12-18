@@ -42,6 +42,7 @@
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Detección e inicio del cliente de Windows |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | Comprobación previa al cierre forzado |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Gestión de uniones del historial |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | Verifica y corrige rutas de sesiones compartidas antes de reiniciar. |
 
 ## Compilación y recursos
 

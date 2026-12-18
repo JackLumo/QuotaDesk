@@ -1,8 +1,10 @@
-# QuotaDesk 1.9.1 · 使い方
+# QuotaDesk 1.9.2 · 使い方
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <strong>日本語</strong> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [QuotaDesk](./README.md) · [安全とプライバシー](./SECURITY.md) · [ファイル一覧](./FILES.md)
+
+1.9.2 は再起動前にセッションのパス、ファイル名、ID を照合し、共有索引のパスのみを修正します。会話本文は変更しません。直近 90 秒の使用量イベントを再確認し、別の期間でアカウントを一意に識別できる場合に初回のリセット予測を補正します。両期間が同時に始まる場合は、起動時刻と照会時刻、他のアカウントとの重複を確認します。
 
 ## 初回起動とアカウント追加
 

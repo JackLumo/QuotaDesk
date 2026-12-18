@@ -47,7 +47,8 @@ internal sealed partial class Desk {
     }
     void TrackRow(Entry current){
         if(watchedRow==current)return;
-        watchedRow=current;held=null;
+        if(watchedRow!=null&&watchedRow.Home!=current.Home)held=null;
+        watchedRow=current;
         if(!current.Checked.HasValue||!current.Authorized||current.Error!="")
             LocalLabel("本地同步 · 等待",false,"当前账号缺少可核对的额度记录，请先刷新该行。");
         else LocalLabel("本地同步 · 开",true,"正在监听当前窗口的额度变化。本地同步本身不联网。");
@@ -60,7 +61,7 @@ internal sealed partial class Desk {
             LocalLabel(localEnabled?"本地同步 · 等待":"本地同步 · 关",false,localEnabled?"已开启本地同步，等待识别唯一的当前窗口。":"本地同步已关闭。");
             return;
         }
-        if(localWatch!=null&&watchedHome==current.Home){TrackRow(current);return;}
+        if(localWatch!=null&&watchedHome==current.Home){TrackRow(current);FlushLocal();return;}
         StopLocal();
         string home=current.Home;
         QuotaWatch owner=null;
@@ -72,20 +73,44 @@ internal sealed partial class Desk {
             StopLocal();LocalLabel("本地同步 · 暂停",false,"本地事件不可用，请手动刷新。");
         });
         try{
+            DateTime since=DateTime.UtcNow;
+            using(var proc=Desktop.Existing(Path.GetFileName(home),File.ReadAllText(LocalProfiles.Marker(home)))){
+                if(proc==null)throw new IOException();
+                since=proc.StartTime.ToUniversalTime();
+            }
             owner=new QuotaWatch(Path.Combine(LocalProfiles.Default,"sessions"),evt=>{
                 bool valid=VerifiedWindow(home);
+                if(valid)evt.WindowOpened=since;
                 post(()=>{
-                    if(closing||owner!=localWatch||watchedHome!=home||busy)return;
+                    if(closing||owner!=localWatch||watchedHome!=home)return;
                     if(!valid){StopLocal();RecheckWindow();return;}
-                    if(detailAccount!=null){if(held==null||evt.Utc>held.Utc)held=evt;return;}
-                    ApplyLocal(evt);
+                    ReceiveLocal(evt);
                 });
-            },unavailable);
+            },unavailable,since);
             localWatch=owner;watchedHome=home;
             TrackRow(current);
         }catch{StopLocal();LocalLabel("本地同步 · 暂停",false,"本地事件不可用，请手动刷新。");}
     }
+    void ReceiveLocal(UsageEvent evt){
+        if(busy||detailAccount!=null){
+            if(held==null||evt.Utc>held.Utc)held=evt;
+            return;
+        }
+        ApplyLocal(evt);
+    }
+    void FlushLocal(){
+        if(held==null||closing||busy||detailAccount!=null)return;
+        var latest=held;held=null;
+        ApplyLocal(latest);
+    }
 #if QA
+    internal void TestPending(Entry row,UsageEvent evt,Entry replacement){
+        watchedHome=row.Home;TrackRow(row);
+        active=new System.Threading.CancellationTokenSource();
+        try{ReceiveLocal(evt);real[real.IndexOf(row)]=replacement;TrackRow(replacement);}
+        finally{active.Dispose();active=null;}
+        FlushLocal();
+    }
     internal void SimulateLocal(Entry e,UsageEvent evt){
         watchedHome=e.Home;TrackRow(e);if(evt!=null)ApplyLocal(evt);
     }

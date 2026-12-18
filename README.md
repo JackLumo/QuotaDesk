@@ -7,11 +7,13 @@
 
 <p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip">下载 Windows 版 1.9.1（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/latest">最新版本</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.2/QuotaDesk-1.9.2-Windows.zip">下载 Windows 版 1.9.2（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/latest">最新版本</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a></p>
+
+**1.9.2 更新**　修复首次切换后部分近期会话未显示的问题，改进切换和刷新期间的额度同步。
 
 **运行环境**　Windows、Microsoft Store 版 Codex、经官方签名的 Codex CLI 和 .NET Framework 4.8。共享历史需要 NTFS 支持。
 
-本项目由社区独立开发，与 OpenAI 无隶属关系。**1.9.1 的 EXE 未签名。** 请从 [GitHub Releases](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.1) 下载并核对 ZIP 的 SHA-256，或自行构建。
+本项目由社区独立开发，与 OpenAI 无隶属关系。**1.9.2 的 EXE 未签名。** 请从 [GitHub Releases](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.2) 下载并核对 ZIP 的 SHA-256，或自行构建。
 
 ![列表视图，使用模拟账号展示 5 小时与 7 天额度、重置时间和订阅信息](./docs/overview.png)
 

@@ -4,6 +4,8 @@
 
 [User guide](./GUIDE.md)
 
+Version 1.9.2 checks recent sessions via the official CLI after exit and before relaunch. For active sessions indexed under a managed profile, it verifies the path, file name and session ID before updating only rollout_path in the shared state_5.sqlite. It does not edit transcripts. Local sync can replay up to 90 seconds of recent usage events. A provisional reset at 100% can change on first use when the other window uniquely matches. When both windows start together at full quota, the app also checks launch time, query time and competing account matches.
+
 ## Account data and requests
 
 - Sign in on the official site. QuotaDesk uses the official Codex CLI and the Windows credential store. Never share passwords, one-time codes, two-factor secrets or recovery codes with the app or maintainers.
@@ -21,7 +23,7 @@ Local sync is enabled by default. The app remembers when you turn it off. Monito
 
 Windows file notifications indicate changes in the default Codex session directory. QuotaDesk reads at most 128 KiB from the end of a changed rollout file. Those bytes can contain chat text. The app filters for usage events in memory and parses only matching `token_count` records. It does not save, log or transmit chat text through this feature. Local sync updates the display in memory without modifying the session or the saved online result.
 
-Local events lack a reliable account ID. The app checks window ownership, plan and at least one matching reset time. The other known period must not conflict. A match cannot authenticate an account. Refresh manually when the event is missing or ambiguous.
+Local events lack a reliable account ID. The app checks window ownership, plan and reset times, accounting for provisional resets as described above. A match cannot authenticate an account. Refresh manually when the event is missing or ambiguous.
 
 ## Switching and shared history
 
