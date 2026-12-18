@@ -1,0 +1,66 @@
+<p align="center"><img src="./app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
+
+<h1 align="center">QuotaDesk</h1>
+
+<p align="center"><a href="./README.md">简体中文</a> · <strong>English</strong></p>
+
+<p align="center">See how much Codex usage you have left across your accounts and when each limit resets.</p>
+
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip">Download for Windows · 1.9.1 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./User-Guide-1.9.1.en.md">User guide</a> · <a href="./docs/FILES.en.md">File guide</a></p>
+
+**Requirements**　Windows, Codex from the Microsoft Store, the officially signed Codex CLI and .NET Framework 4.8. Sharing history requires NTFS. The app interface is in Simplified Chinese. The English guide includes the labels you will see.
+
+QuotaDesk is an independent community project unaffiliated with OpenAI. **The 1.9.1 EXE is unsigned.** Check the ZIP's SHA-256 against the [release page](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.1) or build from source.
+
+![Account list with sample data showing usage windows, reset times and subscription dates](./docs/overview.png)
+
+[Card view](./docs/cards.png) · [Account details](./docs/detail.png) · [Security and privacy](./SECURITY.en.md)
+
+## Get started
+
+1. Exit any older copy of QuotaDesk, extract the ZIP and launch `QuotaDesk（额度管家）.exe`.
+2. Select **添加账号** (Add account) and authorize your account on the official OpenAI website. QuotaDesk checks it once after authorization.
+3. Click an avatar, email address or usage bar for the remaining percentages and reset times in the **5-hour and 7-day windows**. Times use your Windows time zone. Press **Ctrl + K** to search.
+
+> **Save your work before switching.** 切换并重启 (Switch and restart) closes Codex immediately. If it remains open after three seconds, QuotaDesk checks the process identity again and may force it to exit. Profiles can share local chats. Continuing a conversation can send earlier context to the service under the new account. Only switch between accounts allowed to share that history. Check the email and workspace in Codex after switching.
+
+## When does QuotaDesk go online?
+
+| Action | What changes | Network request |
+| --- | --- | --- |
+| Launch | Loads the last saved results | No |
+| Local sync, on by default | Updates usage and reset times for the matched window | No |
+| Successful addition or switch | Checks the target account once | Yes |
+| Manual refresh | Checks one account, filtered results or all accounts | Yes |
+| Auto-refresh, off by default | Checks all accounts, including hidden rows | Yes |
+
+Choose an interval of 1, 5, 10, 20, 30 or 60 minutes. Hover over 本地同步 · 等待 (Waiting) for details or refresh the row manually. The green monitor identifies a matching window. Check the signed-in identity in Codex.
+
+Plus dates and reset credits require an online check. QuotaDesk distinguishes a period end from a renewal or billing date, leaves unavailable dates blank and never redeems credits. To retrieve subscription dates, it uses an access token in memory to request information from `chatgpt.com`. See [how data is handled](./SECURITY.en.md).
+
+## Explore the project
+
+| Path | Contents |
+| --- | --- |
+| [app/](./app/) | Windows desktop code, interface, icons and build script |
+| [docs/](./docs/) | [Guide to every file](./docs/FILES.en.md) and screenshots with sample data |
+| [qa/](./qa/) | Automated checks and test runner |
+| [User guide](./User-Guide-1.9.1.en.md) | Installation, account switching and troubleshooting |
+| [Security](./SECURITY.en.md) | Authorization, shared history and private reports |
+| [.gitignore](./.gitignore) | Rules excluding private account state, logs, keys and build output |
+| [License](./LICENSE) | MIT. Keep the copyright and license notice when redistributing. |
+
+## Build and test
+
+Run these commands from the repository root in Windows PowerShell. The build uses the .NET Framework C# compiler.
+
+```powershell
+powershell.exe -NoProfile -File .\app\build.ps1
+powershell.exe -NoProfile -File .\qa\check.ps1
+```
+
+The build produces `app\QuotaDesk（额度管家）.exe`. The tests use simulated accounts and temporary processes. They do not exercise end-to-end switching with real accounts.
+
+## Report a problem
+
+[Open an issue](https://github.com/JackLumo/QuotaDesk/issues/new) with your Windows, Codex and QuotaDesk versions and steps to reproduce. Omit email addresses, credentials, raw logs and chat history. Follow the [security policy](./SECURITY.en.md) for sensitive reports.

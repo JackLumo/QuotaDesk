@@ -1,0 +1,64 @@
+<p align="center"><img src="./app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
+
+<h1 align="center">QuotaDesk（额度管家）</h1>
+<p align="center"><strong>简体中文</strong> · <a href="./README.en.md">English</a></p>
+
+<p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
+
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip">下载 Windows 版 1.9.1（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/latest">最新版本</a>　·　<a href="./使用说明-1.9.1.md">使用说明</a>　·　<a href="./docs/FILES.md">文件导览</a></p>
+
+**运行环境**　Windows、Microsoft Store 版 Codex、经官方签名的 Codex CLI 和 .NET Framework 4.8。共享历史需要 NTFS 支持。
+
+本项目由社区独立开发，与 OpenAI 无隶属关系。**1.9.1 的 EXE 未签名。** 请从 [GitHub Releases](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.1) 下载并核对 ZIP 的 SHA-256，或自行构建。
+
+![列表视图，使用模拟账号展示 5 小时与 7 天额度、重置时间和订阅信息](./docs/overview.png)
+
+[查看卡片视图](./docs/cards.png)　·　[查看账号详情](./docs/detail.png)　·　[安全与隐私](./SECURITY.md)
+
+## 第一次使用
+
+1. 解压下载的 ZIP，双击 `QuotaDesk（额度管家）.exe`。升级前请先退出旧版「余量」或「额度管家」。
+2. 点击「添加账号」，在 OpenAI 官方网页授权。添加成功后，程序会查询一次该账号。
+3. 点击头像、邮箱或额度条，查看 **5 小时和 7 天**的剩余比例及重置时间。所有时间采用电脑本地时区。按 **Ctrl + K** 搜索账号。
+
+> **切换前请保存工作。** 「切换并重启」会直接关闭 Codex，3 秒后仍未退出时，程序会核对进程身份并尝试强制结束。不同配置可能共享本机聊天记录，继续对话可能将历史上下文发给新账号对应的服务。仅在允许共享记录的账号之间使用。切换后请在 Codex 内核对邮箱和工作区。
+
+## 哪些数据会自动更新？
+
+| 操作 | 更新范围 | 是否额外联网 |
+| --- | --- | --- |
+| 启动额度管家 | 载入上次查询结果 | 否 |
+| 本地同步，默认开启 | 只更新能匹配到当前窗口的额度和重置时间 | 否 |
+| 添加或切换成功 | 查询目标账号一次 | 是 |
+| 手动刷新 | 单个账号、筛选结果或全部账号 | 是 |
+| 自动刷新，默认关闭 | 查询全部账号，包括筛选后隐藏的账号 | 是 |
+
+定时刷新可选 1、5、10、20、30 或 60 分钟。看到「本地同步 · 等待」时，可悬停查看原因，或手动刷新当前行。绿色电脑图标表示已匹配到窗口，登录状态仍需在 Codex 内确认。
+
+Plus 订阅日期、重置卡数量和有效期以联网查询为准。服务可能只返回续费日或下次账单日，缺失的日期不会推算。程序不会使用重置卡。查询订阅日期时会在内存中使用访问令牌向 `chatgpt.com` 发出请求。详见[数据处理说明](./SECURITY.md)。
+
+## 仓库里有什么？
+
+| 入口 | 用途 |
+| --- | --- |
+| [app/](./app/) | Windows 桌面程序源码、图标、界面和构建脚本 |
+| [docs/](./docs/) | [逐文件说明](./docs/FILES.md)与模拟数据截图 |
+| [qa/](./qa/) | 自动化测试和运行脚本 |
+| [使用说明](./使用说明-1.9.1.md) | 安装、升级、账号切换和常见问题 |
+| [SECURITY.md](./SECURITY.md) | 授权、缓存、联网请求、共享历史及安全反馈 |
+| [.gitignore](./.gitignore) | 排除本地账号数据、日志、密钥和构建产物 |
+| [LICENSE](./LICENSE) | MIT 许可证，分发时请保留版权与许可声明 |
+
+## 从源码构建
+
+在仓库根目录打开 Windows PowerShell。构建脚本使用 .NET Framework 自带的 C# 编译器。
+
+```powershell
+powershell.exe -NoProfile -File .\app\build.ps1
+```
+
+生成的程序位于 `app\QuotaDesk（额度管家）.exe`。在同一目录运行 `powershell.exe -NoProfile -File .\qa\check.ps1`。测试使用模拟账号和临时进程，未覆盖真实账号的端到端切换。
+
+## 反馈问题
+
+[提交普通问题](https://github.com/JackLumo/QuotaDesk/issues/new)时，请写明 Windows、Codex 和 QuotaDesk 版本，以及复现步骤。请勿公开邮箱、凭据、完整日志或聊天记录。安全问题请按 [SECURITY.md](./SECURITY.md) 中的方式报告。
