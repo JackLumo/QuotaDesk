@@ -1,13 +1,13 @@
 <p align="center"><img src="./app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
 
 <h1 align="center">QuotaDesk（额度管家）</h1>
-<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./README.en.md">English</a> · <a href="./README.ar.md">العربية</a> · <a href="./README.ja.md">日本語</a> · <a href="./README.es.md">Español</a> · <a href="./README.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./docs/en/README.md">English</a> · <a href="./docs/ar/README.md">العربية</a> · <a href="./docs/ja/README.md">日本語</a> · <a href="./docs/es/README.md">Español</a> · <a href="./docs/pt-BR/README.md">Português (Brasil)</a></p>
 
-<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · MIT</p>
+<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · <a href="./LICENSE">MIT + Commons Clause 1.0</a></p>
 
 <p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip">下载 Windows 版 1.9.1（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/latest">最新版本</a>　·　<a href="./使用说明-1.9.1.md">使用说明</a>　·　<a href="./docs/FILES.md">文件导览</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip">下载 Windows 版 1.9.1（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/latest">最新版本</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a></p>
 
 **运行环境**　Windows、Microsoft Store 版 Codex、经官方签名的 Codex CLI 和 .NET Framework 4.8。共享历史需要 NTFS 支持。
 
@@ -44,12 +44,12 @@ Plus 订阅日期、重置卡数量和有效期以联网查询为准。服务可
 | 入口 | 用途 |
 | --- | --- |
 | [app/](./app/) | Windows 桌面程序源码、图标、界面和构建脚本 |
-| [docs/](./docs/) | [逐文件说明](./docs/FILES.md)与模拟数据截图 |
+| [docs/](./docs/) | [逐文件说明](./docs/zh-CN/FILES.md)与模拟数据截图 |
 | [qa/](./qa/) | 自动化测试和运行脚本 |
-| [使用说明](./使用说明-1.9.1.md) | 安装、升级、账号切换和常见问题 |
+| [使用说明](./docs/zh-CN/GUIDE.md) | 安装、升级、账号切换和常见问题 |
 | [SECURITY.md](./SECURITY.md) | 授权、缓存、联网请求、共享历史及安全反馈 |
 | [.gitignore](./.gitignore) | 排除本地账号数据、日志、密钥和构建产物 |
-| [LICENSE](./LICENSE) | MIT 许可证，分发时请保留版权与许可声明 |
+| [LICENSE](./LICENSE) | MIT + Commons Clause 1.0 许可证，分发时请保留版权与许可声明 |
 
 ## 从源码构建
 
@@ -64,3 +64,13 @@ powershell.exe -NoProfile -File .\app\build.ps1
 ## 反馈问题
 
 [提交普通问题](https://github.com/JackLumo/QuotaDesk/issues/new)时，请写明 Windows、Codex 和 QuotaDesk 版本，以及复现步骤。请勿公开邮箱、凭据、完整日志或聊天记录。安全问题请按 [SECURITY.md](./SECURITY.md) 中的方式报告。
+
+## 授权与商业使用
+
+**[MIT + Commons Clause 1.0](./LICENSE)**
+
+可免费用于个人使用、学习、研究、二次开发和企业内部使用。分发时请保留版权声明、MIT 许可及 Commons Clause 条款。
+
+未经另行授权，不得直接倒卖、简单换皮后收费出售，或有偿向第三方提供价值全部或主要来自本软件功能的产品或服务。商业授权请联系维护者。
+
+此限制从引入新条款的提交起生效。此前按 MIT 发布的版本，包括 [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE)，仍适用原 MIT 许可。

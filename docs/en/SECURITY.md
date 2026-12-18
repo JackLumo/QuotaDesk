@@ -1,13 +1,13 @@
 # Security and privacy
 
-<p align="center" dir="ltr"><a href="./SECURITY.md">简体中文</a> · <strong>English</strong> · <a href="./SECURITY.ar.md">العربية</a> · <a href="./SECURITY.ja.md">日本語</a> · <a href="./SECURITY.es.md">Español</a> · <a href="./SECURITY.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><a href="../../SECURITY.md">简体中文</a> · <strong>English</strong> · <a href="../ar/SECURITY.md">العربية</a> · <a href="../ja/SECURITY.md">日本語</a> · <a href="../es/SECURITY.md">Español</a> · <a href="../pt-BR/SECURITY.md">Português (Brasil)</a></p>
 
-[User guide](./User-Guide-1.9.1.en.md)
+[User guide](./GUIDE.md)
 
 ## Account data and requests
 
 - Sign in on the official site. QuotaDesk uses the official Codex CLI and the Windows credential store. Never share passwords, one-time codes, two-factor secrets or recovery codes with the app or maintainers.
-- Usage checks go through the CLI. For Plus dates, QuotaDesk requests an access token from the CLI and uses it in memory for read-only HTTPS requests to `chatgpt.com`. The web endpoint can change. See [Subscription.cs](./app/Subscription.cs).
+- Usage checks go through the CLI. For Plus dates, QuotaDesk requests an access token from the CLI and uses it in memory for read-only HTTPS requests to `chatgpt.com`. The web endpoint can change. See [Subscription.cs](../../app/Subscription.cs).
 - Display data, including email addresses, account identifiers and recent results, is encrypted for the current Windows user. Other programs running as the same user may be able to read it.
 - Hiding an email affects the display only. Copying puts the complete address on the clipboard. Clipboard history and sync may retain it.
 

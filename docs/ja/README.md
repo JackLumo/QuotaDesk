@@ -1,16 +1,16 @@
-<p align="center"><img src="./app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
+<p align="center"><img src="../../app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
 
 <h1 align="center">QuotaDesk</h1>
 
-<p align="center" dir="ltr"><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a> · <a href="./README.ar.md">العربية</a> · <strong>日本語</strong> · <a href="./README.es.md">Español</a> · <a href="./README.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><a href="../../README.md">简体中文</a> · <a href="../en/README.md">English</a> · <a href="../ar/README.md">العربية</a> · <strong>日本語</strong> · <a href="../es/README.md">Español</a> · <a href="../pt-BR/README.md">Português (Brasil)</a></p>
 
-<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · MIT</p>
+<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · <a href="../../LICENSE">MIT + Commons Clause 1.0</a></p>
 
 Windows 向けの Codex 利用枠管理ツール。複数のアカウントで、5 時間と 7 日間の残り利用枠、リセット時刻、Plus の契約期間、リセットカードを確認できます。
 
 **[Windows 版をダウンロード · 1.9.1 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.1)
 
-[使い方](./User-Guide-1.9.1.ja.md) · [安全とプライバシー](./SECURITY.ja.md) · [ファイル一覧](./docs/FILES.ja.md)
+[使い方](./GUIDE.md) · [安全とプライバシー](./SECURITY.md) · [ファイル一覧](./FILES.md)
 
 Microsoft Store 版 Codex、公式署名付きの Codex CLI、.NET Framework 4.8 が必要です。履歴の共有には NTFS を使用します。画面は簡体字中国語で、ガイドにボタン名と日本語の説明を併記しています。OpenAI とは独立したコミュニティプロジェクトです。
 
@@ -20,9 +20,9 @@ Microsoft Store 版 Codex、公式署名付きの Codex CLI、.NET Framework 4.8
 
 「本地同步」は既定でオンです。現在のアカウントに一致するローカルイベントを利用し、追加通信は行いません。「自动刷新」は既定でオフです。アカウントの追加または切り替えが成功すると、対象だけを一度オンラインで確認します。
 
-![利用枠とリセット時刻の表示例](./docs/overview.png)
+![利用枠とリセット時刻の表示例](../overview.png)
 
-[カード表示](./docs/cards.png) · [アカウントの詳細](./docs/detail.png)
+[カード表示](../cards.png) · [アカウントの詳細](../detail.png)
 
 ## ビルドとテスト
 
@@ -33,6 +33,16 @@ powershell.exe -NoProfile -File .\app\build.ps1
 powershell.exe -NoProfile -File .\qa\check.ps1
 ```
 
-[不具合を報告](https://github.com/JackLumo/QuotaDesk/issues/new) · [MIT](./LICENSE)
+[不具合を報告](https://github.com/JackLumo/QuotaDesk/issues/new) · [MIT + Commons Clause 1.0](../../LICENSE)
 
 公開する情報からメールアドレス、認証情報、会話、ログを除いてください。再配布時は著作権表示とライセンスを残してください。
+
+## ライセンスと商用利用
+
+**[MIT + Commons Clause 1.0](../../LICENSE)**
+
+個人利用、学習、研究、改変、社内利用は無料です。再配布時は著作権表示、MIT ライセンス、Commons Clause の条件を残してください。
+
+そのままの転売、外観のみを変えた有償販売、価値の全部または大部分が本ソフトウェアの機能に由来する製品やサービスの第三者への有償提供には、別途許諾が必要です。商用ライセンスは管理者にお問い合わせください。
+
+新条件は導入コミット以降に適用されます。以前の MIT 版の許諾は有効です。対象例は [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE) です。

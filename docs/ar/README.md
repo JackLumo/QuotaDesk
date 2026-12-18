@@ -1,24 +1,24 @@
-<p align="center"><img src="./app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
+<p align="center"><img src="../../app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
 
 <h1 align="center">QuotaDesk</h1>
 
-<p align="center" dir="ltr"><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a> · <strong>العربية</strong> · <a href="./README.ja.md">日本語</a> · <a href="./README.es.md">Español</a> · <a href="./README.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><a href="../../README.md">简体中文</a> · <a href="../en/README.md">English</a> · <strong>العربية</strong> · <a href="../ja/README.md">日本語</a> · <a href="../es/README.md">Español</a> · <a href="../pt-BR/README.md">Português (Brasil)</a></p>
 
-<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · MIT</p>
+<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · <a href="../../LICENSE">MIT + Commons Clause 1.0</a></p>
 
 <div dir="rtl" lang="ar">
 
 <p align="center">تابع ما تبقّى من حصص استخدام Codex في حساباتك على ويندوز، واعرف متى تتجدد كل حصة.</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip">تنزيل الإصدار 1.9.1 لويندوز (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">أحدث إصدار</a> · <a href="./User-Guide-1.9.1.ar.md">دليل الاستخدام</a> · <a href="./docs/FILES.ar.md">دليل الملفات</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip">تنزيل الإصدار 1.9.1 لويندوز (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">أحدث إصدار</a> · <a href="./GUIDE.md">دليل الاستخدام</a> · <a href="./FILES.md">دليل الملفات</a></p>
 
 **متطلبات التشغيل** تشمل ويندوز وتطبيق Codex من متجر Microsoft Store وأداة سطر الأوامر Codex CLI الموقّعة رسميًا وإطار .NET Framework 4.8. تتطلب مشاركة سجل المحادثات نظام ملفات NTFS. واجهة البرنامج بالصينية المبسطة، ويشرح الدليل العربي أسماء الأزرار كما تظهر في التطبيق.
 
 مشروع QuotaDesk مستقل وغير تابع لشركة OpenAI. **الملف التنفيذي للإصدار 1.9.1 غير موقّع رقميًا.** قارن قيمة SHA-256 لملف ZIP بالقيمة المنشورة في [صفحة الإصدار](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.1)، أو ابنِ البرنامج من الشفرة المصدرية.
 
-![قائمة حسابات تجريبية تعرض الحصص المتبقية ومواعيد تجددها وتواريخ الاشتراك](./docs/overview.png)
+![قائمة حسابات تجريبية تعرض الحصص المتبقية ومواعيد تجددها وتواريخ الاشتراك](../overview.png)
 
-[عرض البطاقات](./docs/cards.png) · [تفاصيل الحساب](./docs/detail.png) · [الأمان والخصوصية](./SECURITY.ar.md)
+[عرض البطاقات](../cards.png) · [تفاصيل الحساب](../detail.png) · [الأمان والخصوصية](./SECURITY.md)
 
 ## بدء الاستخدام
 
@@ -40,19 +40,19 @@
 
 يمكن ضبط الفاصل الزمني على دقيقة واحدة أو 5 أو 10 أو 20 أو 30 أو 60 دقيقة. مرّر المؤشر فوق **本地同步 · 等待** لمعرفة سبب الانتظار، أو حدّث صف الحساب يدويًا. رمز الشاشة الأخضر يدل على مطابقة النافذة. تحقّق من هوية الحساب داخل Codex.
 
-يتطلب جلب تواريخ اشتراك Plus وعدد بطاقات إعادة ضبط الحصة وصلاحيتها اتصالًا بالإنترنت. يميّز البرنامج بين نهاية الفترة والتجديد والفاتورة التالية، ولا يخمّن التواريخ المفقودة أو يستهلك البطاقات. لجلب تواريخ الاشتراك، يستخدم رمز وصول في الذاكرة لإرسال طلب إلى `chatgpt.com`. راجع [كيفية معالجة البيانات](./SECURITY.ar.md).
+يتطلب جلب تواريخ اشتراك Plus وعدد بطاقات إعادة ضبط الحصة وصلاحيتها اتصالًا بالإنترنت. يميّز البرنامج بين نهاية الفترة والتجديد والفاتورة التالية، ولا يخمّن التواريخ المفقودة أو يستهلك البطاقات. لجلب تواريخ الاشتراك، يستخدم رمز وصول في الذاكرة لإرسال طلب إلى `chatgpt.com`. راجع [كيفية معالجة البيانات](./SECURITY.md).
 
 ## استكشاف المشروع
 
 | المسار | المحتوى |
 | --- | --- |
-| [app/](./app/) | شفرة التطبيق وواجهة ويندوز والأيقونات وأداة البناء |
-| [docs/](./docs/) | [شرح كل ملف](./docs/FILES.ar.md) ولقطات ببيانات تجريبية |
-| [qa/](./qa/) | الاختبارات الآلية وأداة تشغيلها |
-| [دليل الاستخدام](./User-Guide-1.9.1.ar.md) | التثبيت والتبديل بين الحسابات وحل المشكلات |
-| [الأمان والخصوصية](./SECURITY.ar.md) | التفويض والسجل المشترك والإبلاغ عن المشكلات الأمنية |
-| [.gitignore](./.gitignore) | قواعد استبعاد البيانات المحلية والمفاتيح والسجلات ونواتج البناء |
-| [الرخصة](./LICENSE) | رخصة MIT. احتفظ بنص الترخيص وإشعار حقوق النشر عند إعادة التوزيع. |
+| [app/](../../app/) | شفرة التطبيق وواجهة ويندوز والأيقونات وأداة البناء |
+| [docs/](./../) | [شرح كل ملف](./FILES.md) ولقطات ببيانات تجريبية |
+| [qa/](../../qa/) | الاختبارات الآلية وأداة تشغيلها |
+| [دليل الاستخدام](./GUIDE.md) | التثبيت والتبديل بين الحسابات وحل المشكلات |
+| [الأمان والخصوصية](./SECURITY.md) | التفويض والسجل المشترك والإبلاغ عن المشكلات الأمنية |
+| [.gitignore](../../.gitignore) | قواعد استبعاد البيانات المحلية والمفاتيح والسجلات ونواتج البناء |
+| [الرخصة](../../LICENSE) | رخصة MIT + Commons Clause 1.0. احتفظ بنص الترخيص وإشعار حقوق النشر عند إعادة التوزيع. |
 
 ## بناء البرنامج واختباره
 
@@ -75,6 +75,16 @@ powershell.exe -NoProfile -File .\qa\check.ps1
 
 ## الإبلاغ عن مشكلة
 
-عند [فتح بلاغ](https://github.com/JackLumo/QuotaDesk/issues/new)، اذكر إصدارات ويندوز وCodex وQuotaDesk وخطوات تكرار المشكلة. احذف عناوين البريد وبيانات الدخول والسجلات الكاملة والمحادثات. للمشكلات الحساسة اتبع [سياسة الأمان](./SECURITY.ar.md).
+عند [فتح بلاغ](https://github.com/JackLumo/QuotaDesk/issues/new)، اذكر إصدارات ويندوز وCodex وQuotaDesk وخطوات تكرار المشكلة. احذف عناوين البريد وبيانات الدخول والسجلات الكاملة والمحادثات. للمشكلات الحساسة اتبع [سياسة الأمان](./SECURITY.md).
+
+## الترخيص والاستخدام التجاري
+
+**[MIT + Commons Clause 1.0](../../LICENSE)**
+
+يُسمح بالاستخدام الشخصي والدراسة والبحث والتعديل والاستخدام الداخلي للشركات مجانًا. عند إعادة التوزيع احتفظ بإشعار حقوق النشر ورخصة MIT وشرط Commons Clause.
+
+يلزم إذن منفصل لإعادة البيع المباشر، أو لبيع نسخة بتعديلات شكلية فقط، أو لتقديم منتج أو خدمة للغير مقابل عوض إذا كانت قيمتها مستمدة بالكامل أو في معظمها من وظائف البرنامج. تواصل مع المشرف بشأن الترخيص التجاري.
+
+تسري الشروط الجديدة من التعديل الذي أضافها. تحتفظ الإصدارات السابقة برخصة MIT الأصلية، ومنها [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE).
 
 </div>

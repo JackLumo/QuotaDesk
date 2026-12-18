@@ -1,16 +1,16 @@
-<p align="center"><img src="./app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
+<p align="center"><img src="../../app/QuotaDesk.png" width="76" alt="QuotaDesk"></p>
 
 <h1 align="center">QuotaDesk</h1>
 
-<p align="center" dir="ltr"><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a> · <a href="./README.ar.md">العربية</a> · <a href="./README.ja.md">日本語</a> · <a href="./README.es.md">Español</a> · <strong>Português (Brasil)</strong></p>
+<p align="center" dir="ltr"><a href="../../README.md">简体中文</a> · <a href="../en/README.md">English</a> · <a href="../ar/README.md">العربية</a> · <a href="../ja/README.md">日本語</a> · <a href="../es/README.md">Español</a> · <strong>Português (Brasil)</strong></p>
 
-<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · MIT</p>
+<p align="center" dir="ltr"><a href="https://github.com/JackLumo/QuotaDesk">JackLumo/QuotaDesk</a> · Codex quota manager for Windows · <a href="../../LICENSE">MIT + Commons Clause 1.0</a></p>
 
 Gerenciador de cotas do Codex para Windows. Acompanhe o saldo de várias contas nas janelas de 5 horas e 7 dias, os horários de renovação, as datas do Plus e os créditos de redefinição.
 
 **[Baixar para Windows · 1.9.1 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.1/QuotaDesk-1.9.1-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.1)
 
-[Guia de uso](./User-Guide-1.9.1.pt-BR.md) · [Segurança e privacidade](./SECURITY.pt-BR.md) · [Guia de arquivos](./docs/FILES.pt-BR.md)
+[Guia de uso](./GUIDE.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
 
 Você precisa do Codex da Microsoft Store, da CLI do Codex com assinatura oficial e do .NET Framework 4.8. O compartilhamento de histórico exige NTFS. A interface está em chinês simplificado. O guia explica os botões em português. Este projeto é independente da OpenAI.
 
@@ -20,9 +20,9 @@ Você precisa do Codex da Microsoft Store, da CLI do Codex com assinatura oficia
 
 A sincronização local vem ativada e atualiza a conta identificada sem tráfego adicional. A atualização automática pela internet vem desativada. Ao adicionar uma conta ou concluir uma troca, o aplicativo consulta a conta de destino uma vez.
 
-![Lista de contas com cotas e horários de exemplo](./docs/overview.png)
+![Lista de contas com cotas e horários de exemplo](../overview.png)
 
-[Exibição em cartões](./docs/cards.png) · [Detalhes da conta](./docs/detail.png)
+[Exibição em cartões](../cards.png) · [Detalhes da conta](../detail.png)
 
 ## Compilação e testes
 
@@ -33,6 +33,16 @@ powershell.exe -NoProfile -File .\app\build.ps1
 powershell.exe -NoProfile -File .\qa\check.ps1
 ```
 
-[Relatar um problema](https://github.com/JackLumo/QuotaDesk/issues/new) · [MIT](./LICENSE)
+[Relatar um problema](https://github.com/JackLumo/QuotaDesk/issues/new) · [MIT + Commons Clause 1.0](../../LICENSE)
 
 Remova endereços de e-mail, credenciais, registros e conversas. Ao redistribuir o programa, mantenha o aviso de direitos autorais e a licença.
+
+## Licença e uso comercial
+
+**[MIT + Commons Clause 1.0](../../LICENSE)**
+
+O uso pessoal, o estudo, a pesquisa, a modificação e o uso interno por empresas são gratuitos. Ao redistribuir, mantenha o aviso de direitos autorais, a licença MIT e a condição Commons Clause.
+
+É necessária uma autorização separada para a revenda direta, a venda de cópias com alterações apenas visuais e a oferta a terceiros, mediante pagamento ou outra contrapartida, de produtos ou serviços cujo valor derive integralmente ou em grande parte das funções deste software. Para licenciamento comercial, entre em contato com o responsável pelo projeto.
+
+A condição vale a partir do commit que a introduziu. As versões anteriores sob a licença MIT mantêm os termos originais, inclusive [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE).

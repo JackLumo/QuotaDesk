@@ -1,8 +1,8 @@
 # QuotaDesk 1.9.1 · Guia de uso
 
-<p align="center" dir="ltr"><a href="./使用说明-1.9.1.md">简体中文</a> · <a href="./User-Guide-1.9.1.en.md">English</a> · <a href="./User-Guide-1.9.1.ar.md">العربية</a> · <a href="./User-Guide-1.9.1.ja.md">日本語</a> · <a href="./User-Guide-1.9.1.es.md">Español</a> · <strong>Português (Brasil)</strong></p>
+<p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <strong>Português (Brasil)</strong></p>
 
-[QuotaDesk](./README.pt-BR.md) · [Segurança e privacidade](./SECURITY.pt-BR.md) · [Guia de arquivos](./docs/FILES.pt-BR.md)
+[QuotaDesk](./README.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
 
 ## Primeiros passos
 

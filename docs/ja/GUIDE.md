@@ -1,8 +1,8 @@
 # QuotaDesk 1.9.1 · 使い方
 
-<p align="center" dir="ltr"><a href="./使用说明-1.9.1.md">简体中文</a> · <a href="./User-Guide-1.9.1.en.md">English</a> · <a href="./User-Guide-1.9.1.ar.md">العربية</a> · <strong>日本語</strong> · <a href="./User-Guide-1.9.1.es.md">Español</a> · <a href="./User-Guide-1.9.1.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <strong>日本語</strong> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
-[QuotaDesk](./README.ja.md) · [安全とプライバシー](./SECURITY.ja.md) · [ファイル一覧](./docs/FILES.ja.md)
+[QuotaDesk](./README.md) · [安全とプライバシー](./SECURITY.md) · [ファイル一覧](./FILES.md)
 
 ## 初回起動とアカウント追加
 

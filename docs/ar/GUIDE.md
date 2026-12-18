@@ -1,10 +1,10 @@
-<p align="center" dir="ltr"><a href="./使用说明-1.9.1.md">简体中文</a> · <a href="./User-Guide-1.9.1.en.md">English</a> · <strong>العربية</strong> · <a href="./User-Guide-1.9.1.ja.md">日本語</a> · <a href="./User-Guide-1.9.1.es.md">Español</a> · <a href="./User-Guide-1.9.1.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <strong>العربية</strong> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 <div dir="rtl" lang="ar">
 
 # دليل استخدام QuotaDesk 1.9.1
 
-[الرئيسية](./README.ar.md) · [الأمان والخصوصية](./SECURITY.ar.md) · [دليل الملفات](./docs/FILES.ar.md)
+[الرئيسية](./README.md) · [الأمان والخصوصية](./SECURITY.md) · [دليل الملفات](./FILES.md)
 
 ## التثبيت وإضافة حساب
 
@@ -56,6 +56,6 @@
 
 يعني الصفر أن الخدمة أكدت عدم وجود بطاقات، وتعني الشرطة أن العدد غير معروف. تعرض القائمة أقرب تاريخ انتهاء معروف. لا يشتري البرنامج البطاقات أو يستهلكها. تختلف نهاية فترة Plus عن التجديد أو الفاتورة التالية. راجع جهة الدفع الأصلية لتأكيد الرسوم.
 
-تستخدم الاختبارات بيانات تجريبية ولا تشمل تبديل الحسابات الحقيقية من البداية إلى النهاية. راجع [تعليمات البناء](./README.ar.md).
+تستخدم الاختبارات بيانات تجريبية ولا تشمل تبديل الحسابات الحقيقية من البداية إلى النهاية. راجع [تعليمات البناء](./README.md).
 
 </div>

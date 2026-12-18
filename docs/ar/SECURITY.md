@@ -1,16 +1,16 @@
-<p align="center" dir="ltr"><a href="./SECURITY.md">简体中文</a> · <a href="./SECURITY.en.md">English</a> · <strong>العربية</strong> · <a href="./SECURITY.ja.md">日本語</a> · <a href="./SECURITY.es.md">Español</a> · <a href="./SECURITY.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><a href="../../SECURITY.md">简体中文</a> · <a href="../en/SECURITY.md">English</a> · <strong>العربية</strong> · <a href="../ja/SECURITY.md">日本語</a> · <a href="../es/SECURITY.md">Español</a> · <a href="../pt-BR/SECURITY.md">Português (Brasil)</a></p>
 
 <div dir="rtl" lang="ar">
 
 # الأمان والخصوصية
 
-[الرئيسية](./README.ar.md) · [دليل الاستخدام](./User-Guide-1.9.1.ar.md)
+[الرئيسية](./README.md) · [دليل الاستخدام](./GUIDE.md)
 
 ## تسجيل الدخول والاتصالات
 
 يتم تسجيل الدخول على الموقع الرسمي. يستخدم QuotaDesk أداة Codex CLI الرسمية ومخزن بيانات الاعتماد في ويندوز. لا ترسل كلمة المرور أو رموز التحقق أو مفاتيح المصادقة أو رموز الاسترداد إلى البرنامج أو القائمين عليه.
 
-تمر طلبات الحصة عبر الأداة الرسمية. لمعرفة تواريخ Plus يطلب البرنامج رمز وصول، ويستخدمه في الذاكرة لإرسال طلبات قراءة عبر HTTPS إلى `chatgpt.com`. قد تتغير واجهة الخدمة. راجع [شفرة الاشتراك](./app/Subscription.cs).
+تمر طلبات الحصة عبر الأداة الرسمية. لمعرفة تواريخ Plus يطلب البرنامج رمز وصول، ويستخدمه في الذاكرة لإرسال طلبات قراءة عبر HTTPS إلى `chatgpt.com`. قد تتغير واجهة الخدمة. راجع [شفرة الاشتراك](../../app/Subscription.cs).
 
 تُشفّر عناوين البريد والمعرّفات والنتائج المحفوظة لحساب ويندوز الحالي. قد تصل إليها برامج أخرى تعمل بالحساب نفسه. إخفاء البريد يخص العرض فقط. قد يحتفظ سجل الحافظة أو مزامنتها بالعنوان الكامل عند نسخه.
 

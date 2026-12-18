@@ -1,8 +1,8 @@
 # Segurança e privacidade
 
-<p align="center" dir="ltr"><a href="./SECURITY.md">简体中文</a> · <a href="./SECURITY.en.md">English</a> · <a href="./SECURITY.ar.md">العربية</a> · <a href="./SECURITY.ja.md">日本語</a> · <a href="./SECURITY.es.md">Español</a> · <strong>Português (Brasil)</strong></p>
+<p align="center" dir="ltr"><a href="../../SECURITY.md">简体中文</a> · <a href="../en/SECURITY.md">English</a> · <a href="../ar/SECURITY.md">العربية</a> · <a href="../ja/SECURITY.md">日本語</a> · <a href="../es/SECURITY.md">Español</a> · <strong>Português (Brasil)</strong></p>
 
-[QuotaDesk](./README.pt-BR.md) · [Guia de uso](./User-Guide-1.9.1.pt-BR.md) · [Guia de arquivos](./docs/FILES.pt-BR.md)
+[QuotaDesk](./README.md) · [Guia de uso](./GUIDE.md) · [Guia de arquivos](./FILES.md)
 
 ## Autorização e armazenamento
 

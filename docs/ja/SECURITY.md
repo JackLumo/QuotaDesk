@@ -1,8 +1,8 @@
 # 安全とプライバシー
 
-<p align="center" dir="ltr"><a href="./SECURITY.md">简体中文</a> · <a href="./SECURITY.en.md">English</a> · <a href="./SECURITY.ar.md">العربية</a> · <strong>日本語</strong> · <a href="./SECURITY.es.md">Español</a> · <a href="./SECURITY.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><a href="../../SECURITY.md">简体中文</a> · <a href="../en/SECURITY.md">English</a> · <a href="../ar/SECURITY.md">العربية</a> · <strong>日本語</strong> · <a href="../es/SECURITY.md">Español</a> · <a href="../pt-BR/SECURITY.md">Português (Brasil)</a></p>
 
-[QuotaDesk](./README.ja.md) · [使い方](./User-Guide-1.9.1.ja.md) · [ファイル一覧](./docs/FILES.ja.md)
+[QuotaDesk](./README.md) · [使い方](./GUIDE.md) · [ファイル一覧](./FILES.md)
 
 ## 認証と保存データ
 

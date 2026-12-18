@@ -1,5 +1,5 @@
 # QuotaDesk（额度管家） 1.9.1
-<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./User-Guide-1.9.1.en.md">English</a> · <a href="./User-Guide-1.9.1.ar.md">العربية</a> · <a href="./User-Guide-1.9.1.ja.md">日本語</a> · <a href="./User-Guide-1.9.1.es.md">Español</a> · <a href="./User-Guide-1.9.1.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 ## 首次打开与升级
 

@@ -1,8 +1,8 @@
 # QuotaDesk 1.9.1 · User guide
 
-<p align="center" dir="ltr"><a href="./使用说明-1.9.1.md">简体中文</a> · <strong>English</strong> · <a href="./User-Guide-1.9.1.ar.md">العربية</a> · <a href="./User-Guide-1.9.1.ja.md">日本語</a> · <a href="./User-Guide-1.9.1.es.md">Español</a> · <a href="./User-Guide-1.9.1.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <strong>English</strong> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
-[Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/SECURITY.en.md)
+[Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/SECURITY.md)
 
 ## Install or upgrade
 
@@ -69,6 +69,6 @@ Plus dates distinguish the current period end, renewal and next billing date. A 
 
 ## Requirements and verification
 
-Use Windows with the Microsoft Store Codex app, the officially signed CLI and .NET Framework 4.8. History sharing requires NTFS. The CLI manages authorization through the Windows credential store. Display results are encrypted for the current Windows user. Subscription checks use an in-memory access token and HTTPS to chatgpt.com. See the [security policy](https://github.com/JackLumo/QuotaDesk/blob/main/SECURITY.en.md).
+Use Windows with the Microsoft Store Codex app, the officially signed CLI and .NET Framework 4.8. History sharing requires NTFS. The CLI manages authorization through the Windows credential store. Display results are encrypted for the current Windows user. Subscription checks use an in-memory access token and HTTPS to chatgpt.com. See the [security policy](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/SECURITY.md).
 
-The [source repository](https://github.com/JackLumo/QuotaDesk/blob/main/README.en.md) includes build and test instructions. Tests use synthetic profiles, not live end-to-end account switching. Screenshot data and timings are illustrative.
+The [source repository](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/README.md) includes build and test instructions. Tests use synthetic profiles, not live end-to-end account switching. Screenshot data and timings are illustrative.

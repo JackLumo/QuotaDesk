@@ -1,0 +1,103 @@
+<p align="center" dir="ltr"><a href="../zh-CN/FILES.md">简体中文</a> · <a href="../en/FILES.md">English</a> · <a href="../ar/FILES.md">العربية</a> · <a href="../ja/FILES.md">日本語</a> · <strong>Español</strong> · <a href="../pt-BR/FILES.md">Português (Brasil)</a></p>
+
+# Guía de archivos · QuotaDesk
+
+[Presentación](./README.md) · [Guía de uso](./GUIDE.md) · [Seguridad y privacidad](./SECURITY.md)
+
+## Raíz
+
+| Archivo | Función |
+| --- | --- |
+| [LICENSE](../../LICENSE) | Licencia MIT + Commons Clause 1.0 y derechos de autor |
+| [.gitignore](../../.gitignore) | Exclusión de datos privados y compilaciones |
+
+## Ventana y controles
+
+| Archivo | Función |
+| --- | --- |
+| [app/Desk.xaml](../../app/Desk.xaml) | Diseño y estilos de la ventana WPF |
+| [app/Desk.cs](../../app/Desk.cs) | Inicio, cuentas y consultas |
+| [app/Views.cs](../../app/Views.cs) | Lista, tarjetas, filtros y detalles |
+| [app/Sky.cs](../../app/Sky.cs) | Recursos visuales e identificación de la ventana |
+
+## Cuotas y suscripción
+
+| Archivo | Función |
+| --- | --- |
+| [app/Bridge.cs](../../app/Bridge.cs) | Verificación de la CLI y comunicación |
+| [app/Quota.cs](../../app/Quota.cs) | Lectura de cuotas y caché |
+| [app/Diagnosis.cs](../../app/Diagnosis.cs) | Diagnóstico de errores y estados |
+| [app/Subscription.cs](../../app/Subscription.cs) | Fechas de Plus y facturación |
+| [app/Resets.cs](../../app/Resets.cs) | Créditos de restablecimiento y caducidad |
+| [app/LiveUsage.cs](../../app/LiveUsage.cs) | Detección de eventos locales de uso |
+| [app/LivePanel.cs](../../app/LivePanel.cs) | Aplicación de eventos al panel |
+| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Intervalos y actualización tras el cambio |
+
+## Cuentas e historial
+
+| Archivo | Función |
+| --- | --- |
+| [app/Desktop.cs](../../app/Desktop.cs) | Verificación del proceso y de la hora de inicio |
+| [app/Switch.cs](../../app/Switch.cs) | Cambio de cuenta y recuperación |
+| [app/WindowsHost.cs](../../app/WindowsHost.cs) | Detección e inicio del cliente de Windows |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | Comprobación previa al cierre forzado |
+| [app/SharedHistory.cs](../../app/SharedHistory.cs) | Gestión de uniones del historial |
+
+## Compilación y recursos
+
+| Archivo | Función |
+| --- | --- |
+| [app/build.ps1](../../app/build.ps1) | Compilación e inclusión de recursos |
+| [app/MakeIcon.cs](../../app/MakeIcon.cs) | Generación de iconos de varios tamaños |
+| [app/QuotaDesk.png](../../app/QuotaDesk.png) | Imagen original del icono |
+| [app/Icons.svg](../../app/Icons.svg) | Iconos de acciones y estados |
+| [app/Lake.png](../../app/Lake.png) | Fondo del lago |
+| [app/Balloon.png](../../app/Balloon.png) | Ilustración del globo |
+
+## Pruebas
+
+| Archivo | Función |
+| --- | --- |
+| [qa/check.ps1](../../qa/check.ps1) | Compilación y ejecución de pruebas |
+| [qa/test.cs](../../qa/test.cs) | Cuotas, caché y diagnóstico |
+| [qa/uitests.cs](../../qa/uitests.cs) | Interfaz, eventos y temporizador |
+| [qa/switchtests.cs](../../qa/switchtests.cs) | Simulación de cambios y recuperación |
+| [qa/closetests.cs](../../qa/closetests.cs) | Pruebas del cierre de procesos |
+| [qa/historytests.cs](../../qa/historytests.cs) | Verificación de uniones de directorios |
+
+## Guías y capturas
+
+| Archivo | Función |
+| --- | --- |
+| [docs/overview.png](../overview.png) | Ejemplo de lista de cuentas |
+| [docs/cards.png](../cards.png) | Ejemplo de tarjetas |
+| [docs/detail.png](../detail.png) | Ejemplo de detalles de cuenta |
+
+## Documentación por idioma
+
+| Archivo | Función |
+| --- | --- |
+| [README.md](../../README.md) | Presentación · 简体中文 |
+| [SECURITY.md](../../SECURITY.md) | Seguridad y privacidad · 简体中文 |
+| [docs/ar/FILES.md](../ar/FILES.md) | Guía de archivos · العربية |
+| [docs/ar/GUIDE.md](../ar/GUIDE.md) | Guía de uso · العربية |
+| [docs/ar/README.md](../ar/README.md) | Presentación · العربية |
+| [docs/ar/SECURITY.md](../ar/SECURITY.md) | Seguridad y privacidad · العربية |
+| [docs/en/FILES.md](../en/FILES.md) | Guía de archivos · English |
+| [docs/en/GUIDE.md](../en/GUIDE.md) | Guía de uso · English |
+| [docs/en/README.md](../en/README.md) | Presentación · English |
+| [docs/en/SECURITY.md](../en/SECURITY.md) | Seguridad y privacidad · English |
+| [docs/es/FILES.md](./FILES.md) | Guía de archivos · Español |
+| [docs/es/GUIDE.md](./GUIDE.md) | Guía de uso · Español |
+| [docs/es/README.md](./README.md) | Presentación · Español |
+| [docs/es/SECURITY.md](./SECURITY.md) | Seguridad y privacidad · Español |
+| [docs/ja/FILES.md](../ja/FILES.md) | Guía de archivos · 日本語 |
+| [docs/ja/GUIDE.md](../ja/GUIDE.md) | Guía de uso · 日本語 |
+| [docs/ja/README.md](../ja/README.md) | Presentación · 日本語 |
+| [docs/ja/SECURITY.md](../ja/SECURITY.md) | Seguridad y privacidad · 日本語 |
+| [docs/pt-BR/FILES.md](../pt-BR/FILES.md) | Guía de archivos · Português (Brasil) |
+| [docs/pt-BR/GUIDE.md](../pt-BR/GUIDE.md) | Guía de uso · Português (Brasil) |
+| [docs/pt-BR/README.md](../pt-BR/README.md) | Presentación · Português (Brasil) |
+| [docs/pt-BR/SECURITY.md](../pt-BR/SECURITY.md) | Seguridad y privacidad · Português (Brasil) |
+| [docs/zh-CN/FILES.md](../zh-CN/FILES.md) | Guía de archivos · 简体中文 |
+| [docs/zh-CN/GUIDE.md](../zh-CN/GUIDE.md) | Guía de uso · 简体中文 |

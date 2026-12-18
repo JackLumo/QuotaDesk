@@ -1,10 +1,10 @@
 # 安全与隐私
-<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./SECURITY.en.md">English</a> · <a href="./SECURITY.ar.md">العربية</a> · <a href="./SECURITY.ja.md">日本語</a> · <a href="./SECURITY.es.md">Español</a> · <a href="./SECURITY.pt-BR.md">Português (Brasil)</a></p>
+<p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./docs/en/SECURITY.md">English</a> · <a href="./docs/ar/SECURITY.md">العربية</a> · <a href="./docs/ja/SECURITY.md">日本語</a> · <a href="./docs/es/SECURITY.md">Español</a> · <a href="./docs/pt-BR/SECURITY.md">Português (Brasil)</a></p>
 
 ## 数据流
 
 - 登录在官方网页进行。QuotaDesk 通过官方 Codex CLI 管理授权，使用 Windows 密钥环。请勿向本工具或项目维护者提供密码、验证码、2FA 种子或恢复码。
-- 额度查询使用官方 CLI。为补充 Plus 订阅日期，程序会向 CLI 请求当前账号的访问令牌，并在内存中用于发往 `chatgpt.com` 的 HTTPS 请求。相关实现见 [Subscription.cs](app/Subscription.cs)。该查询依赖可能变动的网页接口。
+- 额度查询使用官方 CLI。为补充 Plus 订阅日期，程序会向 CLI 请求当前账号的访问令牌，并在内存中用于发往 `chatgpt.com` 的 HTTPS 请求。相关实现见 [Subscription.cs](./app/Subscription.cs)。该查询依赖可能变动的网页接口。
 - 邮箱、账号标识和最近查询结果等显示数据由 Windows 当前用户加密保存在本地。其他以同一 Windows 身份运行的程序仍可能访问这些数据。
 - 邮箱隐藏功能只影响界面显示。点击复制会将完整邮箱写入系统剪贴板，剪贴板历史或同步功能可能保留副本。
 
