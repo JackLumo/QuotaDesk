@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<symbol id="chain" viewBox="0 0 24 24"><path d="M9 15L15 9M9 7L12 4A5.66 5.66 0 0 1 20 12L17 15M15 17L12 20A5.66 5.66 0 0 1 4 12L7 9"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4V20M4 12H20"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12L10 17L20 6"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M8 12L11 15L16 9"/></symbol>
+<symbol id="low" viewBox="0 0 24 24"><path d="M4 6H17Q19 6 19 8V16Q19 18 17 18H4Q2 18 2 16V8Q2 6 4 6ZM22 10V14M6 10V14"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M10 4Q12 1 14 4L22 18Q23 21 20 21H4Q1 21 2 18ZM12 9V13M12 16.5V17"/></symbol>
+<symbol id="tickets" viewBox="0 0 24 24"><path d="M4 5H20Q22 5 22 7V9A3 3 0 0 0 22 15V17Q22 19 20 19H4Q2 19 2 17V15A3 3 0 0 0 2 9V7Q2 5 4 5ZM15 5V7M15 11V13M15 17V19"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><path d="M10 8H19Q21 8 21 10V19Q21 21 19 21H10Q8 21 8 19V10Q8 8 10 8ZM5 16Q3 16 3 14V5Q3 3 5 3H14Q16 3 16 5"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><path d="M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5M16 16L21 21"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M3 5H21M6 12H18M10 19H14"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M6 9L12 15L18 9"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M9 5L16 12L9 19"/></symbol>
+<symbol id="sort" viewBox="0 0 24 24"><path d="M8 9L12 5L16 9M8 15L12 19L16 15"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M6 15L12 9L18 15"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12"/></symbol>
+<symbol id="hidden" viewBox="0 0 24 24"><path d="M3 3L21 21M9 5Q17 3 22 12L19 16M5 7L2 12Q8 22 17 18M10 10Q8 15 14 14"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M21 4V10H15M3 20V14H9M21 10A9.3 9.3 0 0 0 4 7M3 14A9.3 9.3 0 0 0 20 17"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M3 7H21L16 2M21 17H3L8 22"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M4 12H4.1M12 12H12.1M20 12H20.1"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></symbol>
+<symbol id="details" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 11V16M12 8V8.1"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 14"/></symbol>
+<symbol id="remove" viewBox="0 0 24 24"><path d="M3 6H21M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17"/></symbol>
+<symbol id="crown" viewBox="0 0 24 24"><path d="M3 6L8 11L12 4L16 11L21 6L19 17H5ZM6 20H18"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M6 10H18Q20 10 20 12V19Q20 21 18 21H6Q4 21 4 19V12Q4 10 6 10ZM7 10V7A5 5 0 0 1 17 7V10M12 14V17"/></symbol>
+<symbol id="screen" viewBox="0 0 24 24"><path d="M4 4 H20 Q22 4 22 6 V16 Q22 18 20 18 H4 Q2 18 2 16 V6 Q2 4 4 4 Z M12 18 V21 M8 21 H16"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M4 3H9Q10 3 10 4V9Q10 10 9 10H4Q3 10 3 9V4Q3 3 4 3ZM15 3H20Q21 3 21 4V9Q21 10 20 10H15Q14 10 14 9V4Q14 3 15 3ZM4 14H9Q10 14 10 15V20Q10 21 9 21H4Q3 21 3 20V15Q3 14 4 14ZM15 14H20Q21 14 21 15V20Q21 21 20 21H15Q14 21 14 20V15Q14 14 15 14Z"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M4 5H4.5M9 5H21M4 12H4.5M9 12H21M4 19H4.5M9 19H21"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><path d="M5 5H19Q21 5 21 7V19Q21 21 19 21H5Q3 21 3 19V7Q3 5 5 5M3 10H21M8 3V7M16 3V7M8 14H9M13 14H14M8 17H9"/></symbol>
+<symbol id="sortCard" viewBox="0 0 24 24"><path d="M6 3V21M2 7L6 3L10 7M18 21V3M14 17L18 21L22 17"/></symbol>
+<symbol id="hand" viewBox="0 0 24 24"><path d="M8 13V5A1.5 1.5 0 0 1 11 5V11V3.5A1.5 1.5 0 0 1 14 3.5V11V5A1.5 1.5 0 0 1 17 5V12V8A1.5 1.5 0 0 1 20 8V15Q20 22 13 22Q7 22 3 13Q2 9 5 10Z"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><path d="M13 8 A4 4 0 1 1 5 8 A4 4 0 1 1 13 8 M2 21 V19 Q2 15 6 15 H12 Q16 15 16 19 V21 M17 4 Q23 8 17 12 M19 15 Q22 16 22 20 V21"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M4 3H15V7M20 20H4Q2 20 2 18V6Q2 3 4 3M2 5Q2 7 5 7H20V12M20 16V20M21 12H14V16H21Z"/></symbol>
+<symbol id="unlink" viewBox="0 0 24 24"><path d="M9 7 L12 4 A5.66 5.66 0 0 1 20 12 L17 15 M15 17 L12 20 A5.66 5.66 0 0 1 4 12 L7 9 M3 3L21 21"/></symbol>
+<symbol id="login" viewBox="0 0 24 24"><path d="M14 3H18Q21 3 21 6V18Q21 21 18 21H14M2 12H16M10 6L16 12L10 18"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><path d="M4 5H20Q22 5 22 7V17Q22 19 20 19H4Q2 19 2 17V7Q2 5 4 5M3 7L12 13L21 7"/></symbol>
+<symbol id="activity" viewBox="0 0 24 24"><path d="M2 12H7L10 4L14 20L17 12H22"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4Q9 1 14 4Q18 5 21 3V14Q18 16 14 15Q9 12 5 15"/></symbol>
+</svg>

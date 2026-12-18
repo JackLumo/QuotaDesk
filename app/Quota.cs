@@ -1,0 +1,238 @@
+using System;
+using System.IO;
+using System.Globalization;
+using System.Linq;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Text;
+using System.Security.Cryptography;
+using System.Web.Script.Serialization;
+using Map = System.Collections.Generic.Dictionary<string,object>;
+
+namespace QuotaDesk {
+internal sealed class Meter {
+    public int Minutes;
+    public double Left;
+    public DateTime? Reset;
+    public string Period {
+        get {return Minutes==0?"周期未注明":Minutes%1440==0?Minutes/1440+" 天":Minutes%60==0?Minutes/60+" 小时":Minutes+" 分钟";}
+    }
+    public static Meter Parse(Map data) {
+        double used; int minutes; long end;
+        if(!double.TryParse(Json.Str(data,"usedPercent"),NumberStyles.Float,CultureInfo.InvariantCulture,out used)
+          ||double.IsNaN(used)||double.IsInfinity(used)||used<0) return null;
+        int.TryParse(Json.Str(data,"windowDurationMins"),out minutes);
+        var m=new Meter{Left=Math.Max(0,100-used),Minutes=Math.Max(0,minutes)};
+        if(long.TryParse(Json.Str(data,"resetsAt"),out end)&&end>0&&end<253402210000)
+            m.Reset=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddSeconds(end).ToLocalTime();
+        return m;
+    }
+}
+internal sealed class Entry {
+    public string Home,Email="",Plan="",Workspace="",Credits="—",Error="";
+    public int Index;
+    public bool Restricted,Busy,NeedsLogin,Authorized,Cached,Unqueried,LegacyCache,BillingPending;
+    public string UserId="",Finding="",Evidence="";
+    public bool AccountClosed;
+    public ResetInfo Cards;
+    public Subscription Billing;
+    public bool HasCards {get{return Cards!=null&&Cards.Count>0;}}
+    public void Apply(Diagnosis d){
+        Error=d.Message;Finding=d.Label;Evidence=d.Evidence;
+        NeedsLogin=d.RequiresLogin;AccountClosed=d.AccountClosed;Restricted=d.Label=="用量受限";
+        if(NeedsLogin||AccountClosed)Authorized=false;
+        Unqueried=Cached=false;
+        Short=Long=null;Cards=null;Billing=null;Credits="—";UsageAllowed=null;Checked=null;
+        Attempted=DateTime.Now;
+    }
+    public bool? UsageAllowed;
+    public DateTime? Attempted;
+    internal DateTime LiveUtc;
+    public string Health {
+        get {
+            if(Busy)return "正在检查";
+            if(Finding!="")return Finding;
+            if(NeedsLogin)return "需登录";
+            if(Unqueried)return "待刷新";
+            if(Error!=""||!Authorized||!Checked.HasValue)return "暂未确认";
+            if(Restricted)return "用量受限";
+            if(UsageAllowed==true)return "普通用量可用";
+            return Short!=null||Long!=null?"额度可查":"未返回额度";
+        }
+    }
+    public bool CanOpen {get{return (Authorized||Unqueried)&&!NeedsLogin&&!AccountClosed&&!Busy;}}
+    public bool SameIdentity(Map response) {
+        var a=Diagnosis.Identity(response);
+        if(UserId!=""&&Json.Str(response,"userId")!=UserId)return false;
+        return (UserId!=""||Email!="")&&Json.Str(a,"email")==Email&&Json.Str(a,"workspaceName")==Workspace;
+    }
+    public Meter Short,Long;
+    public DateTime? Checked;
+    public int State {
+        get {
+            if(Error!=""||Restricted||(Short==null&&Long==null))return 3;
+            if((Short!=null&&Short.Left<=20)||(Long!=null&&Long.Left<=20))return 2;
+            return 1;
+        }
+    }
+    public string Title(bool mask) {
+        if(Email=="")return "账号 "+Index.ToString("00");
+        int at=Email.LastIndexOf('@');
+        return mask?"#"+Index.ToString("00")+"   "+Email.Substring(0,1)+"•••"+(at>0?Email.Substring(at):""):Email;
+    }
+    public Entry Fresh(){ return new Entry{Index=Index,Home=Home,Email=Email,Plan=Plan,Workspace=Workspace}; }
+    public string Explanation {
+        get {
+            if(Busy)return "正在查询。";
+            if(Error!="")return Error;
+            if(Unqueried)return "尚未查询额度，请手动刷新。";
+            if(Restricted)return "服务端报告用量限制，请核对额度、重置时间和工作区设置。";
+            if(UsageAllowed==true)return "查询时服务端明确允许使用普通额度。单个功能仍可能有限制。";
+            if(Short==null&&Long==null)return "未收到可用的额度窗口，无法据此判断账号状态。";
+            return "成功读取额度。平台未明确说明能否发起新任务。";
+        }
+    }
+    public string Basis {
+        get {
+            if(Evidence!="")return Evidence;
+            if(Unqueried)return "尚未请求额度";
+            if(UsageAllowed.HasValue)return "ordinaryUsageAllowed = "+(UsageAllowed.Value?"true":"false");
+            if(Checked.HasValue)return "account/rateLimits/read";
+            return "没有详细原因码";
+        }
+    }
+    public void Read(Map data){
+        var main=Json.Obj(data,"rateLimits");
+        if(main==null)throw new Diagnosis("未返回额度","缺少 rateLimits","未收到额度数据，请稍后手动刷新。");
+        Cards=ResetInfo.Read(Json.Obj(data,"rateLimitResetCredits"));
+        UsageAllowed=Json.Val(data,"ordinaryUsageAllowed") as bool?;
+        bool spend=object.Equals(Json.Val(main,"spendControlReached"),true);
+        Restricted=UsageAllowed==false||Json.Val(main,"rateLimitReachedType")!=null||spend;
+        if(spend)Evidence="spendControlReached = true";
+        else if(Json.Val(main,"rateLimitReachedType")!=null)Evidence="rateLimitReachedType 已返回限制";
+        var credit=Json.Obj(main,"credits");
+        if(object.Equals(Json.Val(credit,"unlimited"),true)) Credits="不限";
+        else if(Json.Str(credit,"balance")!="") Credits=Json.Str(credit,"balance");
+        var livePlan=Json.Str(main,"planType").ToUpperInvariant();
+        if(livePlan!=""&&livePlan!="UNKNOWN")Plan=livePlan;
+        Short=Meter.Parse(Json.Obj(main,"primary"));Long=Meter.Parse(Json.Obj(main,"secondary"));
+        if(Short!=null&&Long!=null&&Short.Minutes>Long.Minutes&&Long.Minutes>0){
+            var x=Short;Short=Long;Long=x;
+        }
+        if(Long==null&&Short!=null&&Short.Minutes>=10080){Long=Short;Short=null;}
+        if(Short==null&&Long!=null&&Long.Minutes>0&&Long.Minutes<=300){Short=Long;Long=null;}
+        Checked=DateTime.Now;
+    }
+#if QA
+    internal static Func<Bridge,Map,CancellationToken,Task<Subscription>> Lookup=Subscription.ReadAsync;
+#else
+    static readonly Func<Bridge,Map,CancellationToken,Task<Subscription>> Lookup=Subscription.ReadAsync;
+#endif
+    public static Entry Query(Entry original,string exe,bool login,Action<Uri> open,CancellationToken token,Action<Entry> publish=null,Action<Task<Subscription>> defer=null) {
+        Entry e=original.Fresh();
+        Task<Subscription> billing=null;
+        try {
+            using(var c=new Bridge(exe,e.Home,token)){
+                if(login)c.Login(open);
+                var response=c.ReadIdentity(25);
+                var a=Json.Obj(response,"account");
+                e.UserId=Json.Str(response,"userId");
+                e.Email=Json.Str(a,"email");e.Plan=Json.Str(a,"planType").ToUpperInvariant();e.Workspace=Json.Str(a,"workspaceName");
+                e.Authorized=e.Email!=""||e.UserId!="";
+                if(!e.Authorized)throw new Problem("无法核对账号身份，请检查 Codex 版本。");
+                token.ThrowIfCancellationRequested();
+                var usage=c.Call("account/rateLimits/read",new{excludeResetCreditDetails=false},24);
+                e.Read(usage);
+                e.Attempted=e.Checked;
+                if(publish!=null&&!token.IsCancellationRequested){
+                    var early=(Entry)e.MemberwiseClone();
+                    early.BillingPending=e.Plan=="PLUS";
+                    if(early.BillingPending&&original.UserId!=""&&original.UserId==e.UserId&&original.Email==e.Email&&original.Workspace==e.Workspace)
+                        early.Billing=original.Billing;
+                    publish(early);
+                }
+                if(e.Plan=="PLUS"&&!token.IsCancellationRequested)billing=Lookup(c,usage,token);
+            }
+            if(billing!=null){
+                if(defer!=null)defer(billing);
+                else e.Billing=billing.GetAwaiter().GetResult();
+            }
+        }catch(OperationCanceledException){e.Error="已取消，可重新刷新。";}
+        catch(Diagnosis p){e.Apply(p);}
+        catch(Problem p){e.Error=p.Message;}
+        catch(Exception){e.Error="读取失败，请检查网络和 Codex 版本。";}
+        if(!e.Attempted.HasValue)e.Attempted=DateTime.Now;
+        return e;
+    }
+}
+internal static class Snapshot {
+    static string FileName(string dir){return Path.Combine(dir,"quota-view-v13.dat");}
+    static byte[] Salt(string dir){return Encoding.UTF8.GetBytes("QuotaDesk/1/"+Path.GetFileName(dir));}
+    internal static bool Save(Entry row){
+        try {
+            string path=FileName(row.Home);
+            if(File.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)return false;
+            var view=new{Format=13,row.Email,row.Workspace,row.Plan,row.UserId,row.Credits,row.Short,row.Long,
+                row.Restricted,row.UsageAllowed,row.Checked,row.Attempted,row.NeedsLogin,row.Unqueried,row.Authorized,row.Error,row.AccountClosed,row.Finding,row.Evidence,row.Cards,row.Billing};
+            var bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(view));
+            byte[] encrypted=ProtectedData.Protect(bytes,Salt(row.Home),DataProtectionScope.CurrentUser);
+            using(var stream=new FileStream(path,FileMode.Create,FileAccess.Write,FileShare.None))stream.Write(encrypted,0,encrypted.Length);
+            return true;
+        }catch{return false;}
+    }
+    internal static Entry Load(string dir,int index){
+        var empty=new Entry{Home=dir,Index=index,Unqueried=true};
+        try{
+            var file=new FileInfo(FileName(dir));
+            var old=new FileInfo(Path.Combine(dir,"quota-view.dat"));
+            if(old.Exists && (!file.Exists || old.LastWriteTimeUtc>file.LastWriteTimeUtc))file=old;
+            if(!file.Exists||file.Length>65536||(file.Attributes&FileAttributes.ReparsePoint)!=0)return empty;
+            byte[] bytes=ProtectedData.Unprotect(File.ReadAllBytes(file.FullName),Salt(dir),DataProtectionScope.CurrentUser);
+            var json=Encoding.UTF8.GetString(bytes);
+            var row=new JavaScriptSerializer().Deserialize<Entry>(json);
+            row.LegacyCache=file==old&&!Json.Parse(json).ContainsKey("Cards");
+            row.Home=dir;row.Index=index;row.Cached=row.Attempted.HasValue||row.Checked.HasValue;
+            if(row.LegacyCache&&row.Finding==""&&(row.NeedsLogin||row.Error!="")){
+                row.NeedsLogin=false;row.AccountClosed=false;row.Cached=true;
+                row.Error="旧记录没有可核实的错误码，请手动刷新获取新的判断。";
+                row.Finding="待复查";row.Evidence="上次查询未记录具体原因";
+            }
+            if(row.Attempted.HasValue)row.Attempted=row.Attempted.Value.ToLocalTime();
+            if(row.Checked.HasValue)row.Checked=row.Checked.Value.ToLocalTime();
+            foreach(var m in new[]{row.Short,row.Long})if(m!=null&&m.Reset.HasValue)m.Reset=m.Reset.Value.ToLocalTime();
+            return row;
+        }catch{return empty;}
+    }
+}
+internal static class Profiles {
+    static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QuotaDesk","Profiles");
+    public static List<Entry> Load(){
+        var rows=new List<Entry>();
+        if(!Directory.Exists(Root)) return rows;
+        foreach(var dir in Directory.GetDirectories(Root).OrderBy(Directory.GetCreationTimeUtc)) {
+            Guid guid;
+            if(!Guid.TryParseExact(Path.GetFileName(dir),"N",out guid)||(File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)continue;
+            rows.Add(Snapshot.Load(dir,rows.Count+1));
+        }
+        return rows;
+    }
+    public static Entry Add(int index) {
+        var d=Path.Combine(Root,Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(d);
+        return new Entry{Home=d,Index=index};
+    }
+    public static void Remove(Entry e,string cli,CancellationToken stop){
+        if(!String.Equals(Path.GetDirectoryName(e.Home),Root,StringComparison.OrdinalIgnoreCase)
+            ||(File.GetAttributes(e.Home)&FileAttributes.ReparsePoint)!=0)throw new Problem("无法确认目录归属。");
+        if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home))throw new Problem("仍在使用此账号，请先退出桌面客户端。");
+        SharedHistory.Detach(e.Home,LocalProfiles.Default);
+        using(var c=new Bridge(cli,e.Home,stop)){
+            var a=Json.Obj(c.Call("account/read",new{refreshToken=false},20),"account");
+            if(a!=null)c.Call("account/logout",new{},25);
+        }
+        // 配置目录可能联接到原始会话，禁止递归删除。
+        Directory.Move(e.Home,Path.Combine(Root,"removed-"+Path.GetFileName(e.Home)));
+    }
+}
+}

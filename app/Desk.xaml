@@ -1,0 +1,262 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="QuotaDesk（额度管家）" Width="1416" Height="926" MinWidth="980" MinHeight="626" WindowStartupLocation="CenterScreen"
+ FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" Background="#F5F8FD" Foreground="#14233C" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+ <Window.Resources>
+  <Style TargetType="ToolTip"><Setter Property="Background" Value="#172F35"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="10,6"/></Style>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#263E45"/>
+   <Setter Property="BorderBrush" Value="#D9E2E5"/><Setter Property="Padding" Value="13,7"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Grid><Border Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10"/>
+     <Border Name="Over" Background="#183682F5" BorderBrush="#8BB7FC" BorderThickness="1" Opacity="0" CornerRadius="10" IsHitTestVisible="False"/>
+     <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+    </Grid>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Over" Property="Opacity" Value="1"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Over" Property="Opacity" Value="1"/><Setter TargetName="Over" Property="BorderBrush" Value="#2D76F6"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Over" Property="Background" Value="#301A6BF1"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".49"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="#276BF1"/><Setter Property="BorderBrush" Value="#276BF1"/><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style x:Key="icon" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="4"/><Setter Property="Foreground" Value="#506972"/>
+  </Style>
+  <Style x:Key="accountLink" TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="HorizontalAlignment" Value="Left"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border Name="Link" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,1">
+     <ContentPresenter/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Link" Property="BorderBrush" Value="#4389ED"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Link" Property="BorderBrush" Value="#2369ED"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Link" Property="Opacity" Value=".72"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="muted" TargetType="TextBlock"><Setter Property="Foreground" Value="#677B94"/><Setter Property="FontSize" Value="12"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+  <Style x:Key="tab" TargetType="Button">
+   <Setter Property="Margin" Value="0,0,22,0"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border Name="SelectedEdge" BorderThickness="0,3,0,3" BorderBrush="Transparent">
+     <Grid><Border VerticalAlignment="Bottom" Height="3" Background="{TemplateBinding BorderBrush}" CornerRadius="2" Margin="0,0,0,-3"/><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/></Grid>
+    </Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SelectedEdge" Property="Opacity" Value=".72"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+   <Setter Property="Width" Value="10"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+     <Grid Background="Transparent"><Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+      <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+      <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+      <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Margin="2,2,3,2" CornerRadius="3" Background="#C1D1D1"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+     </Track></Grid>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Background="#F5F8FD">
+  <Grid Name="MainPanel" Margin="31,0,31,17">
+   <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="178"/><RowDefinition Height="20"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <Grid>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <Image Name="Logo" ToolTip="QuotaDesk（额度管家） 1.9.1" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <TextBlock VerticalAlignment="Center" Margin="9,0,0,0" FontSize="23" FontWeight="Bold">QuotaDesk<Run FontSize="17" Foreground="#425473" FontWeight="SemiBold">（额度管家）</Run></TextBlock>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Height="39">
+     <ComboBox Name="AutoRefresh" Width="188" Height="38" Margin="0,0,8,0" Cursor="Hand" AutomationProperties.Name="自动刷新全部账号" IsTextSearchEnabled="False">
+      <ComboBox.Template>
+       <ControlTemplate TargetType="ComboBox">
+        <Grid>
+         <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}">
+          <ToggleButton.Template>
+           <ControlTemplate TargetType="ToggleButton">
+            <Border Name="AutoBox" BorderThickness="1" CornerRadius="10" BorderBrush="#DCE5F2" Background="White" Padding="11,0">
+             <DockPanel LastChildFill="True" VerticalAlignment="Center">
+              <Viewbox Width="17" Height="17" Margin="0,0,7,0" DockPanel.Dock="Left">
+               <Canvas Width="24" Height="24"><Path Data="M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M12 7 V12 L15.5 14" Stroke="#497299" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas>
+              </Viewbox>
+              <TextBlock DockPanel.Dock="Left" Text="自动刷新" FontSize="13" FontWeight="SemiBold" Foreground="#405D7E" VerticalAlignment="Center"/>
+              <Path DockPanel.Dock="Right" Data="M0 0 L4 4 L8 0" Stroke="#7187A1" StrokeThickness="1.6" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="7,0,0,0"/>
+              <Border Name="State" HorizontalAlignment="Right" Background="#E8F1FF" CornerRadius="6" Padding="7,2">
+               <TextBlock Name="Choice" Foreground="#2065DB" FontSize="12" FontWeight="SemiBold" Text="{Binding SelectedItem,RelativeSource={RelativeSource AncestorType=ComboBox}}"/>
+              </Border>
+             </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+             <DataTrigger Binding="{Binding SelectedIndex,RelativeSource={RelativeSource AncestorType=ComboBox}}" Value="0">
+              <Setter TargetName="State" Property="Background" Value="#F0F3F8"/><Setter TargetName="Choice" Property="Foreground" Value="#637994"/>
+             </DataTrigger>
+             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AutoBox" Property="BorderBrush" Value="#8DB9FF"/></Trigger>
+             <Trigger Property="IsChecked" Value="True"><Setter TargetName="AutoBox" Property="BorderBrush" Value="#438DF8"/></Trigger>
+            </ControlTemplate.Triggers>
+           </ControlTemplate>
+          </ToggleButton.Template>
+         </ToggleButton>
+         <Popup Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="None">
+          <Border Background="White" BorderBrush="#D5E3F6" BorderThickness="1" CornerRadius="12" Width="206" Padding="6" Margin="0,5">
+           <StackPanel>
+            <TextBlock Text="联网刷新全部账号" Foreground="#607796" FontSize="12" Margin="10,7,0,8"/>
+            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+           </StackPanel>
+          </Border>
+         </Popup>
+        </Grid>
+       </ControlTemplate>
+      </ComboBox.Template>
+      <ComboBox.ItemContainerStyle>
+       <Style TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="#284363"/><Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+         <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+           <Border Name="Option" Padding="11,8" CornerRadius="7" Background="Transparent">
+            <Grid>
+             <ContentPresenter VerticalAlignment="Center"/>
+             <Path Name="Tick" Data="M0 5 L4 9 L12 1" Stroke="#2369ED" StrokeThickness="2" StrokeLineJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
+            </Grid>
+           </Border>
+           <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Option" Property="Background" Value="#F2F6FC"/></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Option" Property="Background" Value="#E9F2FF"/><Setter Property="Foreground" Value="#2065DB"/><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate>
+         </Setter.Value>
+        </Setter>
+       </Style>
+      </ComboBox.ItemContainerStyle>
+     </ComboBox>
+     <CheckBox Name="Mask" IsChecked="True" VerticalAlignment="Center" Cursor="Hand" ToolTip="切换邮箱显示方式">
+      <CheckBox.Template><ControlTemplate TargetType="CheckBox"><Border Name="EyeBg" CornerRadius="9" Background="Transparent" Padding="10,9"><ContentPresenter/></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="EyeBg" Property="Background" Value="#E7F0FF"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></CheckBox.Template>
+     </CheckBox>
+     <Border Width="1" Height="20" Margin="10,0,18,0" Background="#D7E0EC"/>
+     <Button Name="Chain" Padding="15,4" Margin="0,0,11,0" ToolTip="在官网逐个授权，成功后各查一次"/>
+     <Button Name="Add" Style="{StaticResource primary}" Padding="16,4"/>
+    </StackPanel>
+   </Grid>
+   <Border Grid.Row="1" Name="Banner" CornerRadius="22" BorderBrush="#D3E7FC" BorderThickness="1">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="41*"/><ColumnDefinition Width="18*"/><ColumnDefinition Width="41*"/></Grid.ColumnDefinitions>
+     <Image Name="Balloon" Grid.Column="1" Width="76" Height="99" VerticalAlignment="Top" Margin="0,14,0,0" RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False"/>
+     <StackPanel Name="Hero" VerticalAlignment="Center" Margin="30,0,6,0"/>
+     <Border Grid.Column="2" Background="#E0FFFFFF" CornerRadius="19" Margin="0,21,23,21" BorderThickness="1" BorderBrush="White">
+      <Grid><UniformGrid Name="Rings" Columns="2"/><Border HorizontalAlignment="Center" Width="1" Margin="0,30" Background="#DCE6F3"/></Grid>
+     </Border>
+    </Grid>
+   </Border>
+   <Border Grid.Row="3" BorderBrush="#E3EAF4" Background="White" CornerRadius="19" BorderThickness="1">
+    <Grid Name="AccountBox">
+     <Grid.RowDefinitions><RowDefinition Height="73"/><RowDefinition Height="43"/><RowDefinition Height="*"/><RowDefinition Height="45"/></Grid.RowDefinitions>
+     <Grid Margin="21,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" Name="TabBar">
+       <Button Name="AllFilter" Style="{StaticResource tab}"/><Button Name="GoodFilter" Style="{StaticResource tab}"/>
+       <Button Name="LowFilter" Style="{StaticResource tab}"/><Button Name="OtherFilter" Style="{StaticResource tab}"/><Button Name="CardsFilter" Style="{StaticResource tab}"/>
+      </StackPanel>
+      <Border Grid.Column="1" Margin="0,0,10,0" HorizontalAlignment="Right" Height="36" Width="{Binding ActualWidth,ElementName=SearchSlot}" MaxWidth="249" Background="#F8FAFB" CornerRadius="8" BorderThickness="1" Padding="11,0,6,0">
+       <Border.Style><Style TargetType="Border"><Setter Property="BorderBrush" Value="#DAE4E7"/>
+       <Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#5294F9"/></Trigger></Style.Triggers></Style></Border.Style>
+       <Grid><Path Stroke="#5A727B" StrokeThickness="1.5" Data="M1 7 A6 6 0 1 0 13 7 A6 6 0 1 0 1 7 M11.5 11.5 L16 16" HorizontalAlignment="Left" VerticalAlignment="Center" StrokeEndLineCap="Round"/>
+        <TextBlock Name="Placeholder" Margin="24,0,41,0" Text="搜索邮箱或编号" TextTrimming="CharacterEllipsis" Style="{StaticResource muted}" IsHitTestVisible="False"/>
+        <TextBox Name="Search" Padding="0" Margin="22,0,24,0" VerticalContentAlignment="Center" Background="Transparent" BorderThickness="0" MaxLength="300" ToolTip="Ctrl + K 搜索，Esc 清空"/>
+        <TextBlock Name="SearchKey" Text="Ctrl K" Foreground="#809399" Margin="0,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Right" FontFamily="Segoe UI" FontSize="11" IsHitTestVisible="False"/>
+        <Button Name="Clear" Style="{StaticResource icon}" HorizontalAlignment="Right" VerticalAlignment="Center" Width="24" Height="24" ToolTip="清空搜索" Visibility="Collapsed"/>
+       </Grid>
+      </Border>
+      <Grid Name="SearchSlot" Grid.Column="1" Margin="0,0,10,0" IsHitTestVisible="False"/>
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Height="37">
+       <ComboBox Name="Filter" Width="32" Height="36" Margin="0,0,5,0" SelectedIndex="0" ToolTip="更多筛选" FontSize="12">
+        <ComboBox.Template><ControlTemplate TargetType="ComboBox">
+ <Grid><ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}">
+ <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+ <Border Name="FilterBg" Background="Transparent" CornerRadius="8"><Path Data="M1 2 H17 M4 8 H14 M7 14 H11" Stroke="#617691" StrokeThickness="1.7" HorizontalAlignment="Center" VerticalAlignment="Center" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="FilterBg" Property="Background" Value="#EBF4FF"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="FilterBg" Property="Background" Value="#E0ECFF"/></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></ToggleButton.Template></ToggleButton>
+ <Popup Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" PopupAnimation="Fade" Focusable="False">
+ <Border Background="White" BorderBrush="#D6E3F3" BorderThickness="1" CornerRadius="10" MinWidth="173" Padding="6" Margin="0,4" MaxHeight="365"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer></Border></Popup>
+ </Grid></ControlTemplate></ComboBox.Template>
+ <ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem"><Setter Property="Padding" Value="8,7"/></Style></ComboBox.ItemContainerStyle>
+<ComboBoxItem>全部状态</ComboBoxItem><ComboBoxItem>额度充足</ComboBoxItem><ComboBoxItem>低额度</ComboBoxItem><ComboBoxItem>需关注</ComboBoxItem>
+        <ComboBoxItem>需登录</ComboBoxItem><ComboBoxItem>用量受限</ComboBoxItem><ComboBoxItem>其他待核实</ComboBoxItem>
+        <ComboBoxItem>停用 / 暂停 / 删除</ComboBoxItem><ComboBoxItem>有重置卡</ComboBoxItem><ComboBoxItem>Plus 账号</ComboBoxItem>
+       </ComboBox>
+       <Border Background="#F1F4F9" CornerRadius="10" Padding="3" Margin="0,0,10,0">
+        <StackPanel Orientation="Horizontal"><Button Name="ListMode" Style="{StaticResource icon}" Width="34" ToolTip="列表视图"/><Button Name="GridMode" Style="{StaticResource icon}" Width="34" ToolTip="卡片视图"/></StackPanel>
+       </Border>
+       <Button Name="CardSort" Width="36" Padding="4" Margin="0,0,10,0" ToolTip="按编号、额度或时间排序" Visibility="Collapsed"/>
+       <Button Name="Refresh" Padding="14,4" Background="#EEF5FF" BorderBrush="#D9E8FF" ToolTip="手动查询所有账号"/>
+       <Button Name="Cancel" Padding="14,4" Background="#FFF4F5" BorderBrush="#FDE1E6" Visibility="Collapsed"/>
+      </StackPanel>
+     </Grid>
+     <Border Name="TableHead" Grid.Row="1" Padding="21,0,31,0" Background="#F7F9FC" BorderBrush="#E6EBF3" BorderThickness="0,1"><Grid Name="Head"/></Border>
+     <ProgressBar Name="Progress" BorderThickness="0" VerticalAlignment="Bottom" Height="3" Foreground="#418AFA" Background="#E2EFFF" Visibility="Collapsed"/>
+     <ScrollViewer Name="ListScroll" Grid.Row="2" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
+      <Grid><StackPanel Name="Rows"/><UniformGrid Name="Tiles" Margin="9,9,0,9" Columns="3" Visibility="Collapsed"/></Grid>
+     </ScrollViewer>
+     <StackPanel Name="Empty" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <ContentControl Name="EmptyIcon" HorizontalAlignment="Center" Margin="0,0,0,9"/>
+      <TextBlock Name="EmptyTitle" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+      <TextBlock Name="Hint" Margin="0,7,0,15" Foreground="#667990" HorizontalAlignment="Center"/>
+      <Button Name="First" Style="{StaticResource primary}" HorizontalAlignment="Center"/>
+      <Button Name="Reset" Content="清除筛选" HorizontalAlignment="Center"/>
+     </StackPanel>
+     <Border Grid.Row="3" BorderBrush="#E6EBF3" BorderThickness="0,1,0,0" Padding="20,0">
+      <DockPanel>
+       <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+        <Button Name="Manual" Padding="4,3" Margin="-4,0,0,0" Style="{StaticResource icon}"/><Border Width="1" Height="14" Margin="12,0" Background="#DFE6F0"/>
+       </StackPanel>
+       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+         <Button Name="VisibleOnly" Style="{StaticResource icon}" Visibility="Collapsed" Foreground="#2369ED" Margin="4,0,10,0" FontSize="12"/>
+         <TextBlock Name="Count" Style="{StaticResource muted}"/>
+       </StackPanel>
+       <TextBlock Name="Status" Style="{StaticResource muted}" Margin="0,0,10,0" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+     </Border>
+    </Grid>
+   </Border>
+  </Grid>
+  <Grid Name="DetailsPanel" Visibility="Collapsed" FocusManager.IsFocusScope="True" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+   <Border Name="Shade" Background="#600F2444"/>
+   <Border Name="DetailDialog" Width="636" MaxHeight="704" HorizontalAlignment="Center" VerticalAlignment="Center"
+           Background="White" CornerRadius="20" BorderThickness="1" BorderBrush="#DBE6F5" Margin="20"
+           AutomationProperties.Name="账号详情" KeyboardNavigation.TabNavigation="Cycle">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid Margin="26,20,20,14">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock Text="账号详情" FontWeight="Bold" FontSize="20" Foreground="#142B49"/>
+       <Border Padding="9,3" Margin="12,0,0,0" Background="#EDF4FF" CornerRadius="7" VerticalAlignment="Center">
+        <TextBlock Name="DetailNumber" FontWeight="SemiBold" Foreground="#2468CF" FontSize="12"/>
+       </Border>
+      </StackPanel>
+      <Button Name="CloseDetails" Width="34" Height="34" HorizontalAlignment="Right" Style="{StaticResource icon}" ToolTip="关闭详情 (Esc)" AutomationProperties.Name="关闭详情"/>
+     </Grid>
+     <ScrollViewer Name="DetailScroll" Grid.Row="1" Padding="26,0,26,0" Margin="0,0,0,2" Focusable="False"
+                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Name="DetailItems" Margin="0,1,0,10"/>
+     </ScrollViewer>
+     <Border Grid.Row="2" BorderBrush="#E4EBF5" BorderThickness="0,1,0,0" Padding="26,15,26,17">
+      <DockPanel LastChildFill="True">
+       <Button Name="DetailRefresh" Style="{StaticResource primary}" Height="38" DockPanel.Dock="Right" AutomationProperties.Name="刷新此账号"/>
+       <Button Name="DetailCopy" Margin="0,0,10,0" Height="38" DockPanel.Dock="Right" Background="#F1F6FF" BorderBrush="#DCEAFF" AutomationProperties.Name="复制完整邮箱"/>
+       <TextBlock Name="DetailChecked" VerticalAlignment="Center" Foreground="#637894" FontSize="12"/>
+      </DockPanel>
+     </Border>
+    </Grid>
+   </Border>
+  </Grid>
+  <Border Name="Toast" VerticalAlignment="Bottom" HorizontalAlignment="Center" Visibility="Collapsed" Background="#192C48" CornerRadius="10" Padding="17,10" Margin="0,0,0,28" IsHitTestVisible="False">
+   <TextBlock Name="ToastText" Foreground="White" FontSize="13"/>
+  </Border>
+ </Grid>
+</Window>
