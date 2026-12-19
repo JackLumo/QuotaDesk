@@ -96,7 +96,7 @@ internal sealed class Bridge:IDisposable {
         si.EnvironmentVariables["CODEX_HOME"]=home;
         return si;
     }
-    public Bridge(string exe,string home,CancellationToken token,HomeMode mode=HomeMode.Quota,string indexRoot=null){
+    public Bridge(string exe,string home,CancellationToken token,HomeMode mode=HomeMode.Quota,string indexRoot=null,bool experimental=false){
         stop=token; stop.ThrowIfCancellationRequested();
         proc.StartInfo=LaunchInfo(exe,home,mode);
         if(mode==HomeMode.History){
@@ -106,7 +106,9 @@ internal sealed class Bridge:IDisposable {
         try {
             proc.ErrorDataReceived+=InspectRefresh;
             proc.Start(); proc.BeginErrorReadLine();
-            Map info=Call("initialize",new{clientInfo=new{name="quota_desk",version="1.9.4",title="Quota Desk"}},18);
+            var clientInfo=new{name="quota_desk",version="1.9.5",title="Quota Desk"};
+            object init=experimental?(object)new{clientInfo,capabilities=new{experimentalApi=true}}:new{clientInfo};
+            Map info=Call("initialize",init,18);
             string actual=Json.Str(info,"codexHome");
             if(actual.StartsWith(@"\\?\")) actual=actual.Substring(4);
             if(!String.Equals(home,actual,StringComparison.OrdinalIgnoreCase))

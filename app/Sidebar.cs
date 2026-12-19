@@ -2,11 +2,12 @@
 using System.IO;
 using System.Linq;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace QuotaDesk {
-internal enum SidebarResult { Off,Empty,Pinned,Grouped,Unpinned,Unconfirmed }
+internal enum SidebarResult { Off,Empty,Pinned,Grouped,Project,Unpinned,Unconfirmed }
 
 internal sealed class SidebarSettings {
     readonly string path;
@@ -45,7 +46,7 @@ internal static partial class SessionIndex {
     // Codex 内置分组的稳定 ID。调用前还需在本机分组列表中核实，不能用同名自建分组替代。
     const string PinnedSection="01984de2-8f74-7c91-a3b2-5c5e937cf318";
     sealed class Placement {
-        internal string Id,Section,Entered,Position;
+        internal string Id,Section,Entered,Position,Project;
         internal string Stamp {
             get{return Section==PinnedSection&&Entered!=""&&Position!=""?Id+" "+Entered+" "+Position:null;}
         }
@@ -54,9 +55,10 @@ internal static partial class SessionIndex {
         Placement found=null;
         WithIndex(root,false,db=>{
             var cols=Columns(db);
-            Sql(db,"SELECT thread_section_id,section_entered_at_ms,section_position FROM threads WHERE "+
+            string project=cols.Contains("project_id")?"project_id":"NULL";
+            Sql(db,"SELECT thread_section_id,section_entered_at_ms,section_position,"+project+" FROM threads WHERE "+
                 UserRows(cols)+" AND source='vscode' AND id=?1 AND COALESCE(is_pinned,0)=0",s=>{
-                    found=new Placement{Id=id,Section=Text(s,0),Entered=Text(s,1),Position=Text(s,2)};
+                    found=new Placement{Id=id,Section=Text(s,0),Entered=Text(s,1),Position=Text(s,2),Project=Text(s,3)};
                 },id);
         });
         return found;
@@ -87,29 +89,52 @@ internal static partial class SessionIndex {
         if(check==null||check.Section!="")throw new IOException();
     }
     internal static void CheckSidebarAfterStart(string original,HistoryCheck report){
-        if(report.Sidebar!=SidebarResult.Pinned&&report.Sidebar!=SidebarResult.Grouped)return;
+        if(report.Sidebar!=SidebarResult.Pinned&&report.Sidebar!=SidebarResult.Grouped&&report.Sidebar!=SidebarResult.Project)return;
         for(int pass=0;pass<2;pass++){
             try{
-                var item=PlacementOf(original,report.Before);
-                if(item!=null&&item.Section==report.SidebarSection)return;
+                var item=PlacementOf(original,report.SidebarThread??report.Before);
+                bool projectOk=String.IsNullOrEmpty(report.LatestProject)||
+                    (PlacementOf(original,report.Before)??new Placement()).Project==report.LatestProject;
+                if(projectOk&&item!=null&&(report.Sidebar==SidebarResult.Project?item.Project==report.LatestProject:
+                    item.Project==""&&item.Section==report.SidebarSection))return;
             }catch{}
             if(pass==0)System.Threading.Thread.Sleep(160);
         }
         report.Sidebar=SidebarResult.Unconfirmed;
     }
-    static void UpdateSidebar(Bridge client,string original,HistoryCheck report,SidebarSettings settings){
+    static HashSet<string> ProjectTasks(string source,string target){
+        var protectedIds=new HashSet<string>();
+        foreach(var home in new[]{source,target}.Where(s=>!String.IsNullOrEmpty(s)).Distinct(StringComparer.OrdinalIgnoreCase))
+            ProjectStore(home,settings=>{
+                protectedIds.UnionWith(settings.Object(Memberships).Keys);
+                protectedIds.UnionWith(settings.OtherAssignments);
+            });
+        return protectedIds;
+    }
+    static void UpdateSidebar(Bridge client,string original,HistoryCheck report,SidebarSettings settings,string sourceHome){
         try{
             if(!settings.Readable)throw new IOException();
             if(!settings.Enabled&&settings.Saved==null)return;
-            LocalTask task=settings.Enabled?Recent(original,false,1,true).SingleOrDefault():null;
-            if(task==null&&settings.Enabled&&(report.Before!=null||report.Missing.Count>0))return;
-            if(task!=null){
-                if(task.Empty||task.Modified<=0||report.Missing.Contains(task.Id)||
-                    !CanOpen(original,report.Home,task))return;
-                report.Before=task.Id;
-                report.SidebarFiltered=report.Filtered.Contains(task.Id);
+            var latest=settings.Enabled?Recent(original,false,1,true).SingleOrDefault():null;
+            var task=latest;
+            if(latest==null&&settings.Enabled&&(report.Before!=null||report.Missing.Count>0))return;
+            if(latest!=null){
+                if(latest.Empty||latest.Modified<=0||report.Missing.Contains(latest.Id)||!CanOpen(original,report.Home,latest))return;
+                report.Before=latest.Id;
+                report.LatestProject=latest.Project;
+                report.SidebarFiltered=report.Filtered.Contains(latest.Id);
+                var assigned=ProjectTasks(sourceHome,report.Home);
+                if(latest.Project!=""||assigned.Contains(latest.Id)){
+                    task=Recent(original,false,64,true,true).FirstOrDefault(t=>!assigned.Contains(t.Id));
+                    if(task!=null&&(task.Empty||task.Modified<=0||report.Missing.Contains(task.Id)||
+                        !CanOpen(original,report.Home,task)||!Indexed(client,new[]{task.Id},false).Contains(task.Id)))return;
+                }
+                if(task!=null){
+                    report.SidebarThread=task.Id;
+                    report.SidebarFiltered|=report.Filtered.Contains(task.Id);
+                }
             }
-            if(task==null&&settings.Saved==null){report.Sidebar=SidebarResult.Empty;return;}
+            if(latest==null&&settings.Saved==null){report.Sidebar=SidebarResult.Empty;return;}
             if(!HasPins(client))throw new IOException();
             string saved=settings.Saved;
             bool same=task!=null&&saved!=null&&saved.StartsWith(task.Id+" ",StringComparison.Ordinal);
@@ -118,11 +143,12 @@ internal static partial class SessionIndex {
                 settings.Change(settings.Enabled,null);
             }
             if(task==null){
-                report.Sidebar=settings.Enabled?SidebarResult.Empty:SidebarResult.Off;
+                report.Sidebar=!settings.Enabled?SidebarResult.Off:latest==null?SidebarResult.Empty:
+                    latest.Project!=""?SidebarResult.Project:SidebarResult.Unconfirmed;
                 return;
             }
             var current=PlacementOf(original,task.Id);
-            if(current==null)return;
+            if(current==null||current.Project!="")return;
             if(current.Section!=""){
                 if(InSection(client,current)){
                     report.SidebarSection=current.Section;
@@ -133,7 +159,7 @@ internal static partial class SessionIndex {
             if(same){report.Sidebar=SidebarResult.Unpinned;return;}
             var first=FirstPinned(client);
             var pending=PlacementOf(original,task.Id);
-            if(pending==null||pending.Section!=""||BeforeSwitch(original)!=task.Id)return;
+            if(pending==null||pending.Section!=""||pending.Project!=""||BeforeSwitch(original)!=latest.Id)return;
             client.Call("thread/section/move",new{threadId=task.Id,sectionId=PinnedSection,beforeThreadId=first},2);
             var pinned=PlacementOf(original,task.Id);
             if(pinned==null||pinned.Stamp==null)return;

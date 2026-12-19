@@ -45,7 +45,9 @@
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 再起動前に共有セッションを照合し、検証済みの古いパスを修正します。 |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | 最近のタスク、空のプレビュー、アカウントの絞り込みを確認します。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 要求時にローカルタスクを表示し、アカウントや会話内容を含まない診断情報を作成します。 |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | サイドバーのグループを確認し、手動変更を維持しながら直近のデスクトップタスクをピン留めします。 |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | 起動前後にプロジェクト ID、フォルダー、所属情報を確認します。 |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | 競合を検出し、変更項目をバックアップして設定を補います。 |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | プロジェクトのタスクと単独チャットを分け、手動の設定を保持します。 |
 
 ## ビルドと画像
 
@@ -69,6 +71,7 @@
 | [qa/closetests.cs](../../qa/closetests.cs) | プロセス終了の検証 |
 | [qa/historytests.cs](../../qa/historytests.cs) | 履歴共有の検証 |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | 隔離した環境で初回の切り替え、保存の遅延、再起動、手動分けを検証します。 |
+| [qa/projecttests.cs](../../qa/projecttests.cs) | 同一フォルダー、再切り替え、設定の保護、プロジェクト一覧を検証します。 |
 
 ## ドキュメントと表示例
 

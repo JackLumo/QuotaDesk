@@ -4,7 +4,9 @@
 
 [QuotaDesk](./README.md) · [Guía de uso](./GUIDE.md) · [Guía de archivos](./FILES.md)
 
-La versión 1.9.4 verifica los ID y los archivos de las tareas recientes. Corrige rutas verificadas y completa vistas previas vacías en el índice compartido sin cambiar las conversaciones, su titular ni sus proyectos. La sincronización local puede recuperar eventos de los últimos 90 segundos.
+La versión 1.9.5 verifica los ID y los archivos de las tareas recientes. Corrige rutas verificadas y completa vistas previas vacías en el índice compartido sin cambiar las conversaciones, su titular ni sus proyectos. La sincronización local puede recuperar eventos de los últimos 90 segundos.
+
+La comprobación de proyectos está activada de forma predeterminada y se configura en `%LOCALAPPDATA%\QuotaDesk\keep-projects.txt`. Con Codex cerrado, se completan las entradas, el orden, las correspondencias de ID y las asignaciones del perfil de destino. Antes de escribir, Windows protege los valores anteriores de los campos modificados para el usuario actual y los guarda en `quotadesk-projects.bak` en ese perfil. Úsalo solo si puedes compartir nombres, rutas y títulos de chats. Los permisos no cambian. Los proyectos remotos y en la nube permanecen separados.
 
 La opción está activada por defecto. `%LOCALAPPDATA%\QuotaDesk\sidebar-pin.txt` guarda la preferencia y, si corresponde, el ID, la hora y la posición de la tarea fijada automáticamente. El título puede aparecer en la barra lateral local compartida. Se conservan los mensajes, la autoría y los filtros de cuenta. Úsala solo si puedes compartir el historial. Tras desinstalar, puedes quitar el anclaje en Codex.
 

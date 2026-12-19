@@ -8,7 +8,7 @@
 
 Gestor de cuotas de Codex para Windows. Consulta el saldo de varias cuentas en ventanas de 5 horas y 7 días, la hora de cada reinicio, las fechas de Plus y los créditos de restablecimiento.
 
-**[Descargar para Windows · 1.9.4 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.4)
+**[Descargar para Windows · 1.9.5 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.5/QuotaDesk-1.9.5-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.5)
 
 [Guía de uso](./GUIDE.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md) · [Contacto](#contacto-y-comentarios)
 
@@ -24,7 +24,7 @@ La sincronización local viene activada y actualiza la cuenta identificada sin t
 
 [Vista de tarjetas](../cards.png) · [Detalles de la cuenta](../detail.png)
 
-**Novedades de 1.9.4**　Al cambiar de cuenta, QuotaDesk fija de forma predeterminada la última tarea local en la barra lateral de Codex. Se conservan los chats fijados manualmente y las secciones personalizadas. [Actualizar o desinstalar](./GUIDE.md#actualizar-o-desinstalar)
+**Novedades de 1.9.5**　Las conversaciones permanecen en sus proyectos originales. Al cambiar de cuenta, QuotaDesk comprueba las asignaciones locales y fija por separado el último chat independiente. Se mantienen el orden existente, los chats fijados a mano y las secciones personalizadas. [Actualizar o desinstalar](./GUIDE.md#actualizar-o-desinstalar)
 
 ## Compilación y pruebas
 

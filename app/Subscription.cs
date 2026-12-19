@@ -60,7 +60,7 @@ internal sealed class Subscription {
             stop.ThrowIfCancellationRequested();
             using(var req=new HttpRequestMessage(HttpMethod.Get,new Uri("https://chatgpt.com/backend-api/subscriptions?account_id="+workspace.ToString("D")))){
                 req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-                req.Headers.UserAgent.ParseAdd("QuotaDesk/1.9.4");
+                req.Headers.UserAgent.ParseAdd("QuotaDesk/1.9.5");
                 var session=client.Call("getAuthStatus",new{includeToken=true,refreshToken=false},10);
                 if(Json.Str(session,"authMethod")!="chatgpt"||String.IsNullOrEmpty(Json.Str(session,"authToken")))
                     return Unknown("当前会话未提供查看订阅的权限。");

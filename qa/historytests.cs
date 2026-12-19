@@ -13,6 +13,7 @@ internal static class HistoryTests {
     static string Folder(string p,string child){return Directory.CreateDirectory(Path.Combine(p,child)).FullName;}
     public static void Run(){
         string root=Folder(Directory.GetCurrentDirectory(),"ht-"+Guid.NewGuid().ToString("N").Substring(0,12));
+        SessionIndex.CheckProjectFixtures(root,Assert);
         var pref=Path.Combine(root,"sidebar-pin.txt");
         var prefs=new SidebarSettings(pref);
         Assert(prefs.Readable&&prefs.Enabled&&prefs.Saved==null&&!File.Exists(pref),"native pin is opt-out without a startup write");
@@ -129,6 +130,7 @@ internal static partial class SessionIndex {
             verify(again.Repaired==0&&again.Sidebar==SidebarResult.Pinned&&initialStamp!=null&&
                 PlacementOf(original,ids[1]).Stamp==initialStamp,"repeat switch preserves preview, placement and timestamps");
             CheckPinChanges(verify,original,homes,cli,ids,settingsPath);
+            CheckOfficialProjects(verify,original,homes,cli,settingsPath);
         }finally{
             foreach(var h in homes)SharedHistory.Detach(h,original);
         }

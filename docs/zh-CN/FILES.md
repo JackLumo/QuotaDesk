@@ -47,7 +47,9 @@
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 重启前核对会话文件和共享索引，修复已验证的旧配置路径。 |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | 核对最近任务、补充空预览，区分索引缺项与账号筛选。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 按需列出本机任务，生成不含账号和任务内容的核对结果。 |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | 核实原生侧栏分组，置顶最近的桌面任务，保留手动调整。 |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | 核对项目编号、目录和聊天归属，并在启动后复查。 |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | 读写项目相关的桌面设置，备份变更字段，遇到冲突时保留原值。 |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | 区分项目任务和独立聊天，保留手动置顶与自定义分组。 |
 
 ## 构建与视觉资源
 
@@ -71,6 +73,7 @@
 | [qa/closetests.cs](../../qa/closetests.cs) | 用临时进程验证客户端关闭、等待和进程身份保护。 |
 | [qa/historytests.cs](../../qa/historytests.cs) | 在临时目录验证历史共享联接及异常路径处理。 |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | 用隔离数据验证首次切换、延迟写入、重启和手动分组。 |
+| [qa/projecttests.cs](../../qa/projecttests.cs) | 验证同名项目、同目录项目、往返切换、配置保护和原生项目列表。 |
 
 ## 文档与截图
 

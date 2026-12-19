@@ -45,7 +45,9 @@
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Verifica y corrige rutas de sesiones compartidas antes de reiniciar. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | Verifica tareas recientes, vistas previas y filtros de cuenta. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Muestra tareas locales a petición y genera un diagnóstico sin datos de la cuenta ni del contenido. |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | Comprueba las secciones de Codex y fija la última tarea sin alterar los cambios manuales. |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Comprueba ID, carpetas y pertenencia de los chats antes y después del inicio. |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Actualiza los ajustes de proyectos con copias de seguridad y control de conflictos. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | Separa los chats independientes de los proyectos y conserva los grupos manuales. |
 
 ## Compilación y recursos
 
@@ -69,6 +71,7 @@
 | [qa/closetests.cs](../../qa/closetests.cs) | Pruebas del cierre de procesos |
 | [qa/historytests.cs](../../qa/historytests.cs) | Verificación de uniones de directorios |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | Pruebas aisladas del primer cambio, guardado tardío, reinicio y secciones personalizadas. |
+| [qa/projecttests.cs](../../qa/projecttests.cs) | Prueba carpetas compartidas, cambios sucesivos, protección de ajustes y la lista nativa. |
 
 ## Guías y capturas
 

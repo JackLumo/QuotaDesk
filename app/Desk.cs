@@ -15,8 +15,8 @@ using System.Globalization;
 
 [assembly:AssemblyTitle("QuotaDesk（额度管家）")]
 [assembly:AssemblyProduct("QuotaDesk（额度管家）")]
-[assembly:AssemblyVersion("1.9.4.0")]
-[assembly:AssemblyFileVersion("1.9.4.0")]
+[assembly:AssemblyVersion("1.9.5.0")]
+[assembly:AssemblyFileVersion("1.9.5.0")]
 
 namespace QuotaDesk {
 internal sealed partial class Desk {
@@ -127,21 +127,30 @@ internal sealed partial class Desk {
                 committing=true;Btn("Cancel").Visibility=Visibility.Collapsed;return true;
             }));
             var homes=real.Select(r=>r.Home).ToArray();
+            bool keepProjects=Get<CheckBox>("KeepProjects").IsChecked==true;
             HistoryCheck history=null;
             var report=await Task.Run(()=>{
                 var host=new WindowsHost(progress);
                 var cli=Official.Find();
                 string previous=null;
+                string previousHome=null;
                 var result=
                     new ProfileSwitch(host,new ProfileReader(cli),Precheck,home=>{
                         host.CloseLegacy(home);
+                        var opened=homes.Where(VerifiedWindow).Take(2).ToArray();
+                        previousHome=opened.Length==1?opened[0]:LocalProfiles.Default;
                         SharedHistory.Ensure(home,LocalProfiles.Default);
                         previous=SessionIndex.BeforeSwitch(LocalProfiles.Default);
                     },
                         LocalProfiles.DetachInactive,home=>{
-                            history=SessionIndex.Prepare(home,LocalProfiles.Default,homes,cli,previous,sidebarSettings);
+                            history=SessionIndex.Prepare(home,LocalProfiles.Default,homes,cli,previous,sidebarSettings,previousHome,keepProjects);
+                            if(keepProjects){
+                                progress("正在核对本机项目和聊天归属…");
+                                SessionIndex.PrepareProjects(LocalProfiles.Default,previousHome,history,host.Running);
+                            }
                         }).Run(target,token,progress,commit);
                 if(history==null)return result;
+                SessionIndex.CheckProjectsAfterStart(LocalProfiles.Default,history);
                 SessionIndex.CheckSidebarAfterStart(LocalProfiles.Default,history);
                 if(!LocalProfiles.ReleaseUnused(homes,target.Home))
                     result="部分旧目录仍联接，已保留原路径。"+result;

@@ -8,7 +8,7 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace QuotaDesk {
 internal sealed class LocalTask {
-    internal string Id,Path,Name;
+    internal string Id,Path,Name,Project,ProjectName;
     internal long Modified;
     internal bool Empty;
     internal string DateLabel {
@@ -19,7 +19,8 @@ internal sealed class LocalTask {
     }
 }
 internal sealed class HistoryCheck {
-    internal string Before,Home,SidebarSection;
+    internal string Before,Home,SidebarSection,SidebarThread,LatestProject;
+    internal readonly ProjectCheck Projects=new ProjectCheck();
     internal SidebarResult Sidebar;
     internal bool SidebarFiltered;
     internal int Repaired,Expected,Recovered,UnconfirmedFiles;
@@ -31,16 +32,17 @@ internal sealed class HistoryCheck {
             " | 近期任务 "+Expected+" | 补回预览 "+Repaired+" | 新入索引 "+Recovered+
             " | 索引列表缺少 "+Missing.Count+" | 原文件未核实 "+UnconfirmedFiles+
             " | 账号筛选差异 "+(ScopeChecked?Filtered.Count.ToString():"未核实")+
-            " | 核对"+(Verified?"通过":"未完成")+" | 侧栏 "+Sidebar;}
+            " | 核对"+(Verified?"通过":"未完成")+" | 侧栏 "+Sidebar+Projects.Diagnostic;}
     }
     internal string Summary {
         get{
-            string message="";
-            if(Sidebar==SidebarResult.Pinned)message="最近任务已在 Codex 本机「置顶」列表核实。";
-            if(Sidebar==SidebarResult.Grouped)message="最近任务已在原侧栏分组核实。";
-            if(Sidebar==SidebarResult.Unpinned)message="已保留你对最近任务的取消置顶操作。";
-            if(Sidebar==SidebarResult.Unconfirmed)message="未能确认最近任务的侧栏位置。";
-            if(Sidebar==SidebarResult.Empty)message="暂无可置顶的桌面任务。";
+            string message=Projects.Summary;
+            if(!String.IsNullOrEmpty(LatestProject)&&Sidebar!=SidebarResult.Unconfirmed)message+="最新任务仍归原项目。";
+            if(Sidebar==SidebarResult.Pinned)message+="最近的独立聊天已在本机「置顶」列表核实。";
+            if(Sidebar==SidebarResult.Grouped)message+="最近任务已在原侧栏分组核实。";
+            if(Sidebar==SidebarResult.Unpinned)message+="已保留你对最近任务的取消置顶操作。";
+            if(Sidebar==SidebarResult.Unconfirmed)message+="未能确认最近任务的侧栏位置。";
+            if(Sidebar==SidebarResult.Empty)message+="暂无可置顶的桌面任务。";
             if(SidebarFiltered)message+="仅显示当前账号时，该任务可能隐藏。";
             if(Missing.Count!=0)return message+Missing.Count+" 个近期任务未进入索引列表。";
             if(!Verified)return message+"近期任务未完全核实。";
@@ -65,7 +67,7 @@ internal static partial class SessionIndex {
             +(cols.Contains("thread_source")?" AND COALESCE(thread_source,'') IN ('user','')":"")
             +(cols.Contains("source")?" AND source IN ('cli','vscode')":"");
     }
-    internal static List<LocalTask> Recent(string original,bool names,int count,bool desktopOnly=false){
+    internal static List<LocalTask> Recent(string original,bool names,int count,bool desktopOnly=false,bool independent=false){
         var tasks=new List<LocalTask>();
         WithIndex(original,false,db=>{
             var c=Columns(db);
@@ -74,15 +76,25 @@ internal static partial class SessionIndex {
             var label=names&&c.Contains("name")?"substr(name,1,120)":"NULL";
             var empty=c.Contains("preview")?"COALESCE(preview,'')=''":"0";
             var desktop=desktopOnly?" AND source='vscode'":"";
+            var project=c.Contains("project_id")?"project_id":"NULL";
+            var projectName="NULL";
+            if(names&&c.Contains("project_id")){
+                var cols=new HashSet<string>();
+                Sql(db,"PRAGMA table_info(projects)",s=>cols.Add(Text(s,1)));
+                if(cols.Contains("id")&&cols.Contains("name"))
+                    projectName="(SELECT substr(p.name,1,96) FROM projects p WHERE p.id=threads.project_id)";
+            }
+            if(independent)desktop+=" AND COALESCE("+project+",'')=''";
             if(desktopOnly&&c.Contains("preview")&&c.Contains("first_user_message"))
                 desktop+=" AND (length(trim(COALESCE(preview,'')))>0 OR length(trim(COALESCE(first_user_message,'')))>0)";
-            Sql(db,"SELECT id,rollout_path,"+stamp+" AS last_used,"+label+","+empty+
+            Sql(db,"SELECT id,rollout_path,"+stamp+" AS last_used,"+label+","+empty+","+project+","+projectName+
                 " FROM threads WHERE "+UserRows(c)+desktop+
                 " ORDER BY last_used DESC,id DESC LIMIT ?1",s=>{
                     var id=Text(s,0);Guid guid;long milliseconds;
                     if(!Guid.TryParseExact(id,"D",out guid))return;
                     long.TryParse(Text(s,2),out milliseconds);
-                    tasks.Add(new LocalTask{Id=id,Path=Text(s,1),Modified=milliseconds,
+                    tasks.Add(new LocalTask{Id=id,Path=Text(s,1),Modified=milliseconds,Project=Text(s,5),
+                        ProjectName=Text(s,6).Replace('\n',' ').Replace('\r',' ').Trim(),
                         Name=Text(s,3).Replace('\n',' ').Replace('\r',' ').Trim(),Empty=Text(s,4)=="1"});
                 },count.ToString(System.Globalization.CultureInfo.InvariantCulture));
         });
@@ -214,7 +226,7 @@ internal static partial class SessionIndex {
         }
         return false;
     }
-    internal static HistoryCheck Prepare(string home,string original,string[] homes,string cli,string previous,SidebarSettings sidebar=null){
+    internal static HistoryCheck Prepare(string home,string original,string[] homes,string cli,string previous,SidebarSettings sidebar=null,string sourceHome=null,bool keepProjects=false){
         var report=new HistoryCheck{Before=previous,Home=home};
         if(sidebar!=null&&sidebar.Enabled)report.Sidebar=SidebarResult.Unconfirmed;
         try{
@@ -261,13 +273,15 @@ internal static partial class SessionIndex {
                     if(visible.Count!=0){
                         try{
                             var scoped=Indexed(client,ids,true);
+                            if(keepProjects)report.Projects.Visible.UnionWith(scoped);
                             report.Filtered.UnionWith(visible.Except(scoped));
                             report.ScopeChecked=true;
                         }catch(Problem){}
                     }
                     break;
                 }
-                if(sidebar!=null)UpdateSidebar(client,original,report,sidebar);
+                if(sidebar!=null)UpdateSidebar(client,original,report,sidebar,sourceHome);
+                if(keepProjects&&report.ScopeChecked)try{CheckProjectScope(client,original,report);}catch{}
             }
         }catch{report.Verified=false;}
         return report;

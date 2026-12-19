@@ -1,16 +1,18 @@
-# QuotaDesk 1.9.4 · Guía de uso
+# QuotaDesk 1.9.5 · Guía de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <strong>Español</strong> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [QuotaDesk](./README.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md)
 
-La versión 1.9.4 verifica los ID y los archivos de las tareas recientes. Corrige rutas verificadas y completa vistas previas vacías en el índice compartido sin cambiar las conversaciones, su titular ni sus proyectos. La sincronización local puede recuperar eventos de los últimos 90 segundos.
+La versión 1.9.5 verifica los ID y los archivos de las tareas recientes. Corrige rutas verificadas y completa vistas previas vacías en el índice compartido sin cambiar las conversaciones, su titular ni sus proyectos. La sincronización local puede recuperar eventos de los últimos 90 segundos.
 
-## Retomar la última tarea
+## Proyectos locales y chats recientes tras cambiar de cuenta
 
-Guarda el trabajo y pulsa **切换并重启**. QuotaDesk vuelve a comprobar la actividad al cerrarse la ventana anterior para incluir las tareas que se acaban de guardar. En las versiones compatibles, busca la tarea en la sección de chats fijados de Codex. Normalmente no hace falta abrir **本机任务**. Se respetan los chats fijados manualmente y las secciones personalizadas. Solo se retira el anclaje automático anterior si no cambió de posición. Si lo quitas a mano, la tarea no se volverá a fijar en el siguiente cambio.
+Guarda el trabajo y pulsa **切换并重启**. Al cerrarse la ventana anterior, QuotaDesk comprueba las tareas recién guardadas y completa la lista de proyectos y las asignaciones con los identificadores verificados del índice compartido. Respeta los nombres, el orden, las secciones y los chats fijados a mano. Distingue los proyectos que usan una misma carpeta.
 
-Puedes desactivar la opción al pie de **本机任务**. El cambio se aplica la próxima vez que cambies de cuenta. No se abren chats ni se envían mensajes automáticamente. Una sección contraída, un filtro de cuenta, una tarea sin guardar o un cliente incompatible pueden ocultar la tarea. El estado indica el resultado de la comprobación local.
+Despliega el proyecto original en la barra lateral de Codex. Las versiones compatibles fijan el último chat independiente. QuotaDesk solo retira el anclaje automático anterior si no ha cambiado de posición. Si lo quitas a mano, se respeta tu decisión en el siguiente cambio. No se abre ni se envía ninguna conversación automáticamente.
+
+Las dos opciones al pie de **本机任务** están activadas de forma predeterminada y surten efecto en el siguiente cambio. El panel agrupa por proyecto las últimas 32 tareas sin archivar. La verificación cubre los registros locales. Los filtros, las secciones plegadas, los archivos sin guardar y los errores de visualización pueden ocultar tareas. Se omiten los proyectos en la nube, remotos, pendientes de eliminación, sin carpeta o con conflictos.
 
 ## Actualizar o desinstalar
 

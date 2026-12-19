@@ -1,7 +1,9 @@
 # 安全与隐私
 <p align="center" dir="ltr"><strong>简体中文</strong> · <a href="./docs/en/SECURITY.md">English</a> · <a href="./docs/ar/SECURITY.md">العربية</a> · <a href="./docs/ja/SECURITY.md">日本語</a> · <a href="./docs/es/SECURITY.md">Español</a> · <a href="./docs/pt-BR/SECURITY.md">Português (Brasil)</a></p>
 
-切换后，1.9.4 会核对最近任务的编号、原文件和共享索引。仅在路径及任务编号一致时修正旧路径或补空预览，保留原始对话、任务归属和项目设置。额度同步可补收最近 90 秒内的本地事件。
+切换后，1.9.5 会核对最近任务的编号、原文件和共享索引。仅在路径及任务编号一致时修正旧路径或补空预览，保留原始对话、任务归属和项目设置。额度同步可补收最近 90 秒内的本地事件。
+
+项目核对默认开启，设置保存在 `%LOCALAPPDATA%\QuotaDesk\keep-projects.txt`。只有在 Codex 停止后，才会补齐目标配置的本机项目清单、顺序、编号映射和聊天归属。写入前用 Windows 当前用户的数据保护功能将变更字段的旧值备份到目标配置下的 `quotadesk-projects.bak`。请仅在允许共享项目名称、路径和任务标题的账号间使用。不会更改账号权限，也不会迁移云端或远程项目。
 
 自动置顶默认开启。`%LOCALAPPDATA%\QuotaDesk\sidebar-pin.txt` 只记录开关以及自动置顶的任务编号、置顶时间和位置。置顶会使任务标题出现在共享的本机侧栏中，不会更改对话原文、创建者或账号筛选。只在允许共享历史的账号间使用。卸载后留在 Codex 的置顶可在客户端取消。
 

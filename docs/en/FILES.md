@@ -47,7 +47,9 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Checks shared session paths before restart and repairs verified profile aliases. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | Checks recent tasks, missing previews and account filters. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Lists local tasks on request and produces a diagnostic summary without account or task details. |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | Checks the native sidebar and pins the latest desktop task while preserving manual changes. |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Checks project IDs, folders and chat membership before and after startup. |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Updates project settings with backups and conflict checks. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | Keeps project tasks separate from standalone pins and preserves manual groups. |
 
 ## Build and visual assets
 
@@ -71,6 +73,7 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [qa/closetests.cs](../../qa/closetests.cs) | Uses temporary processes to check close behavior and safeguards. |
 | [qa/historytests.cs](../../qa/historytests.cs) | Tests history junctions and invalid paths in temporary folders. |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | Tests the first switch, delayed writes, restart and manual sections using isolated data. |
+| [qa/projecttests.cs](../../qa/projecttests.cs) | Tests shared folders, repeated switches, protected settings and the native project list. |
 
 ## Documentation and screenshots
 

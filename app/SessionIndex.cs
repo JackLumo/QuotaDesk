@@ -85,7 +85,10 @@ internal static partial class SessionIndex {
         }
     }
     static void WithIndex(string original,bool write,Action<IntPtr> action){
-        string file=Path.Combine(original,"state_5.sqlite");
+        WithDatabase(original,"state_5.sqlite",write,action);
+    }
+    static void WithDatabase(string original,string name,bool write,Action<IntPtr> action){
+        string file=Path.Combine(original,name);
         if(!File.Exists(file)||!Plain(original)||!Plain(file))throw new IOException();
         foreach(var suffix in new[]{"-wal","-shm","-journal"})if(File.Exists(file+suffix)&&!Plain(file+suffix))throw new IOException();
         IntPtr db;

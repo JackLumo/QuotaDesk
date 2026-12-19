@@ -238,6 +238,16 @@ internal static class UiTests {
             Modified=1797608540000L-i*60000L,Name=i==0?"示例任务 · 项目计划":i==1?"":"本地测试任务 "+i}).ToList();
         var report=new HistoryCheck{Home=row.Home,Before=items[0].Id,Verified=true};
         report.Filtered.Add(items[0].Id);
+        items[0].Project=Guid.NewGuid().ToString();
+        items[0].ProjectName="产品设计";
+        items[3].Project=items[0].Project;
+        items[3].ProjectName=items[0].ProjectName;
+        items[7].Project=Guid.NewGuid().ToString();
+        items[7].ProjectName=items[0].ProjectName;
+        report.Projects.Enabled=report.Projects.Checked=true;
+        report.Projects.Total=report.Projects.Kept=3;
+        report.Projects.Added=1;
+        report.Projects.Linked=2;
         d.TaskFixture=items;d.SimulateHistory(report);
         var tasks=(StackPanel)d.Win.FindName("TasksList");
         var panel=(Grid)d.Win.FindName("TasksPanel");
@@ -246,18 +256,27 @@ internal static class UiTests {
         Click(button);Pump(80);
         Test.Snap(d,"local-tasks",980,626);
         var pin=(CheckBox)d.Win.FindName("PinLatest");
+        var keep=(CheckBox)d.Win.FindName("KeepProjects");
+        Assert(keep.IsChecked==true&&keep.IsEnabled&&keep.ActualHeight>12,"local projects are protected by default");
+        keep.IsChecked=false;keep.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+        Assert(keep.IsChecked==false&&pin.IsChecked==true,"turning off project repair leaves the pin setting alone");
+        keep.IsChecked=true;keep.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
         var corner=pin.TranslatePoint(new Point(pin.ActualWidth,pin.ActualHeight),panel);
         Assert(pin.IsChecked==true&&pin.IsEnabled&&pin.Visibility==Visibility.Visible&&pin.ActualWidth>300&&pin.ActualHeight>12&&
             corner.X<=panel.ActualWidth&&corner.Y<=panel.ActualHeight,"native sidebar pinning starts enabled inside the rendered panel");
         pin.IsChecked=false;pin.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
         Assert(pin.IsChecked==false,"native pinning can be disabled without opening a task");
         pin.IsChecked=true;pin.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
-        Assert(panel.Visibility==Visibility.Visible&&tasks.Children.Count==32&&HasText(tasks,items[0].Name),"explicit task list shows recent records");
+        Assert(panel.Visibility==Visibility.Visible&&tasks.Children.Count==3&&HasText(tasks,items[0].Name)&&HasText(tasks,"独立聊天")&&
+            HasText(tasks,items[0].ProjectName),"explicit task list separates standalone chats and projects with identical names");
+        Assert(HasText(tasks.Children[0] as FrameworkElement,items[3].Name)&&!HasText(tasks.Children[0] as FrameworkElement,items[7].Name)&&
+            HasText(tasks.Children[1] as FrameworkElement,items[2].Name),"the newest project task and older project siblings stay together");
         string copied=null;
         d.CopySink=x=>copied=x;
         Click((Button)d.Win.FindName("CopyCheck"));
         Assert(copied!=null&&copied.Contains("QuotaDesk")&&!copied.Contains(items[0].Name)&&!copied.Contains(items[0].Id)&&
-            !copied.Contains(row.Email)&&!copied.Contains(row.Home),"task diagnostic contains no labels, account, path or ID");
+            !copied.Contains(row.Email)&&!copied.Contains(row.Home)&&copied.Contains("本机项目")&&!copied.Contains(items[0].Project)&&!copied.Contains(items[0].ProjectName),
+            "task diagnostic contains counts but no labels, account, path, task or project ID");
         Assert(!((Grid)d.Win.FindName("MainPanel")).IsEnabled,"task modal disables background controls");
         Assert(((ScrollViewer)d.Win.FindName("TasksScroll")).ScrollableHeight>0,"small window scrolls long task list");
         Click((Button)d.Win.FindName("CloseTasks"));
