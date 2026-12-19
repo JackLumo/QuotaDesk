@@ -10,7 +10,7 @@ Windows 向けの Codex 利用枠管理ツール。複数のアカウントで�
 
 **[Windows 版をダウンロード · 1.9.4 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.4)
 
-[使い方](./GUIDE.md) · [安全とプライバシー](./SECURITY.md) · [ファイル一覧](./FILES.md)
+[使い方](./GUIDE.md) · [安全とプライバシー](./SECURITY.md) · [ファイル一覧](./FILES.md) · [お問い合わせ](#お問い合わせとフィードバック)
 
 Microsoft Store 版 Codex、公式署名付きの Codex CLI、.NET Framework 4.8 が必要です。履歴の共有には NTFS を使用します。画面は簡体字中国語で、ガイドにボタン名と日本語の説明を併記しています。OpenAI とは独立したコミュニティプロジェクトです。
 
@@ -35,9 +35,11 @@ powershell.exe -NoProfile -File .\app\build.ps1
 powershell.exe -NoProfile -File .\qa\check.ps1
 ```
 
-[不具合を報告](https://github.com/JackLumo/QuotaDesk/issues/new) · [MIT + Commons Clause 1.0](../../LICENSE)
+## お問い合わせとフィードバック
 
-公開する情報からメールアドレス、認証情報、会話、ログを除いてください。再配布時は著作権表示とライセンスを残してください。
+- **商用ライセンス・提携**　[Telegram · @YingYingUu](https://t.me/YingYingUu) から管理者にご連絡ください。
+- **不具合・ご要望**　[GitHub Issues](https://github.com/JackLumo/QuotaDesk/issues/new) にお寄せください。不具合の報告には再現手順と Windows、Codex、QuotaDesk のバージョンを添えてください。
+- **セキュリティ**　[報告手順](./SECURITY.md)に従ってください。メールアドレス、認証情報、ログ全文、会話履歴は公開しないでください。
 
 ## ライセンスと商用利用
 
@@ -45,6 +47,6 @@ powershell.exe -NoProfile -File .\qa\check.ps1
 
 個人利用、学習、研究、改変、社内利用は無料です。再配布時は著作権表示、MIT ライセンス、Commons Clause の条件を残してください。
 
-そのままの転売、外観のみを変えた有償販売、価値の全部または大部分が本ソフトウェアの機能に由来する製品やサービスの第三者への有償提供には、別途許諾が必要です。商用ライセンスは管理者にお問い合わせください。
+そのままの転売、外観のみを変えた有償販売、価値の全部または大部分が本ソフトウェアの機能に由来する製品やサービスの第三者への有償提供には、別途許諾が必要です。商用ライセンスは[管理者にお問い合わせください](#お問い合わせとフィードバック)。
 
 新条件は導入コミット以降に適用されます。以前の MIT 版の許諾は有効です。対象例は [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE) です。

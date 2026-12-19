@@ -8,7 +8,7 @@
 
 <p align="center">See how much Codex usage you have left across your accounts and when each limit resets.</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip">Download for Windows · 1.9.4 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./GUIDE.md">User guide</a> · <a href="./FILES.md">File guide</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip">Download for Windows · 1.9.4 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./GUIDE.md">User guide</a> · <a href="./FILES.md">File guide</a> · <a href="#contact-and-feedback">Contact</a></p>
 
 **Requirements**　Windows, Codex from the Microsoft Store, the officially signed Codex CLI and .NET Framework 4.8. Sharing history requires NTFS. The app interface is in Simplified Chinese. The English guide includes the labels you will see.
 
@@ -65,9 +65,11 @@ powershell.exe -NoProfile -File .\qa\check.ps1
 
 The build produces `app\QuotaDesk（额度管家）.exe`. The tests use simulated accounts and temporary processes. They do not exercise end-to-end switching with real accounts.
 
-## Report a problem
+## Contact and feedback
 
-[Open an issue](https://github.com/JackLumo/QuotaDesk/issues/new) with your Windows, Codex and QuotaDesk versions and steps to reproduce. Omit email addresses, credentials, raw logs and chat history. Follow the [security policy](./SECURITY.md) for sensitive reports.
+- **Licensing and partnerships** Contact the maintainer on [Telegram · @YingYingUu](https://t.me/YingYingUu).
+- **Bugs and suggestions** [Open a GitHub issue](https://github.com/JackLumo/QuotaDesk/issues/new). For bugs, include the steps to reproduce and your Windows, Codex and QuotaDesk versions.
+- **Security** Follow the [security policy](./SECURITY.md). Keep email addresses, credentials, raw logs and chats out of public reports.
 
 ## Licensing and commercial use
 
@@ -75,6 +77,6 @@ The build produces `app\QuotaDesk（额度管家）.exe`. The tests use simulate
 
 Personal use, study, research, modification and internal business use are permitted at no charge. Keep the copyright, MIT license and Commons Clause notices when redistributing.
 
-Direct resale, selling a reskinned copy or providing a product or service to third parties for consideration when its value comes entirely or substantially from this software’s functionality requires separate permission. Contact the maintainer for commercial licensing.
+Direct resale, selling a reskinned copy or providing a product or service to third parties for consideration when its value comes entirely or substantially from this software’s functionality requires separate permission. [Contact the maintainer](#contact-and-feedback) for commercial licensing.
 
 This source-available license applies from the commit that introduced it. Earlier MIT releases retain their terms, including [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE).

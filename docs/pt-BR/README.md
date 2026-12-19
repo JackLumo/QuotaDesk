@@ -10,7 +10,7 @@ Gerenciador de cotas do Codex para Windows. Acompanhe o saldo de várias contas 
 
 **[Baixar para Windows · 1.9.4 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.4)
 
-[Guia de uso](./GUIDE.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
+[Guia de uso](./GUIDE.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md) · [Contato](#contato-e-sugestões)
 
 Você precisa do Codex da Microsoft Store, da CLI do Codex com assinatura oficial e do .NET Framework 4.8. O compartilhamento de histórico exige NTFS. A interface está em chinês simplificado. O guia explica os botões em português. Este projeto é independente da OpenAI.
 
@@ -35,9 +35,11 @@ powershell.exe -NoProfile -File .\app\build.ps1
 powershell.exe -NoProfile -File .\qa\check.ps1
 ```
 
-[Relatar um problema](https://github.com/JackLumo/QuotaDesk/issues/new) · [MIT + Commons Clause 1.0](../../LICENSE)
+## Contato e sugestões
 
-Remova endereços de e-mail, credenciais, registros e conversas. Ao redistribuir o programa, mantenha o aviso de direitos autorais e a licença.
+- **Licenciamento comercial e parcerias** Fale com o responsável pelo projeto no [Telegram · @YingYingUu](https://t.me/YingYingUu).
+- **Erros e sugestões** [Abra uma issue no GitHub](https://github.com/JackLumo/QuotaDesk/issues/new). Ao relatar um erro, inclua os passos para reproduzi-lo e as versões do Windows, do Codex e do QuotaDesk.
+- **Segurança** Siga a [política de segurança](./SECURITY.md). Não publique endereços de e-mail, credenciais, registros completos ou conversas.
 
 ## Licença e uso comercial
 
@@ -45,6 +47,6 @@ Remova endereços de e-mail, credenciais, registros e conversas. Ao redistribuir
 
 O uso pessoal, o estudo, a pesquisa, a modificação e o uso interno por empresas são gratuitos. Ao redistribuir, mantenha o aviso de direitos autorais, a licença MIT e a condição Commons Clause.
 
-É necessária uma autorização separada para a revenda direta, a venda de cópias com alterações apenas visuais e a oferta a terceiros, mediante pagamento ou outra contrapartida, de produtos ou serviços cujo valor derive integralmente ou em grande parte das funções deste software. Para licenciamento comercial, entre em contato com o responsável pelo projeto.
+É necessária uma autorização separada para a revenda direta, a venda de cópias com alterações apenas visuais e a oferta a terceiros, mediante pagamento ou outra contrapartida, de produtos ou serviços cujo valor derive integralmente ou em grande parte das funções deste software. Para licenciamento comercial, [entre em contato com o responsável pelo projeto](#contato-e-sugestões).
 
 A condição vale a partir do commit que a introduziu. As versões anteriores sob a licença MIT mantêm os termos originais, inclusive [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE).

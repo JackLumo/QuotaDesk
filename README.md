@@ -7,7 +7,7 @@
 
 <p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip">下载 Windows 版 1.9.4（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.4">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip">下载 Windows 版 1.9.4（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.4">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a>　·　<a href="#联系与反馈">联系与反馈</a></p>
 
 **1.9.4 更新**　切换账号时，默认将最近的本机桌面任务置顶到 Codex 左侧，保留手动置顶和自定义分组。 [升级与卸载](./docs/zh-CN/GUIDE.md#升级与卸载)
 
@@ -69,9 +69,11 @@ powershell.exe -NoProfile -File .\app\build.ps1
 
 生成的程序位于 `app\QuotaDesk（额度管家）.exe`。在同一目录运行 `powershell.exe -NoProfile -File .\qa\check.ps1`。测试使用模拟账号和临时进程，未覆盖真实账号的端到端切换。若已安装官方 CLI，可先在 PowerShell 设置 `$env:QD_QA_OFFICIAL="1"`，再运行测试，在隔离目录中验证索引修复、原生置顶、延迟保存和重启后的分组。
 
-## 反馈问题
+## 联系与反馈
 
-[提交普通问题](https://github.com/JackLumo/QuotaDesk/issues/new)时，请写明 Windows、Codex 和 QuotaDesk 版本，以及复现步骤。请勿公开邮箱、凭据、完整日志或聊天记录。安全问题请按 [SECURITY.md](./SECURITY.md) 中的方式报告。
+- **商业授权与合作**　通过 [Telegram · @YingYingUu](https://t.me/YingYingUu) 联系维护者。
+- **问题与建议**　请在 [GitHub Issues](https://github.com/JackLumo/QuotaDesk/issues/new) 提交。报告故障时请附上 Windows、Codex 和 QuotaDesk 版本及复现步骤。
+- **安全问题**　请按[安全说明](./SECURITY.md)报告。请勿公开邮箱、凭据、完整日志或聊天记录。
 
 ## 授权与商业使用
 
@@ -79,6 +81,6 @@ powershell.exe -NoProfile -File .\app\build.ps1
 
 可免费用于个人使用、学习、研究、二次开发和企业内部使用。分发时请保留版权声明、MIT 许可及 Commons Clause 条款。
 
-未经另行授权，不得直接倒卖、简单换皮后收费出售，或有偿向第三方提供价值全部或主要来自本软件功能的产品或服务。商业授权请联系维护者。
+未经另行授权，不得直接倒卖、简单换皮后收费出售，或有偿向第三方提供价值全部或主要来自本软件功能的产品或服务。商业授权请[联系维护者](#联系与反馈)。
 
 此限制从引入新条款的提交起生效。此前按 MIT 发布的版本，包括 [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE)，仍适用原 MIT 许可。

@@ -10,7 +10,7 @@ Gestor de cuotas de Codex para Windows. Consulta el saldo de varias cuentas en v
 
 **[Descargar para Windows · 1.9.4 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.4)
 
-[Guía de uso](./GUIDE.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md)
+[Guía de uso](./GUIDE.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md) · [Contacto](#contacto-y-comentarios)
 
 Necesitas Codex de Microsoft Store, la CLI de Codex con firma oficial y .NET Framework 4.8. Compartir el historial requiere NTFS. La interfaz está en chino simplificado. La guía incluye los nombres de los botones y su función en español. Proyecto comunitario independiente de OpenAI.
 
@@ -35,9 +35,11 @@ powershell.exe -NoProfile -File .\app\build.ps1
 powershell.exe -NoProfile -File .\qa\check.ps1
 ```
 
-[Informar de un problema](https://github.com/JackLumo/QuotaDesk/issues/new) · [MIT + Commons Clause 1.0](../../LICENSE)
+## Contacto y comentarios
 
-Omite direcciones, credenciales, registros y chats. Al redistribuir el programa, conserva el aviso de derechos de autor y la licencia.
+- **Licencias comerciales y colaboraciones** Contacta con el responsable del proyecto en [Telegram · @YingYingUu](https://t.me/YingYingUu).
+- **Errores y sugerencias** [Abre un informe en GitHub](https://github.com/JackLumo/QuotaDesk/issues/new). Para los errores, incluye los pasos para reproducirlos y las versiones de Windows, Codex y QuotaDesk.
+- **Seguridad** Sigue la [política de seguridad](./SECURITY.md). No publiques correos electrónicos, credenciales, registros completos ni conversaciones.
 
 ## Licencia y uso comercial
 
@@ -45,6 +47,6 @@ Omite direcciones, credenciales, registros y chats. Al redistribuir el programa,
 
 Se permiten sin coste el uso personal, el estudio, la investigación, las modificaciones y el uso interno de las empresas. Conserva los avisos de autoría, la licencia MIT y la condición Commons Clause al redistribuir.
 
-La reventa directa, la venta de copias con cambios meramente estéticos y la oferta a terceros a cambio de una contraprestación de productos o servicios cuyo valor derive total o sustancialmente de las funciones del programa requieren autorización adicional. Consulta al responsable del proyecto para obtener una licencia comercial.
+La reventa directa, la venta de copias con cambios meramente estéticos y la oferta a terceros a cambio de una contraprestación de productos o servicios cuyo valor derive total o sustancialmente de las funciones del programa requieren autorización adicional. [Contacta con el responsable del proyecto](#contacto-y-comentarios) para obtener una licencia comercial.
 
 La condición se aplica desde el cambio que la introdujo. Las versiones anteriores bajo MIT conservan su licencia, incluida [v1.9.1](https://github.com/JackLumo/QuotaDesk/blob/v1.9.1/LICENSE).
