@@ -5,7 +5,7 @@ using System.Text;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
-using System.Threading;
+using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace QuotaDesk {
 internal static partial class SessionIndex {
@@ -43,8 +43,12 @@ internal static partial class SessionIndex {
     static string Text(IntPtr s,int i){return Marshal.PtrToStringUni(sqlite3_column_text16(s,i))??"";}
     static bool Plain(string file){return (File.GetAttributes(file)&FileAttributes.ReparsePoint)==0;}
     static readonly Regex Relative=new Regex(@"^sessions\\\d{4}\\\d\d\\\d\d\\rollout-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-([0-9a-f-]{36})(?:_[0-9a-f-]{36})?\.jsonl$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+    static string LocalPath(string stored){
+        var path=stored.Replace('/','\\');
+        return path.StartsWith(@"\\?\")?path.Substring(4):path;
+    }
     static string Resolve(string home,string original,string id,string stored){
-        string path=stored.StartsWith(@"\\?\")?stored.Substring(4):stored;
+        string path=LocalPath(stored);
         if(!path.StartsWith(home+"\\",StringComparison.OrdinalIgnoreCase))return null;
         string relative=path.Substring(home.Length+1);
         var match=Relative.Match(relative);
@@ -53,37 +57,62 @@ internal static partial class SessionIndex {
         var file=Path.Combine(original,relative);
         if(!File.Exists(file))return null;
         for(string f=file;f!=original;f=Path.GetDirectoryName(f))if(!Plain(f))return null;
+        return Header(file,id)==null?null:file;
+    }
+    static Map Header(string file,string id){
         // 只核对元数据首行，绝不根据会话 ID 猜选同一会话的其他分支文件。
         using(var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
-            var bytes=new byte[Math.Min(262144L,input.Length)];
-            int size=input.Read(bytes,0,bytes.Length),end=Array.IndexOf(bytes,(byte)10,0,size);
+            var bytes=new byte[Math.Min(16384L,input.Length)];
+            int size=0,end=-1;
+            while(size<2097152){
+                if(size==bytes.Length){
+                    if(size==0)break;
+                    Array.Resize(ref bytes,Math.Min(size*2,2097152));
+                }
+                int n=input.Read(bytes,size,bytes.Length-size);
+                if(n==0)break;
+                end=Array.IndexOf(bytes,(byte)10,size,n);
+                if(end>=0)break;
+                size+=n;
+            }
             if(end<0)return null;
             try{
-                var meta=Json.Parse(Encoding.UTF8.GetString(bytes,0,end));
-                if(Json.Str(meta,"type")!="session_meta"||Json.Str(Json.Obj(meta,"payload"),"id")!=id)return null;
+                var meta=Json.Parse(Encoding.UTF8.GetString(bytes,0,end).TrimStart('\uFEFF'));
+                var payload=Json.Obj(meta,"payload");
+                if(Json.Str(meta,"type")!="session_meta"||Json.Str(payload,"id")!=id)return null;
+                return payload;
             }catch(ArgumentException){return null;}catch(InvalidOperationException){return null;}
         }
-        return file;
     }
-    internal static int Normalize(string original,IEnumerable<string> homes){
+    static void WithIndex(string original,bool write,Action<IntPtr> action){
         string file=Path.Combine(original,"state_5.sqlite");
-        if(!File.Exists(file))return 0;
-        if(!Plain(original)||!Plain(file))throw new IOException();
+        if(!File.Exists(file)||!Plain(original)||!Plain(file))throw new IOException();
         foreach(var suffix in new[]{"-wal","-shm","-journal"})if(File.Exists(file+suffix)&&!Plain(file+suffix))throw new IOException();
+        IntPtr db;
+        int result=sqlite3_open_v2(Utf(file),out db,write?2:1,IntPtr.Zero);
+        try{
+            if(result!=0)throw new IOException();
+            sqlite3_busy_timeout(db,write?1200:500);
+            Sql(db,"PRAGMA trusted_schema=OFF",null);
+            if(!write)Sql(db,"PRAGMA query_only=ON",null);
+            action(db);
+        }finally{if(db!=IntPtr.Zero)sqlite3_close(db);}
+    }
+    static void Transaction(IntPtr db,Action update){
+        Sql(db,"BEGIN IMMEDIATE",null);
+        try{update();Sql(db,"COMMIT",null);}
+        catch{try{Sql(db,"ROLLBACK",null);}catch{}throw;}
+    }
+    internal static int Normalize(string original,IEnumerable<string> homes,string attached=null){
+        if(!File.Exists(Path.Combine(original,"state_5.sqlite")))return 0;
         var allowed=new List<string>();
         foreach(var h in homes){
-            if(!Directory.Exists(h)||!File.Exists(LocalProfiles.Marker(h)))continue;
+            if(!Directory.Exists(h)||(!File.Exists(LocalProfiles.Marker(h))&&h!=attached))continue;
             try{SharedHistory.Check(h,original);allowed.Add(h);}catch(Problem){}
         }
         if(allowed.Count==0)return 0;
-        IntPtr db;
-        const int ReadWriteExisting=2;
-        int result=sqlite3_open_v2(Utf(file),out db,ReadWriteExisting,IntPtr.Zero);
-        try{
-            if(result!=0)throw new IOException();
-            sqlite3_busy_timeout(db,1200);
-            Sql(db,"PRAGMA trusted_schema=OFF",null);
-            var fixes=new List<string[]>();
+        var fixes=new List<string[]>();
+        WithIndex(original,true,db=>{
             Sql(db,"SELECT id,rollout_path FROM threads WHERE archived=0 AND instr(rollout_path,?1)=0",
                 s=>{
                     string id=Text(s,0),path=Text(s,1);
@@ -93,36 +122,13 @@ internal static partial class SessionIndex {
                         fixes.Add(new[]{canonical,id,path});break;
                     }
                 },original+"\\");
-            if(fixes.Count==0)return 0;
-            Sql(db,"BEGIN IMMEDIATE",null);
-            try{
+            if(fixes.Count==0)return;
+            Transaction(db,()=>{
                 foreach(var change in fixes)
                     Sql(db,"UPDATE threads SET rollout_path=?1 WHERE id=?2 AND rollout_path=?3 AND archived=0",null,change);
-                Sql(db,"COMMIT",null);
-            }catch{try{Sql(db,"ROLLBACK",null);}catch{}throw;}
-            return fixes.Count;
-        }finally{if(db!=IntPtr.Zero)sqlite3_close(db);}
-    }
-    internal static bool Prepare(string home,string original,string[] homes,string cli){
-        bool ready=true;
-        try{
-            SharedHistory.Check(home,original);
-            string wal=Path.Combine(original,"state_5.sqlite-wal");
-            for(int i=0;i<5;i++){
-                var stamp=File.GetLastWriteTimeUtc(wal);Thread.Sleep(160);
-                if(stamp==File.GetLastWriteTimeUtc(wal))break;
-            }
-            Normalize(original,homes);
-        }catch{ready=false;}
-        try{
-            using(var timeout=new CancellationTokenSource(6000))
-            using(var client=new Bridge(cli,home,timeout.Token,HomeMode.History,original)){
-                var page=client.Call("thread/list",new{archived=false,limit=32,sortKey="updated_at",
-                    sortDirection="desc",modelProviders=new string[0],useStateDbOnly=false},5);
-                if(!(Json.Val(page,"data") is System.Collections.IList))ready=false;
-            }
-        }catch{ready=false;}
-        return ready;
+            });
+        });
+        return fixes.Count;
     }
 }
 }

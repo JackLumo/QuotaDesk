@@ -8,15 +8,17 @@
 
 <p align="center">See how much Codex usage you have left across your accounts and when each limit resets.</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.2/QuotaDesk-1.9.2-Windows.zip">Download for Windows · 1.9.2 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./GUIDE.md">User guide</a> · <a href="./FILES.md">File guide</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.3/QuotaDesk-1.9.3-Windows.zip">Download for Windows · 1.9.3 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./GUIDE.md">User guide</a> · <a href="./FILES.md">File guide</a></p>
 
 **Requirements**　Windows, Codex from the Microsoft Store, the officially signed Codex CLI and .NET Framework 4.8. Sharing history requires NTFS. The app interface is in Simplified Chinese. The English guide includes the labels you will see.
 
-QuotaDesk is an independent community project unaffiliated with OpenAI. **The 1.9.2 EXE is unsigned.** Check the ZIP's SHA-256 against the [release page](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.2) or build from source.
+QuotaDesk is an independent community project unaffiliated with OpenAI. **The 1.9.3 EXE is unsigned.** Check the ZIP's SHA-256 against the [release page](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.3) or build from source.
 
 ![Account list with sample data showing usage windows, reset times and subscription dates](../overview.png)
 
 [Card view](../cards.png) · [Account details](../detail.png) · [Security and privacy](./SECURITY.md)
+
+**New in 1.9.3**　Check recent local tasks and distinguish missing index entries from account filtering. [Upgrade and removal](./GUIDE.md#upgrade-and-removal)
 
 ## Get started
 

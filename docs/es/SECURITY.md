@@ -4,7 +4,7 @@
 
 [QuotaDesk](./README.md) · [Guía de uso](./GUIDE.md) · [Guía de archivos](./FILES.md)
 
-La versión 1.9.2 comprueba las sesiones antes de reiniciar. Tras verificar la ruta, el nombre y el ID, corrige la ruta en el índice compartido sin cambiar los chats. La sincronización local puede recuperar eventos de los últimos 90 segundos y corregir el reinicio provisional si la otra ventana identifica una sola cuenta. Si ambos períodos empiezan juntos, se comprueban la hora de inicio, la consulta y los posibles conflictos entre cuentas.
+La versión 1.9.3 verifica los ID y los archivos de las tareas recientes. Corrige rutas verificadas y completa vistas previas vacías en el índice compartido sin cambiar las conversaciones, su titular ni sus proyectos. La sincronización local puede recuperar eventos de los últimos 90 segundos.
 
 ## Autorización y almacenamiento
 

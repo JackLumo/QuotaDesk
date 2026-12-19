@@ -70,6 +70,14 @@ internal static class LocalProfiles {
     internal static void DetachInactive(string home) {
         Validate(home);
         if(Active(home)||Desktop.Running(home))throw new Problem("此账号正在用于桌面版，请先切回原登录再操作。");
+        DetachHistory(home);
+    }
+    internal static void DetachHistory(string home){
+        string sessions=Path.Combine(home,"sessions");
+        if(File.Exists(Marker(home))&&File.Exists(Path.Combine(Default,"state_5.sqlite"))&&
+           Directory.Exists(sessions)&&(File.GetAttributes(sessions)&FileAttributes.ReparsePoint)!=0&&
+           !SessionIndex.ReadyToDetach(Default,home))
+            throw new Problem("仍有任务引用此目录或索引正在使用。已保留联接，请完全退出 Codex 后重试。");
         SharedHistory.Detach(home,Default);
     }
     internal static bool ReleaseUnused(string[] homes,string keep){

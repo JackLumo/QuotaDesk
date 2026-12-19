@@ -228,7 +228,37 @@ internal static class UiTests {
         Assert(!HasText(rows,"当前窗口"),"current marker clears when its window closes");
         Assert(!rings.Children.OfType<Button>().Any(),"unmatched window has no clickable ring");
         TestLocalEvents(d);
+        TestTasks(d);
         TestRefreshSettings(d);
+    }
+    static void TestTasks(Desk d){
+        var row=Fake(0);
+        d.LoadRows(new[]{row});d.SimulateWindow(row);
+        var items=Enumerable.Range(0,32).Select(i=>new LocalTask{Id=Guid.NewGuid().ToString(),
+            Modified=1797608540000L-i*60000L,Name=i==0?"示例任务 · 项目计划":i==1?"":"本地测试任务 "+i}).ToList();
+        var report=new HistoryCheck{Home=row.Home,Before=items[0].Id,Verified=true};
+        report.Filtered.Add(items[0].Id);
+        d.TaskFixture=items;d.SimulateHistory(report);
+        var tasks=(StackPanel)d.Win.FindName("TasksList");
+        var panel=(Grid)d.Win.FindName("TasksPanel");
+        var button=(Button)d.Win.FindName("RecentTasks");
+        Assert(panel.Visibility==Visibility.Collapsed&&tasks.Children.Count==0,"switch status never opens or renders task titles");
+        Click(button);Pump(80);
+        Test.Snap(d,"local-tasks",980,626);
+        Assert(panel.Visibility==Visibility.Visible&&tasks.Children.Count==32&&HasText(tasks,items[0].Name),"explicit task list shows recent records");
+        string copied=null;
+        d.CopySink=x=>copied=x;
+        Click((Button)d.Win.FindName("CopyCheck"));
+        Assert(copied!=null&&copied.Contains("QuotaDesk")&&!copied.Contains(items[0].Name)&&!copied.Contains(items[0].Id)&&
+            !copied.Contains(row.Email)&&!copied.Contains(row.Home),"task diagnostic contains no labels, account, path or ID");
+        Assert(!((Grid)d.Win.FindName("MainPanel")).IsEnabled,"task modal disables background controls");
+        Assert(((ScrollViewer)d.Win.FindName("TasksScroll")).ScrollableHeight>0,"small window scrolls long task list");
+        Click((Button)d.Win.FindName("CloseTasks"));
+        Assert(panel.Visibility==Visibility.Collapsed&&tasks.Children.Count==0&&button.IsEnabled,"closing clears task titles and restores controls");
+        d.TaskFixture.Clear();
+        Click(button);Pump(60);
+        Assert(tasks.Children.Count==0&&((TextBlock)d.Win.FindName("TasksHint")).Text.Contains("没有"),"empty task view does not create sample data");
+        Click((Button)d.Win.FindName("CloseTasks"));
     }
     static string SampleUsage(DateTime now,long end,long week){
         var item=new{timestamp=now.ToString("o",CultureInfo.InvariantCulture),ordinal=101,type="event_msg",

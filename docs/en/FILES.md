@@ -45,6 +45,8 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [app/AutoClose.cs](../../app/AutoClose.cs) | Checks process identity again before forcing a timed-out client to exit. |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Checks history paths and creates or detaches junctions. |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Checks shared session paths before restart and repairs verified profile aliases. |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | Checks recent tasks, missing previews and account filters. |
+| [app/TaskPanel.cs](../../app/TaskPanel.cs) | Lists local tasks on request and produces a diagnostic summary without account or task details. |
 
 ## Build and visual assets
 

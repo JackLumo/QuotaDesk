@@ -463,6 +463,9 @@ internal sealed partial class Desk {
         Btn("Clear").Click+=delegate{Get<TextBox>("Search").Clear();Get<TextBox>("Search").Focus();};
         Btn("Reset").Click+=delegate{ResetFilter();};
         Win.PreviewKeyDown+=(s,e)=>{
+            if(tasksOpen){
+                if(e.Key==Key.Escape){HideTasks();e.Handled=true;}return;
+            }
             if(Get<Grid>("DetailsPanel").Visibility==Visibility.Visible){
                 if(e.Key==Key.Escape){HideDetails();e.Handled=true;}return;
             }

@@ -43,6 +43,8 @@
 | [app/AutoClose.cs](../../app/AutoClose.cs) | Comprobación previa al cierre forzado |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Gestión de uniones del historial |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Verifica y corrige rutas de sesiones compartidas antes de reiniciar. |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | Verifica tareas recientes, vistas previas y filtros de cuenta. |
+| [app/TaskPanel.cs](../../app/TaskPanel.cs) | Muestra tareas locales a petición y genera un diagnóstico sin datos de la cuenta ni del contenido. |
 
 ## Compilación y recursos
 

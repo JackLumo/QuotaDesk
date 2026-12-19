@@ -226,7 +226,7 @@ internal static class Profiles {
         if(!String.Equals(Path.GetDirectoryName(e.Home),Root,StringComparison.OrdinalIgnoreCase)
             ||(File.GetAttributes(e.Home)&FileAttributes.ReparsePoint)!=0)throw new Problem("无法确认目录归属。");
         if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home))throw new Problem("仍在使用此账号，请先退出桌面客户端。");
-        SharedHistory.Detach(e.Home,LocalProfiles.Default);
+        LocalProfiles.DetachHistory(e.Home);
         using(var c=new Bridge(cli,e.Home,stop)){
             var a=Json.Obj(c.Call("account/read",new{refreshToken=false},20),"account");
             if(a!=null)c.Call("account/logout",new{},25);

@@ -50,17 +50,72 @@ internal static class HistoryTests {
         SharedHistory.Ensure(managed,home);
         try{
             SessionIndex.CheckFixture(managed,home,Assert);
-            Assert(SessionIndex.Prepare(managed,home,new[]{managed},System.Reflection.Assembly.GetExecutingAssembly().Location)
-                 &&File.ReadAllText(Path.Combine(managed,"list-seen.txt"))==home,"switch warmup scans files with shared database before launch");
+            var audit=SessionIndex.Prepare(managed,home,new[]{managed},System.Reflection.Assembly.GetExecutingAssembly().Location,null);
+            Assert(!audit.Verified&&audit.Missing.Count==2&&File.ReadAllText(Path.Combine(managed,"list-seen.txt"))==home,
+                   "empty list cannot pass as a successful reconciliation when two tasks are expected");
             Assert(Linked(s)&&Linked(a)&&File.ReadAllText(Path.Combine(a,"old.txt"))=="synthetic archive","empty managed directories linked, including archive");
             File.WriteAllText(cfg,"sqlite_home = 'override'\n");
         }finally{SharedHistory.Detach(managed,home);}
         SharedHistory.Detach(managed,home);
         Assert(!Linked(s)&&!Linked(a)&&File.Exists(marker)&&File.Exists(archMarker)&&File.ReadAllText(cfg).Contains("override"),"repeated detachment leaves original and user config untouched");
+        if(Environment.GetEnvironmentVariable("QD_QA_OFFICIAL")=="1")SessionIndex.CheckOfficial(Assert);
     }
 }
 namespace QuotaDesk {
 internal static partial class SessionIndex {
+    internal static void CheckOfficial(Action<bool,string> verify){
+        var cli=Official.Find();
+        var root=Path.GetFullPath("hq-"+Guid.NewGuid().ToString("N").Substring(0,8));
+        var source=Path.Combine(root,"A");var target=Path.Combine(root,"B");
+        var original=Path.Combine(root,"shared");var homes=new[]{source,target};
+        var stamp=DateTime.UtcNow.AddSeconds(-30);
+        var day=Path.Combine(original,"sessions",stamp.ToString(@"yyyy\\MM\\dd",System.Globalization.CultureInfo.InvariantCulture));
+        Directory.CreateDirectory(day);
+        var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+        var ids=new[]{Guid.NewGuid().ToString(),Guid.NewGuid().ToString()};
+        var names=new string[2];var contents=new string[2];
+        for(int i=0;i<2;i++){
+            var timestamp=stamp.AddSeconds(i).ToString("o");
+            var meta=new{timestamp,type="session_meta",payload=new{id=ids[i],session_id=ids[i],timestamp,cwd=root,
+                originator="Codex Desktop",source="vscode",thread_source="user",model_provider="openai",
+                history_mode="paginated",cli_version="0.178.0",account_scoped=i==1,creator_user_id="test-owner",creator_account_id="test-workspace"}};
+            var message=new{timestamp,type="event_msg",payload=new{type="user_message",message="test "+i,images=new string[0],local_images=new string[0],text_elements=new string[0]}};
+            names[i]=Path.Combine(day,"rollout-"+stamp.AddSeconds(i).ToString("yyyy-MM-ddTHH-mm-ss",System.Globalization.CultureInfo.InvariantCulture)+"-"+ids[i]+".jsonl");
+            contents[i]=serializer.Serialize(meta)+"\n"+serializer.Serialize(message)+"\n";
+            File.WriteAllText(names[i],contents[i]);
+        }
+        foreach(var h in homes){
+            Directory.CreateDirectory(h);
+            File.WriteAllText(Path.Combine(h,"config.toml"),"cli_auth_credentials_store = \"file\"\n");
+            File.WriteAllText(LocalProfiles.Marker(h),"0 0");
+        }
+        try{
+            foreach(var h in homes)SharedHistory.Ensure(h,original);
+            var stop=System.Threading.CancellationToken.None;
+            using(var initial=new Bridge(cli,source,stop,HomeMode.History,original)){
+                var list=List(initial,new{limit=32,modelProviders=new string[0],useStateDbOnly=false}).ToArray();
+                verify(list.Length==2,"signed CLI seeds two synthetic tasks");
+                WithIndex(original,true,db=>Sql(db,"UPDATE threads SET preview='',rollout_path=?1 WHERE id=?2",null,
+                    source+names[1].Substring(original.Length),ids[1]));
+                verify(List(initial,new{limit=32,modelProviders=new string[0],useStateDbOnly=false}).Count()==2&&
+                    Indexed(initial,ids,false).SetEquals(new[]{ids[0]}),"scan sees both tasks while the indexed view drops the new one");
+            }
+            var result=Prepare(target,original,homes,cli,ids[1]);
+            verify(result.Verified&&result.Repaired==1&&result.Missing.Count==0,"first switch restores latest task in indexed view");
+            verify(result.Filtered.SetEquals(new[]{ids[1]}),"current-account filtering is distinct from index loss");
+            SharedHistory.Detach(source,original);
+            using(var after=new Bridge(cli,target,stop,HomeMode.History,original)){
+                verify(Indexed(after,ids,false).SetEquals(ids),"both tasks survive disconnection of old profile");
+                var read=after.Call("thread/read",new{threadId=ids[1],includeTurns=false},4);
+                verify(Json.Str(Json.Obj(read,"thread"),"id")==ids[1],"read original task by ID without resuming it");
+            }
+            verify(Prepare(target,original,homes,cli,ids[1]).Repaired==0,"repeat switch makes no further preview changes");
+        }finally{
+            foreach(var h in homes)SharedHistory.Detach(h,original);
+        }
+        verify(Recent(original,false,8).All(t=>File.Exists(t.Path))&&File.ReadAllText(names[1])==contents[1]&&File.ReadAllText(names[0])==contents[0],
+            "original data stays readable and unchanged after both junctions are detached");
+    }
     internal static void CheckFixture(string profile,string original,Action<bool,string> verify){
         string dbFile=Path.Combine(original,"state_5.sqlite");
         string id=Guid.NewGuid().ToString(),wrong=Guid.NewGuid().ToString();
@@ -85,6 +140,54 @@ internal static partial class SessionIndex {
             verify(path==src&&title=="keep"&&File.ReadAllText(src)==meta&&bad==Path.Combine(profile,invalid),
                 "canonical path survives alias removal without changing title or transcript");
             verify(Normalize(original,new[]{profile})==0,"repeated history reconciliation does not rewrite rows");
+            verify(!ReadyToDetach(original,profile),"mismatched metadata keeps the previous directory linked");
+            Sql(db,"UPDATE threads SET archived=1 WHERE id=?1",null,wrong);
+            verify(ReadyToDetach(original,profile),"archived mismatch does not block verified tasks");
+            Sql(db,"UPDATE threads SET archived=0 WHERE id=?1",null,wrong);
+            var entry=new LocalTask{Id=id,Path=src};
+            verify(CanOpen(original,profile,entry),"task link requires the selected physical file and matching ID");
+            entry.Path=invalid;
+            verify(!CanOpen(original,profile,entry),"changed physical file cannot be opened");
+            verify(TaskUri(id).AbsoluteUri=="codex://threads/"+id,"task link contains only an ID");
+            bool rejected=false;
+            try{TaskUri(id+"?value=bad");}catch(Problem){rejected=true;}
+            verify(rejected,"task link rejects query injection");
+            Sql(db,"ALTER TABLE threads ADD COLUMN preview TEXT DEFAULT ''",null);
+            Sql(db,"ALTER TABLE threads ADD COLUMN first_user_message TEXT DEFAULT 'saved'",null);
+            Sql(db,"ALTER TABLE threads ADD COLUMN thread_source TEXT DEFAULT 'user'",null);
+            Sql(db,"ALTER TABLE threads ADD COLUMN updated_at INTEGER DEFAULT 1",null);
+            var pending=Recent(original,false,8);
+            var files=new[]{new System.Collections.Generic.Dictionary<string,object>{
+                {"id",id},{"preview","verified preview"},{"path",Path.Combine(profile,name)}}};
+            verify(RepairEmpty(original,profile,pending,files)==1,"only verified files can seed a missing preview");
+            string sample="",source="";
+            Sql(db,"SELECT preview,thread_source,title FROM threads WHERE id=?1",s=>{
+                sample=Text(s,0);source=Text(s,1);title=Text(s,2);
+            },id);
+            verify(sample=="verified preview"&&source=="user"&&title=="keep"&&File.ReadAllText(src)==meta,"repair preserves title, role and original bytes");
+            verify(RepairEmpty(original,profile,pending,files)==0,"repeated repair leaves existing preview untouched");
+            Sql(db,"UPDATE threads SET preview=NULL WHERE id=?1",null,id);
+            files[0]["path"]=invalid;
+            verify(RepairEmpty(original,profile,pending,files)==1,"unrelated file cannot supply preview");
+            Sql(db,"SELECT preview FROM threads WHERE id=?1",s=>sample=Text(s,0),id);
+            verify(sample=="saved","verified indexed first message is the fallback");
+            Sql(db,"UPDATE threads SET preview=NULL,archived=1 WHERE id=?1",null,id);
+            verify(RepairEmpty(original,profile,pending,files)==0,"concurrent archive wins");
+            Sql(db,"UPDATE threads SET archived=0,thread_source='subagent' WHERE id=?1",null,id);
+            verify(RepairEmpty(original,profile,pending,files)==0,"non-user rows never become visible by repair");
+            Sql(db,"UPDATE threads SET thread_source='user',first_user_message='' WHERE id=?1",null,id);
+            verify(RepairEmpty(original,profile,pending,files)==0,"empty draft is not fabricated");
+            Sql(db,"UPDATE threads SET preview='current' WHERE id=?1",null,id);
+            string extra=Guid.NewGuid().ToString();
+            string extraFile=Path.Combine(original,folder+"rollout-2031-01-12T15-00-00-"+extra+".jsonl");
+            var today=new DateTime(2031,1,12);
+            string head="{\"type\":\"session_meta\",\"payload\":{\"id\":\""+extra+"\",\"source\":\"vscode\",\"thread_source\":\"user\",\"title\":\""+new string('A',320000)+"\"}}\n";
+            File.WriteAllText(extraFile,head);
+            verify(Absent(original,FreshIds(original,today)).SetEquals(new[]{extra}),"large fresh metadata identifies a missing row outside both lists");
+            File.WriteAllText(extraFile,head.Replace("\"user\"","\"subagent\""));
+            verify(!FreshIds(original,today).Contains(extra),"fresh scan excludes subagents");
+            File.WriteAllText(extraFile,head.Substring(0,2048));
+            verify(!FreshIds(original,today).Contains(extra),"partial header does not supply a task ID");
         }finally{sqlite3_close(db);}
     }
 

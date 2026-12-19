@@ -45,6 +45,8 @@
 | [app/AutoClose.cs](../../app/AutoClose.cs) | 请求窗口退出，超时后再次核验原进程，符合条件才尝试强制结束。 |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | 检查共享历史路径，建立或断开本机会话目录联接。 |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 重启前核对会话文件和共享索引，修复已验证的旧配置路径。 |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | 核对最近任务、补充空预览，区分索引缺项与账号筛选。 |
+| [app/TaskPanel.cs](../../app/TaskPanel.cs) | 按需列出本机任务，生成不含账号和任务内容的核对结果。 |
 
 ## 构建与视觉资源
 

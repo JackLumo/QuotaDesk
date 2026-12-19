@@ -15,8 +15,8 @@ using System.Globalization;
 
 [assembly:AssemblyTitle("QuotaDesk（额度管家）")]
 [assembly:AssemblyProduct("QuotaDesk（额度管家）")]
-[assembly:AssemblyVersion("1.9.2.0")]
-[assembly:AssemblyFileVersion("1.9.2.0")]
+[assembly:AssemblyVersion("1.9.3.0")]
+[assembly:AssemblyFileVersion("1.9.3.0")]
 
 namespace QuotaDesk {
 internal sealed partial class Desk {
@@ -64,6 +64,7 @@ internal sealed partial class Desk {
     }
     internal void Draw(){
         Btn("Chain").IsEnabled=!busy;
+        Btn("RecentTasks").IsEnabled=!busy;
         ApplyLayout();Headers();
         var progress=Get<ProgressBar>("Progress");
         progress.Visibility=busy?Visibility.Visible:Visibility.Collapsed;
@@ -126,23 +127,27 @@ internal sealed partial class Desk {
                 committing=true;Btn("Cancel").Visibility=Visibility.Collapsed;return true;
             }));
             var homes=real.Select(r=>r.Home).ToArray();
+            HistoryCheck history=null;
             var report=await Task.Run(()=>{
                 var host=new WindowsHost(progress);
                 var cli=Official.Find();
-                bool indexed=true;
+                string previous=null;
                 var result=
                     new ProfileSwitch(host,new ProfileReader(cli),Precheck,home=>{
                         host.CloseLegacy(home);
                         SharedHistory.Ensure(home,LocalProfiles.Default);
+                        previous=SessionIndex.BeforeSwitch(LocalProfiles.Default);
                     },
                         LocalProfiles.DetachInactive,home=>{
-                            indexed=SessionIndex.Prepare(home,LocalProfiles.Default,homes,cli);
+                            history=SessionIndex.Prepare(home,LocalProfiles.Default,homes,cli,previous);
                         }).Run(target,token,progress,commit);
-                if(!indexed)result+=" 最近会话索引未完全核对，请检查会话列表。";
+                if(history==null)return result;
+                if(!LocalProfiles.ReleaseUnused(homes,target.Home))
+                    result="部分旧目录仍联接，已保留原路径。"+result;
                 if(host.Forced)result="已自动结束驻留进程。"+result;
-                if(!LocalProfiles.ReleaseUnused(homes,target.Home))result+=" 部分旧目录仍联接，可在行菜单中断开。";
-                return result;
+                return history.Summary+" "+result;
             });
+            if(history!=null)ShowHistoryStatus(history);
             // 当前窗口无需切换，只有实际重启成功才追加刷新。
             switched=committing&&!token.IsCancellationRequested;
             notice=label+"   ·   "+report;
@@ -161,7 +166,7 @@ internal sealed partial class Desk {
         if(multiple)prompt="连续授权会逐个打开官方登录页，每次请核对不同的账号。";
         if(!again&&Confirm(prompt+"\n\n请在浏览器中核对账号。成功后会查一次额度、重置卡及 Plus 本期日期，订阅信息仅向 chatgpt.com 查询。添加下一个账号时，请在官网选择其他账号。\n\n请勿把 2FA 密钥或恢复码交给本工具。","授权一个账号",MessageBoxButton.OKCancel,MessageBoxImage.Information)!=MessageBoxResult.OK)return;
         try {
-            if(existing!=null)SharedHistory.Detach(existing.Home,LocalProfiles.Default);
+            if(existing!=null)LocalProfiles.DetachHistory(existing.Home);
             var e=existing??Profiles.Add(real.Count==0?1:real.Max(r=>r.Index)+1);
             if(existing==null)real.Add(e);chain=multiple;Get<TextBox>("Search").Clear();
             Get<ComboBox>("Filter").SelectedIndex=0;
@@ -174,7 +179,7 @@ internal sealed partial class Desk {
         if(Confirm("退出本工具中的 "+e.Title(Get<CheckBox>("Mask").IsChecked==true)+" 并移除这一行？\n该配置将不能用于桌面切换。本机原登录和会话文件保留。","退出授权",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         active=new CancellationTokenSource();var token=active.Token;Draw();Say("正在退出该账号…");
         try{await Task.Run(()=>Profiles.Remove(e,Official.Find(),token));real.Remove(e);Say("已移除该账号。");}
-        catch{Say("未能确认退出，已保留此行。请重新刷新后再试。");}finally{Finish();}
+        catch(Problem issue){Say(issue.Message);}catch{Say("未能确认退出，已保留此行。请重新刷新后再试。");}finally{Finish();}
     }
     void Finish(){
         active.Dispose();active=null;
@@ -270,7 +275,7 @@ internal sealed partial class Desk {
         }
         Win.Width=Math.Min(Win.Width,Math.Max(Win.MinWidth,SystemParameters.WorkArea.Width-24));
         Win.Height=Math.Min(Win.Height,Math.Max(Win.MinHeight,SystemParameters.WorkArea.Height-24));
-        InitSky();InitControls();InitAuto();
+        InitSky();InitControls();InitAuto();InitTasks();
         Btn("Chain").Click+=delegate{Login(null,true);};
 
         Btn("VisibleOnly").Click+=delegate{Run(real.Where(Visible).ToList(),false);};

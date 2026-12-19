@@ -8,7 +8,7 @@
 
 Windows 向けの Codex 利用枠管理ツール。複数のアカウントで、5 時間と 7 日間の残り利用枠、リセット時刻、Plus の契約期間、リセットカードを確認できます。
 
-**[Windows 版をダウンロード · 1.9.2 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.2/QuotaDesk-1.9.2-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.2)
+**[Windows 版をダウンロード · 1.9.3 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.3/QuotaDesk-1.9.3-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.3)
 
 [使い方](./GUIDE.md) · [安全とプライバシー](./SECURITY.md) · [ファイル一覧](./FILES.md)
 
@@ -23,6 +23,8 @@ Microsoft Store 版 Codex、公式署名付きの Codex CLI、.NET Framework 4.8
 ![利用枠とリセット時刻の表示例](../overview.png)
 
 [カード表示](../cards.png) · [アカウントの詳細](../detail.png)
+
+**1.9.3 の新機能**　最近のローカルタスクを確認し、索引の欠落とアカウントによる絞り込みを区別できます。 [更新とアンインストール](./GUIDE.md#更新とアンインストール)
 
 ## ビルドとテスト
 

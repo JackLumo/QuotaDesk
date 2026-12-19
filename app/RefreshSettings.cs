@@ -77,7 +77,7 @@ internal sealed partial class Desk {
         autoTimer.Start();
     }
     void OnRefreshTick(){
-        if(interval==0||closing||busy||confirming||detailAccount!=null||real.Count==0||
+        if(interval==0||closing||busy||confirming||detailAccount!=null||tasksOpen||real.Count==0||
            ComponentDispatcher.IsThreadModal||Get<ComboBox>("AutoRefresh").IsDropDownOpen||
            Get<ComboBox>("Filter").IsDropDownOpen)return;
         Run(real.ToList(),false,"定时刷新");

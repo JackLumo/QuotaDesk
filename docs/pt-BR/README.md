@@ -8,7 +8,7 @@
 
 Gerenciador de cotas do Codex para Windows. Acompanhe o saldo de várias contas nas janelas de 5 horas e 7 dias, os horários de renovação, as datas do Plus e os créditos de redefinição.
 
-**[Baixar para Windows · 1.9.2 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.2/QuotaDesk-1.9.2-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.2)
+**[Baixar para Windows · 1.9.3 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.3/QuotaDesk-1.9.3-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.3)
 
 [Guia de uso](./GUIDE.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
 
@@ -23,6 +23,8 @@ A sincronização local vem ativada e atualiza a conta identificada sem tráfego
 ![Lista de contas com cotas e horários de exemplo](../overview.png)
 
 [Exibição em cartões](../cards.png) · [Detalhes da conta](../detail.png)
+
+**Novidades da versão 1.9.3**　Confira as tarefas locais recentes e diferencie falhas no índice de tarefas ocultas pelo filtro de conta. [Atualização e remoção](./GUIDE.md#atualização-e-remoção)
 
 ## Compilação e testes
 

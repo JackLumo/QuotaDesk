@@ -8,7 +8,7 @@
 
 Gestor de cuotas de Codex para Windows. Consulta el saldo de varias cuentas en ventanas de 5 horas y 7 días, la hora de cada reinicio, las fechas de Plus y los créditos de restablecimiento.
 
-**[Descargar para Windows · 1.9.2 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.2/QuotaDesk-1.9.2-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.2)
+**[Descargar para Windows · 1.9.3 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.3/QuotaDesk-1.9.3-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.3)
 
 [Guía de uso](./GUIDE.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md)
 
@@ -23,6 +23,8 @@ La sincronización local viene activada y actualiza la cuenta identificada sin t
 ![Lista de cuentas con cuotas y horarios de ejemplo](../overview.png)
 
 [Vista de tarjetas](../cards.png) · [Detalles de la cuenta](../detail.png)
+
+**Novedades de 1.9.3**　Consulta las tareas locales recientes y distingue entre entradas que faltan en el índice y tareas ocultas por el filtro de cuenta. [Actualizar o desinstalar](./GUIDE.md#actualizar-o-desinstalar)
 
 ## Compilación y pruebas
 

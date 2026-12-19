@@ -43,6 +43,8 @@
 | [app/AutoClose.cs](../../app/AutoClose.cs) | Verificação antes do encerramento forçado |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Gerenciamento das junções do histórico |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Verifica e corrige caminhos de conversas compartilhadas antes da reinicialização. |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | Verifica tarefas recentes, prévias ausentes e filtros de conta. |
+| [app/TaskPanel.cs](../../app/TaskPanel.cs) | Mostra tarefas locais sob demanda e gera um diagnóstico sem dados da conta ou da conversa. |
 
 ## Compilação e recursos
 

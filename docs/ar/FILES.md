@@ -45,6 +45,8 @@
 | [app/AutoClose.cs](../../app/AutoClose.cs) | التحقق قبل الإنهاء القسري |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | وصل مجلدات السجل وفصلها |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | يتحقق من مسارات الجلسات المشتركة ويصحح مسارات الملفات القديمة قبل إعادة التشغيل. |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | يتحقق من المهام الحديثة والمعاينات المفقودة وتصفية الحساب. |
+| [app/TaskPanel.cs](../../app/TaskPanel.cs) | يعرض المهام المحلية عند الطلب وملخص التشخيص دون بيانات الحساب أو المهمة. |
 
 ## البناء والرسومات
 

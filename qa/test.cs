@@ -87,6 +87,8 @@ class Test {
                 if(root!=null&&object.Equals(Json.Val(prm,"useStateDbOnly"),false)){
                     File.WriteAllText(Path.Combine(dir,"list-seen.txt"),root);
                     Write(new{id,result=new{data=new object[0]}});
+                }else if(root!=null&&object.Equals(Json.Val(prm,"useStateDbOnly"),true)&&Json.Val(prm,"includedThreadIds")!=null){
+                    Write(new{id,result=new{data=new object[0]}});
                 }else Write(new{id,error=new{code=-1}});
             }
             if(name=="account/read"){

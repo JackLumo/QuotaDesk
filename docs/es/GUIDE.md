@@ -1,10 +1,18 @@
-# QuotaDesk 1.9.2 · Guía de uso
+# QuotaDesk 1.9.3 · Guía de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <strong>Español</strong> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [QuotaDesk](./README.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md)
 
-La versión 1.9.2 comprueba las sesiones antes de reiniciar. Tras verificar la ruta, el nombre y el ID, corrige la ruta en el índice compartido sin cambiar los chats. La sincronización local puede recuperar eventos de los últimos 90 segundos y corregir el reinicio provisional si la otra ventana identifica una sola cuenta. Si ambos períodos empiezan juntos, se comprueban la hora de inicio, la consulta y los posibles conflictos entre cuentas.
+La versión 1.9.3 verifica los ID y los archivos de las tareas recientes. Corrige rutas verificadas y completa vistas previas vacías en el índice compartido sin cambiar las conversaciones, su titular ni sus proyectos. La sincronización local puede recuperar eventos de los últimos 90 segundos.
+
+## Actualizar o desinstalar
+
+Para actualizar, cierra QuotaDesk, sustituye el EXE y conserva `%LOCALAPPDATA%\QuotaDesk`. No hace falta editar el Registro.
+
+Para quitar los perfiles, guarda tu trabajo, cierra Codex y selecciona **••• → 退出并移除** en cada cuenta. Pueden quedar carpetas `removed-…`. Cierra QuotaDesk y elimina el programa. Borra los datos restantes solo después de comprobar que no quedan archivos de trabajo, uniones de directorios ni enlaces simbólicos. Si hay errores, detente. Conserva `%USERPROFILE%\.codex`, los archivos de sesión enlazados y las demás credenciales de Windows.
+
+**本机任务** muestra hasta 32 tareas locales, incluso títulos de otras cuentas. El filtro de cuenta puede ocultar tareas. Usa **在 Codex 打开** únicamente si puedes compartir el historial. **复制排查结果** copia solo la versión, el estado y las cantidades.
 
 ## Primeros pasos
 

@@ -4,7 +4,7 @@
 
 [QuotaDesk](./README.md) · [Guia de uso](./GUIDE.md) · [Guia de arquivos](./FILES.md)
 
-A versão 1.9.2 verifica as sessões antes de reiniciar. Confere caminho, nome e ID antes de corrigir o caminho no índice compartilhado sem alterar a conversa. A sincronização local pode recuperar eventos dos últimos 90 segundos e corrigir a previsão de renovação quando a outra janela identifica uma única conta. Se ambos os períodos começarem juntos, são verificados o horário de abertura, a consulta e os conflitos entre contas.
+A versão 1.9.3 confere IDs e arquivos das tarefas recentes. Corrige caminhos verificados e preenche prévias vazias no índice compartilhado, preservando conversas, contas de origem e projetos. A sincronização local pode recuperar eventos dos últimos 90 segundos.
 
 ## Autorização e armazenamento
 

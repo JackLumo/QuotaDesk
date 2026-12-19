@@ -67,7 +67,7 @@
    <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="178"/><RowDefinition Height="20"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Image Name="Logo" ToolTip="QuotaDesk（额度管家） 1.9.2" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <Image Name="Logo" ToolTip="QuotaDesk（额度管家） 1.9.3" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
      <TextBlock VerticalAlignment="Center" Margin="9,0,0,0" FontSize="23" FontWeight="Bold">QuotaDesk<Run FontSize="17" Foreground="#425473" FontWeight="SemiBold">（额度管家）</Run></TextBlock>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Height="39">
@@ -213,7 +213,8 @@
      <Border Grid.Row="3" BorderBrush="#E6EBF3" BorderThickness="0,1,0,0" Padding="20,0">
       <DockPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-        <Button Name="Manual" Padding="4,3" Margin="-4,0,0,0" Style="{StaticResource icon}"/><Border Width="1" Height="14" Margin="12,0" Background="#DFE6F0"/>
+        <Button Name="Manual" Padding="4,3" Margin="-4,0,0,0" Style="{StaticResource icon}"/><Border Width="1" Height="14" Margin="10,0" Background="#DFE6F0"/>
+        <Button Name="RecentTasks" Padding="5,3" Style="{StaticResource icon}" Margin="0,0,12,0" AutomationProperties.Name="本机任务" ToolTip="查看本机共享目录中的近期任务，可能包含其他账号的标题"/>
        </StackPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
          <Button Name="VisibleOnly" Style="{StaticResource icon}" Visibility="Collapsed" Foreground="#2369ED" Margin="4,0,10,0" FontSize="12"/>
@@ -251,6 +252,26 @@
        <Button Name="DetailCopy" Margin="0,0,10,0" Height="38" DockPanel.Dock="Right" Background="#F1F6FF" BorderBrush="#DCEAFF" AutomationProperties.Name="复制完整邮箱"/>
        <TextBlock Name="DetailChecked" VerticalAlignment="Center" Foreground="#637894" FontSize="12"/>
       </DockPanel>
+     </Border>
+    </Grid>
+   </Border>
+  </Grid>
+  <Grid Name="TasksPanel" Visibility="Collapsed" FocusManager.IsFocusScope="True" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+   <Border Name="TasksShade" Background="#600F2444"/>
+   <Border Width="668" MaxHeight="610" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="20" Margin="24" Padding="26,21,24,19">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <DockPanel>
+      <Button Name="CloseTasks" Style="{StaticResource icon}" DockPanel.Dock="Right" Width="34" Height="34" ToolTip="关闭 (Esc)" AutomationProperties.Name="关闭本机任务"/>
+      <Button Name="CopyCheck" Style="{StaticResource icon}" DockPanel.Dock="Right" Visibility="Collapsed" Padding="8,4" Margin="0,0,12,0" AutomationProperties.Name="复制排查结果" ToolTip="仅复制版本、上次切换核对状态和计数，不含任务内容和账号信息"/>
+      <TextBlock Text="本机任务" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     </DockPanel>
+     <TextBlock Name="TasksHint" Grid.Row="1" TextWrapping="Wrap" Margin="0,6,8,15" Foreground="#536986" LineHeight="20"/>
+     <ScrollViewer Name="TasksScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Name="TasksList"/>
+     </ScrollViewer>
+     <Border Grid.Row="3" Background="#F1F6FF" CornerRadius="10" Padding="13,10" Margin="0,14,0,0">
+      <TextBlock Text="仅在允许共享记录的账号间打开任务。继续发送消息时，历史上下文可能随当前账号提交。" Foreground="#39577D" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
      </Border>
     </Grid>
    </Border>

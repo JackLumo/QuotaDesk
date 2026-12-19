@@ -43,6 +43,8 @@
 | [app/AutoClose.cs](../../app/AutoClose.cs) | 強制終了前のプロセス再確認 |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | 履歴フォルダーの接続と解除 |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 再起動前に共有セッションを照合し、検証済みの古いパスを修正します。 |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | 最近のタスク、空のプレビュー、アカウントの絞り込みを確認します。 |
+| [app/TaskPanel.cs](../../app/TaskPanel.cs) | 要求時にローカルタスクを表示し、アカウントや会話内容を含まない診断情報を作成します。 |
 
 ## ビルドと画像
 

@@ -1,10 +1,18 @@
-# QuotaDesk 1.9.2 · Guia de uso
+# QuotaDesk 1.9.3 · Guia de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <strong>Português (Brasil)</strong></p>
 
 [QuotaDesk](./README.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
 
-A versão 1.9.2 verifica as sessões antes de reiniciar. Confere caminho, nome e ID antes de corrigir o caminho no índice compartilhado sem alterar a conversa. A sincronização local pode recuperar eventos dos últimos 90 segundos e corrigir a previsão de renovação quando a outra janela identifica uma única conta. Se ambos os períodos começarem juntos, são verificados o horário de abertura, a consulta e os conflitos entre contas.
+A versão 1.9.3 confere IDs e arquivos das tarefas recentes. Corrige caminhos verificados e preenche prévias vazias no índice compartilhado, preservando conversas, contas de origem e projetos. A sincronização local pode recuperar eventos dos últimos 90 segundos.
+
+## Atualização e remoção
+
+Para atualizar, feche o QuotaDesk, substitua o EXE e mantenha `%LOCALAPPDATA%\QuotaDesk`. Não é preciso alterar o Registro.
+
+Para remover os perfis, salve o trabalho, feche o Codex e selecione **••• → 退出并移除** em cada conta. Podem restar pastas `removed-…`. Feche o QuotaDesk e remova o programa. Só exclua os dados restantes depois de confirmar que não há arquivos de trabalho, junções de diretórios ou links simbólicos. Se houver erros, pare. Preserve `%USERPROFILE%\.codex`, as sessões vinculadas e as outras credenciais do Windows.
+
+**本机任务** exibe até 32 tarefas locais e pode mostrar títulos de outras contas. O filtro de conta pode ocultar algumas tarefas. Use **在 Codex 打开** somente se puder compartilhar o histórico. **复制排查结果** copia apenas versão, estado e quantidades.
 
 ## Primeiros passos
 

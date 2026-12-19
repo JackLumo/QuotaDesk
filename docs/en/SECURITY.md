@@ -4,7 +4,7 @@
 
 [User guide](./GUIDE.md)
 
-Version 1.9.2 checks recent sessions via the official CLI after exit and before relaunch. For active sessions indexed under a managed profile, it verifies the path, file name and session ID before updating only rollout_path in the shared state_5.sqlite. It does not edit transcripts. Local sync can replay up to 90 seconds of recent usage events. A provisional reset at 100% can change on first use when the other window uniquely matches. When both windows start together at full quota, the app also checks launch time, query time and competing account matches.
+Version 1.9.3 checks recent task IDs against local files and the shared index. It corrects verified paths and fills missing previews without rewriting conversations, account ownership or project assignments. Local quota sync can replay up to 90 seconds of events.
 
 ## Account data and requests
 
