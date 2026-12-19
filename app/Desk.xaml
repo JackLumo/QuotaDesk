@@ -67,7 +67,7 @@
    <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="178"/><RowDefinition Height="20"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Image Name="Logo" ToolTip="QuotaDesk（额度管家） 1.9.3" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <Image Name="Logo" ToolTip="QuotaDesk（额度管家） 1.9.4" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
      <TextBlock VerticalAlignment="Center" Margin="9,0,0,0" FontSize="23" FontWeight="Bold">QuotaDesk<Run FontSize="17" Foreground="#425473" FontWeight="SemiBold">（额度管家）</Run></TextBlock>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Height="39">
@@ -271,7 +271,10 @@
       <StackPanel Name="TasksList"/>
      </ScrollViewer>
      <Border Grid.Row="3" Background="#F1F6FF" CornerRadius="10" Padding="13,10" Margin="0,14,0,0">
-      <TextBlock Text="仅在允许共享记录的账号间打开任务。继续发送消息时，历史上下文可能随当前账号提交。" Foreground="#39577D" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
+        <StackPanel>
+         <CheckBox Name="PinLatest" Content="切换账号时，将最近的桌面任务置顶到 Codex 左侧" Foreground="#183C6A" FontSize="13" FontWeight="SemiBold" Cursor="Hand" VerticalContentAlignment="Center" ToolTip="默认开启。只替换额度管家添加的置顶，保留手动分组。关闭后将于下次切换清理自动置顶。"/>
+         <TextBlock Text="仅在允许共享记录的账号间使用。自动置顶不会发送消息，继续对话时历史上下文可能随当前账号提交。" Foreground="#39577D" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
+        </StackPanel>
      </Border>
     </Grid>
    </Border>

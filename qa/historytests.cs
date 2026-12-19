@@ -13,6 +13,13 @@ internal static class HistoryTests {
     static string Folder(string p,string child){return Directory.CreateDirectory(Path.Combine(p,child)).FullName;}
     public static void Run(){
         string root=Folder(Directory.GetCurrentDirectory(),"ht-"+Guid.NewGuid().ToString("N").Substring(0,12));
+        var pref=Path.Combine(root,"sidebar-pin.txt");
+        var prefs=new SidebarSettings(pref);
+        Assert(prefs.Readable&&prefs.Enabled&&prefs.Saved==null&&!File.Exists(pref),"native pin is opt-out without a startup write");
+        prefs.Change(false,null);
+        Assert(!new SidebarSettings(pref).Enabled,"pin opt-out survives app restart");
+        File.WriteAllText(pref,"on invalid 1234 3");
+        Assert(!new SidebarSettings(pref).Readable&&!new SidebarSettings(pref).Enabled,"invalid pin marker never authorizes changes");
         string home=Folder(root,"original fixture"),managed=Folder(root,"资料 01"),alternate=Folder(root,"other");
         string s=Path.Combine(managed,"sessions"),a=Path.Combine(managed,"archived_sessions");
         Assert(Refused(()=>SharedHistory.Ensure(managed,home))&&!Directory.EnumerateFileSystemEntries(home).Any(),"missing default sessions safely rejected");
@@ -83,6 +90,7 @@ internal static partial class SessionIndex {
             names[i]=Path.Combine(day,"rollout-"+stamp.AddSeconds(i).ToString("yyyy-MM-ddTHH-mm-ss",System.Globalization.CultureInfo.InvariantCulture)+"-"+ids[i]+".jsonl");
             contents[i]=serializer.Serialize(meta)+"\n"+serializer.Serialize(message)+"\n";
             File.WriteAllText(names[i],contents[i]);
+            File.SetLastWriteTimeUtc(names[i],stamp.AddSeconds(i));
         }
         foreach(var h in homes){
             Directory.CreateDirectory(h);
@@ -100,16 +108,27 @@ internal static partial class SessionIndex {
                 verify(List(initial,new{limit=32,modelProviders=new string[0],useStateDbOnly=false}).Count()==2&&
                     Indexed(initial,ids,false).SetEquals(new[]{ids[0]}),"scan sees both tasks while the indexed view drops the new one");
             }
-            var result=Prepare(target,original,homes,cli,ids[1]);
+            var settingsPath=Path.Combine(root,"sidebar-pin.txt");
+            var sidebar=new SidebarSettings(settingsPath);
+            var result=Prepare(target,original,homes,cli,ids[1],sidebar);
             verify(result.Verified&&result.Repaired==1&&result.Missing.Count==0,"first switch restores latest task in indexed view");
             verify(result.Filtered.SetEquals(new[]{ids[1]}),"current-account filtering is distinct from index loss");
+            verify(result.Sidebar==SidebarResult.Pinned&&result.SidebarFiltered&&result.Before==ids[1],"first switch pins the repaired latest desktop task and reports scoped filtering");
+            verify(!result.Diagnostic.Contains(ids[1])&&!result.Diagnostic.Contains(root)&&!result.Summary.Contains(ids[1]),"sidebar status contains no title, path or task ID");
             SharedHistory.Detach(source,original);
             using(var after=new Bridge(cli,target,stop,HomeMode.History,original)){
+                verify(FirstPinned(after)==ids[1],"a fresh app-server reads the latest task first in the native Pinned section");
+                verify(!List(after,new{sectionId=PinnedSection,currentAccountOnly=true,limit=8,useStateDbOnly=true,
+                    sortKey="section_position",modelProviders=new string[0]}).Any(),"scoped discovery stays in force after a pin");
                 verify(Indexed(after,ids,false).SetEquals(ids),"both tasks survive disconnection of old profile");
                 var read=after.Call("thread/read",new{threadId=ids[1],includeTurns=false},4);
                 verify(Json.Str(Json.Obj(read,"thread"),"id")==ids[1],"read original task by ID without resuming it");
             }
-            verify(Prepare(target,original,homes,cli,ids[1]).Repaired==0,"repeat switch makes no further preview changes");
+            string initialStamp=sidebar.Saved;
+            var again=Prepare(target,original,homes,cli,ids[1],new SidebarSettings(settingsPath));
+            verify(again.Repaired==0&&again.Sidebar==SidebarResult.Pinned&&initialStamp!=null&&
+                PlacementOf(original,ids[1]).Stamp==initialStamp,"repeat switch preserves preview, placement and timestamps");
+            CheckPinChanges(verify,original,homes,cli,ids,settingsPath);
         }finally{
             foreach(var h in homes)SharedHistory.Detach(h,original);
         }

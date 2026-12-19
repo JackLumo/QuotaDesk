@@ -45,6 +45,7 @@
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 再起動前に共有セッションを照合し、検証済みの古いパスを修正します。 |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | 最近のタスク、空のプレビュー、アカウントの絞り込みを確認します。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 要求時にローカルタスクを表示し、アカウントや会話内容を含まない診断情報を作成します。 |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | サイドバーのグループを確認し、手動変更を維持しながら直近のデスクトップタスクをピン留めします。 |
 
 ## ビルドと画像
 
@@ -67,6 +68,7 @@
 | [qa/switchtests.cs](../../qa/switchtests.cs) | 切り替えと復旧のテスト |
 | [qa/closetests.cs](../../qa/closetests.cs) | プロセス終了の検証 |
 | [qa/historytests.cs](../../qa/historytests.cs) | 履歴共有の検証 |
+| [qa/sidebartests.cs](../../qa/sidebartests.cs) | 隔離した環境で初回の切り替え、保存の遅延、再起動、手動分けを検証します。 |
 
 ## ドキュメントと表示例
 

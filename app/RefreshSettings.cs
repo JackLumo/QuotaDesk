@@ -28,15 +28,15 @@ internal sealed partial class Desk {
         }catch{}
         return 0;
     }
-    static void WriteMinutes(string path,int value){
+    internal static void WritePreference(string path,string value){
         if(String.IsNullOrEmpty(path))return;
         string dir=Path.GetDirectoryName(path);
         Directory.CreateDirectory(dir);
         if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)throw new IOException();
-        var tmp=Path.Combine(dir,"refresh-"+Guid.NewGuid().ToString("N")+".tmp");
+        var tmp=Path.Combine(dir,"pref-"+Guid.NewGuid().ToString("N")+".tmp");
         try{
             using(var stream=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-            using(var output=new StreamWriter(stream))output.Write(value.ToString(CultureInfo.InvariantCulture));
+            using(var output=new StreamWriter(stream))output.Write(value);
             if(File.Exists(path)){
                 if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException();
                 File.Replace(tmp,path,null);
@@ -59,7 +59,7 @@ internal sealed partial class Desk {
             interval=selected;
             ArmTimer();
             try{
-                WriteMinutes(refreshFile,interval);
+                WritePreference(refreshFile,interval.ToString(CultureInfo.InvariantCulture));
                 Notify(interval==0?"已关闭定时刷新":"已设置每 "+IntervalText(interval)+" 联网刷新全部账号");
             }catch{Notify("已应用本次设置，无法保存到本机",true);}
         };

@@ -1,10 +1,16 @@
-# QuotaDesk 1.9.3 · User guide
+# QuotaDesk 1.9.4 · User guide
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <strong>English</strong> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/SECURITY.md)
 
-Version 1.9.3 checks recent task IDs against local files and the shared index. It corrects verified paths and fills missing previews without rewriting conversations, account ownership or project assignments. Local quota sync can replay up to 90 seconds of events.
+Version 1.9.4 checks recent task IDs against local files and the shared index. It corrects verified paths and fills missing previews without rewriting conversations, account ownership or project assignments. Local quota sync can replay up to 90 seconds of events.
+
+## Continue your latest task
+
+Save your work and select **切换并重启**. QuotaDesk checks again after the previous window closes so it can pick up tasks saved during shutdown. On supported versions, look in **Pinned** in the Codex sidebar. You normally do not need to open **本机任务**. Existing pins and custom sections stay in place. Only a previous automatic pin that has not moved is released. If you unpin the task, the next switch respects that choice.
+
+Turn off automatic pinning at the bottom of **本机任务**. The change applies on the next switch. No chat opens and no message is sent automatically. A collapsed section, an account filter, an unsaved task or an older client can keep the task out of view. The status message reflects the local section check.
 
 ## Upgrade and removal
 
@@ -18,7 +24,7 @@ Version 1.9.3 checks recent task IDs against local files and the shared index. I
 
 Extract the ZIP, close any older copy of 余量 or 额度管家, and double-click `QuotaDesk（额度管家）.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
 
-Version 1.9.3 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
+Version 1.9.4 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
 
 ## Read the dashboard
 

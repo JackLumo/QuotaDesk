@@ -4,7 +4,9 @@
 
 [QuotaDesk](./README.md) · [Guía de uso](./GUIDE.md) · [Guía de archivos](./FILES.md)
 
-La versión 1.9.3 verifica los ID y los archivos de las tareas recientes. Corrige rutas verificadas y completa vistas previas vacías en el índice compartido sin cambiar las conversaciones, su titular ni sus proyectos. La sincronización local puede recuperar eventos de los últimos 90 segundos.
+La versión 1.9.4 verifica los ID y los archivos de las tareas recientes. Corrige rutas verificadas y completa vistas previas vacías en el índice compartido sin cambiar las conversaciones, su titular ni sus proyectos. La sincronización local puede recuperar eventos de los últimos 90 segundos.
+
+La opción está activada por defecto. `%LOCALAPPDATA%\QuotaDesk\sidebar-pin.txt` guarda la preferencia y, si corresponde, el ID, la hora y la posición de la tarea fijada automáticamente. El título puede aparecer en la barra lateral local compartida. Se conservan los mensajes, la autoría y los filtros de cuenta. Úsala solo si puedes compartir el historial. Tras desinstalar, puedes quitar el anclaje en Codex.
 
 ## Autorización y almacenamiento
 

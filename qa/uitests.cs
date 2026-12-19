@@ -245,6 +245,13 @@ internal static class UiTests {
         Assert(panel.Visibility==Visibility.Collapsed&&tasks.Children.Count==0,"switch status never opens or renders task titles");
         Click(button);Pump(80);
         Test.Snap(d,"local-tasks",980,626);
+        var pin=(CheckBox)d.Win.FindName("PinLatest");
+        var corner=pin.TranslatePoint(new Point(pin.ActualWidth,pin.ActualHeight),panel);
+        Assert(pin.IsChecked==true&&pin.IsEnabled&&pin.Visibility==Visibility.Visible&&pin.ActualWidth>300&&pin.ActualHeight>12&&
+            corner.X<=panel.ActualWidth&&corner.Y<=panel.ActualHeight,"native sidebar pinning starts enabled inside the rendered panel");
+        pin.IsChecked=false;pin.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+        Assert(pin.IsChecked==false,"native pinning can be disabled without opening a task");
+        pin.IsChecked=true;pin.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
         Assert(panel.Visibility==Visibility.Visible&&tasks.Children.Count==32&&HasText(tasks,items[0].Name),"explicit task list shows recent records");
         string copied=null;
         d.CopySink=x=>copied=x;

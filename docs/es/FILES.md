@@ -45,6 +45,7 @@
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Verifica y corrige rutas de sesiones compartidas antes de reiniciar. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | Verifica tareas recientes, vistas previas y filtros de cuenta. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Muestra tareas locales a petición y genera un diagnóstico sin datos de la cuenta ni del contenido. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | Comprueba las secciones de Codex y fija la última tarea sin alterar los cambios manuales. |
 
 ## Compilación y recursos
 
@@ -67,6 +68,7 @@
 | [qa/switchtests.cs](../../qa/switchtests.cs) | Simulación de cambios y recuperación |
 | [qa/closetests.cs](../../qa/closetests.cs) | Pruebas del cierre de procesos |
 | [qa/historytests.cs](../../qa/historytests.cs) | Verificación de uniones de directorios |
+| [qa/sidebartests.cs](../../qa/sidebartests.cs) | Pruebas aisladas del primer cambio, guardado tardío, reinicio y secciones personalizadas. |
 
 ## Guías y capturas
 

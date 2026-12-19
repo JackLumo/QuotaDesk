@@ -1,10 +1,16 @@
-# QuotaDesk 1.9.3 · Guia de uso
+# QuotaDesk 1.9.4 · Guia de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <strong>Português (Brasil)</strong></p>
 
 [QuotaDesk](./README.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
 
-A versão 1.9.3 confere IDs e arquivos das tarefas recentes. Corrige caminhos verificados e preenche prévias vazias no índice compartilhado, preservando conversas, contas de origem e projetos. A sincronização local pode recuperar eventos dos últimos 90 segundos.
+A versão 1.9.4 confere IDs e arquivos das tarefas recentes. Corrige caminhos verificados e preenche prévias vazias no índice compartilhado, preservando conversas, contas de origem e projetos. A sincronização local pode recuperar eventos dos últimos 90 segundos.
+
+## Retomar a tarefa mais recente
+
+Salve o trabalho e selecione **切换并重启**. O QuotaDesk confere a atividade depois que a janela anterior fecha, incluindo tarefas salvas durante o encerramento. Em versões compatíveis, procure a tarefa nos chats fixados à esquerda no Codex. Em geral, não é preciso abrir **本机任务**. As seções personalizadas e os chats fixados manualmente permanecem no lugar. A fixação automática anterior só é removida se a posição não mudou. Se você desafixar a tarefa, a próxima troca respeitará essa escolha.
+
+Para desativar o recurso, use a opção no fim de **本机任务**. A mudança vale a partir da próxima troca. O recurso não abre chats nem envia mensagens. Uma seção recolhida, um filtro por conta, uma tarefa sem salvar ou uma versão incompatível podem ocultar a tarefa. O status informa o resultado da verificação local.
 
 ## Atualização e remoção
 

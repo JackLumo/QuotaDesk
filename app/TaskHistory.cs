@@ -19,7 +19,9 @@ internal sealed class LocalTask {
     }
 }
 internal sealed class HistoryCheck {
-    internal string Before,Home;
+    internal string Before,Home,SidebarSection;
+    internal SidebarResult Sidebar;
+    internal bool SidebarFiltered;
     internal int Repaired,Expected,Recovered,UnconfirmedFiles;
     internal bool Verified,ScopeChecked;
     internal readonly HashSet<string> Missing=new HashSet<string>();
@@ -29,13 +31,21 @@ internal sealed class HistoryCheck {
             " | 近期任务 "+Expected+" | 补回预览 "+Repaired+" | 新入索引 "+Recovered+
             " | 索引列表缺少 "+Missing.Count+" | 原文件未核实 "+UnconfirmedFiles+
             " | 账号筛选差异 "+(ScopeChecked?Filtered.Count.ToString():"未核实")+
-            " | 核对"+(Verified?"通过":"未完成");}
+            " | 核对"+(Verified?"通过":"未完成")+" | 侧栏 "+Sidebar;}
     }
     internal string Summary {
         get{
-            if(Missing.Count!=0)return Missing.Count+" 个近期任务未进入索引列表，请查看「本机任务」。";
-            if(!Verified)return "近期任务未完全核实，可点「本机任务」检查。";
-            if(Filtered.Count!=0)return "按当前账号筛选会隐藏 "+Filtered.Count+" 个近期任务，可从「本机任务」打开。";
+            string message="";
+            if(Sidebar==SidebarResult.Pinned)message="最近任务已在 Codex 本机「置顶」列表核实。";
+            if(Sidebar==SidebarResult.Grouped)message="最近任务已在原侧栏分组核实。";
+            if(Sidebar==SidebarResult.Unpinned)message="已保留你对最近任务的取消置顶操作。";
+            if(Sidebar==SidebarResult.Unconfirmed)message="未能确认最近任务的侧栏位置。";
+            if(Sidebar==SidebarResult.Empty)message="暂无可置顶的桌面任务。";
+            if(SidebarFiltered)message+="仅显示当前账号时，该任务可能隐藏。";
+            if(Missing.Count!=0)return message+Missing.Count+" 个近期任务未进入索引列表。";
+            if(!Verified)return message+"近期任务未完全核实。";
+            if(message!="")return message;
+            if(Filtered.Count!=0)return "按当前账号筛选会隐藏 "+Filtered.Count+" 个近期任务。";
             if(Repaired>0)return "已修复 "+Repaired+" 个任务预览。";
             return "已核对近期任务索引。";
         }
@@ -55,7 +65,7 @@ internal static partial class SessionIndex {
             +(cols.Contains("thread_source")?" AND COALESCE(thread_source,'') IN ('user','')":"")
             +(cols.Contains("source")?" AND source IN ('cli','vscode')":"");
     }
-    internal static List<LocalTask> Recent(string original,bool names,int count){
+    internal static List<LocalTask> Recent(string original,bool names,int count,bool desktopOnly=false){
         var tasks=new List<LocalTask>();
         WithIndex(original,false,db=>{
             var c=Columns(db);
@@ -63,8 +73,12 @@ internal static partial class SessionIndex {
             if(c.Contains("recency_at_ms"))stamp="COALESCE(recency_at_ms,"+stamp+")";
             var label=names&&c.Contains("name")?"substr(name,1,120)":"NULL";
             var empty=c.Contains("preview")?"COALESCE(preview,'')=''":"0";
+            var desktop=desktopOnly?" AND source='vscode'":"";
+            if(desktopOnly&&c.Contains("preview")&&c.Contains("first_user_message"))
+                desktop+=" AND (length(trim(COALESCE(preview,'')))>0 OR length(trim(COALESCE(first_user_message,'')))>0)";
             Sql(db,"SELECT id,rollout_path,"+stamp+" AS last_used,"+label+","+empty+
-                " FROM threads WHERE "+UserRows(c)+" ORDER BY last_used DESC,id DESC LIMIT ?1",s=>{
+                " FROM threads WHERE "+UserRows(c)+desktop+
+                " ORDER BY last_used DESC,id DESC LIMIT ?1",s=>{
                     var id=Text(s,0);Guid guid;long milliseconds;
                     if(!Guid.TryParseExact(id,"D",out guid))return;
                     long.TryParse(Text(s,2),out milliseconds);
@@ -75,7 +89,7 @@ internal static partial class SessionIndex {
         return tasks;
     }
     internal static string BeforeSwitch(string original){
-        try{return Recent(original,false,1).Select(t=>t.Id).FirstOrDefault();}catch{return null;}
+        try{return Recent(original,false,1,true).Select(t=>t.Id).FirstOrDefault();}catch{return null;}
     }
     // 刚创建的任务可能尚无索引行。只取近期交互任务的编号，文件选择交给官方客户端。
     static IEnumerable<string> FreshIds(string root,DateTime today){
@@ -200,8 +214,9 @@ internal static partial class SessionIndex {
         }
         return false;
     }
-    internal static HistoryCheck Prepare(string home,string original,string[] homes,string cli,string previous){
+    internal static HistoryCheck Prepare(string home,string original,string[] homes,string cli,string previous,SidebarSettings sidebar=null){
         var report=new HistoryCheck{Before=previous,Home=home};
+        if(sidebar!=null&&sidebar.Enabled)report.Sidebar=SidebarResult.Unconfirmed;
         try{
             SharedHistory.Check(home,original);
             bool quiet=Quiet(original);
@@ -225,6 +240,8 @@ internal static partial class SessionIndex {
                     }
                     Normalize(original,homes,home);
                     var recent=Recent(original,false,32);
+                    var latest=BeforeSwitch(original);
+                    if(latest!=null)expected.Add(latest);
                     foreach(var t in recent.Take(8))expected.Add(t.Id);
                     foreach(var t in scan.Take(8))expected.Add(Json.Str(t,"id"));
                     if(expected.Count==0){
@@ -250,6 +267,7 @@ internal static partial class SessionIndex {
                     }
                     break;
                 }
+                if(sidebar!=null)UpdateSidebar(client,original,report,sidebar);
             }
         }catch{report.Verified=false;}
         return report;

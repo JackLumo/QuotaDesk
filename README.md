@@ -7,13 +7,13 @@
 
 <p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.3/QuotaDesk-1.9.3-Windows.zip">下载 Windows 版 1.9.3（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.3/QuotaDesk-1.9.3.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.3">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4-Windows.zip">下载 Windows 版 1.9.4（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.4/QuotaDesk-1.9.4.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.4">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a></p>
 
-**1.9.3 更新**　新增「本机任务」，可检查切换前的近期任务，区分索引缺项和账号筛选。 [升级与卸载](./docs/zh-CN/GUIDE.md#升级与卸载)
+**1.9.4 更新**　切换账号时，默认将最近的本机桌面任务置顶到 Codex 左侧，保留手动置顶和自定义分组。 [升级与卸载](./docs/zh-CN/GUIDE.md#升级与卸载)
 
 **运行环境**　Windows、Microsoft Store 版 Codex、经官方签名的 Codex CLI 和 .NET Framework 4.8。共享历史需要 NTFS 支持。
 
-本项目由社区独立开发，与 OpenAI 无隶属关系。**1.9.3 的 EXE 未签名。** 请从 [GitHub Releases](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.3) 下载并核对文件的 SHA-256，或自行构建。
+本项目由社区独立开发，与 OpenAI 无隶属关系。**1.9.4 的 EXE 未签名。** 请从 [GitHub Releases](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.4) 下载并核对文件的 SHA-256，或自行构建。
 
 ![列表视图，使用模拟账号展示 5 小时与 7 天额度、重置时间和订阅信息](./docs/overview.png)
 
@@ -67,7 +67,7 @@ Plus 订阅日期、重置卡数量和有效期以联网查询为准。服务可
 powershell.exe -NoProfile -File .\app\build.ps1
 ```
 
-生成的程序位于 `app\QuotaDesk（额度管家）.exe`。在同一目录运行 `powershell.exe -NoProfile -File .\qa\check.ps1`。测试使用模拟账号和临时进程，未覆盖真实账号的端到端切换。若已安装官方 CLI，可先在 PowerShell 设置 `$env:QD_QA_OFFICIAL="1"`，再运行测试，用两条临时任务对比文件列表和索引列表。
+生成的程序位于 `app\QuotaDesk（额度管家）.exe`。在同一目录运行 `powershell.exe -NoProfile -File .\qa\check.ps1`。测试使用模拟账号和临时进程，未覆盖真实账号的端到端切换。若已安装官方 CLI，可先在 PowerShell 设置 `$env:QD_QA_OFFICIAL="1"`，再运行测试，在隔离目录中验证索引修复、原生置顶、延迟保存和重启后的分组。
 
 ## 反馈问题
 

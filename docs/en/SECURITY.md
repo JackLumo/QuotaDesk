@@ -4,7 +4,9 @@
 
 [User guide](./GUIDE.md)
 
-Version 1.9.3 checks recent task IDs against local files and the shared index. It corrects verified paths and fills missing previews without rewriting conversations, account ownership or project assignments. Local quota sync can replay up to 90 seconds of events.
+Version 1.9.4 checks recent task IDs against local files and the shared index. It corrects verified paths and fills missing previews without rewriting conversations, account ownership or project assignments. Local quota sync can replay up to 90 seconds of events.
+
+Automatic pinning is on by default. `%LOCALAPPDATA%\QuotaDesk\sidebar-pin.txt` stores the setting and, for a managed pin, its task ID, time and position. The shared local sidebar may show the title. This feature leaves messages, ownership and account filters intact. Use it only where sharing history is allowed. Any pin left after uninstalling can be removed in Codex.
 
 ## Account data and requests
 

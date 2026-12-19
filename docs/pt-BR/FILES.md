@@ -45,6 +45,7 @@
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Verifica e corrige caminhos de conversas compartilhadas antes da reinicialização. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | Verifica tarefas recentes, prévias ausentes e filtros de conta. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Mostra tarefas locais sob demanda e gera um diagnóstico sem dados da conta ou da conversa. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | Confere as seções do Codex e fixa a tarefa mais recente sem alterar ajustes manuais. |
 
 ## Compilação e recursos
 
@@ -67,6 +68,7 @@
 | [qa/switchtests.cs](../../qa/switchtests.cs) | Simulação de trocas e recuperação |
 | [qa/closetests.cs](../../qa/closetests.cs) | Testes de encerramento de processos |
 | [qa/historytests.cs](../../qa/historytests.cs) | Verificação de junções de diretórios |
+| [qa/sidebartests.cs](../../qa/sidebartests.cs) | Testa a primeira troca, gravações tardias, reinicialização e seções personalizadas em ambiente isolado. |
 
 ## Guias e capturas
 

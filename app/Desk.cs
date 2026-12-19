@@ -15,8 +15,8 @@ using System.Globalization;
 
 [assembly:AssemblyTitle("QuotaDesk（额度管家）")]
 [assembly:AssemblyProduct("QuotaDesk（额度管家）")]
-[assembly:AssemblyVersion("1.9.3.0")]
-[assembly:AssemblyFileVersion("1.9.3.0")]
+[assembly:AssemblyVersion("1.9.4.0")]
+[assembly:AssemblyFileVersion("1.9.4.0")]
 
 namespace QuotaDesk {
 internal sealed partial class Desk {
@@ -139,9 +139,10 @@ internal sealed partial class Desk {
                         previous=SessionIndex.BeforeSwitch(LocalProfiles.Default);
                     },
                         LocalProfiles.DetachInactive,home=>{
-                            history=SessionIndex.Prepare(home,LocalProfiles.Default,homes,cli,previous);
+                            history=SessionIndex.Prepare(home,LocalProfiles.Default,homes,cli,previous,sidebarSettings);
                         }).Run(target,token,progress,commit);
                 if(history==null)return result;
+                SessionIndex.CheckSidebarAfterStart(LocalProfiles.Default,history);
                 if(!LocalProfiles.ReleaseUnused(homes,target.Home))
                     result="部分旧目录仍联接，已保留原路径。"+result;
                 if(host.Forced)result="已自动结束驻留进程。"+result;

@@ -47,6 +47,7 @@
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 重启前核对会话文件和共享索引，修复已验证的旧配置路径。 |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | 核对最近任务、补充空预览，区分索引缺项与账号筛选。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 按需列出本机任务，生成不含账号和任务内容的核对结果。 |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | 核实原生侧栏分组，置顶最近的桌面任务，保留手动调整。 |
 
 ## 构建与视觉资源
 
@@ -69,6 +70,7 @@
 | [qa/switchtests.cs](../../qa/switchtests.cs) | 模拟账号切换，检查身份核对、取消和失败恢复。 |
 | [qa/closetests.cs](../../qa/closetests.cs) | 用临时进程验证客户端关闭、等待和进程身份保护。 |
 | [qa/historytests.cs](../../qa/historytests.cs) | 在临时目录验证历史共享联接及异常路径处理。 |
+| [qa/sidebartests.cs](../../qa/sidebartests.cs) | 用隔离数据验证首次切换、延迟写入、重启和手动分组。 |
 
 ## 文档与截图
 
