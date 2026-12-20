@@ -106,7 +106,7 @@ internal sealed class Bridge:IDisposable {
         try {
             proc.ErrorDataReceived+=InspectRefresh;
             proc.Start(); proc.BeginErrorReadLine();
-            var clientInfo=new{name="quota_desk",version="1.9.5",title="Quota Desk"};
+            var clientInfo=new{name="quota_desk",version="1.9.6",title="Quota Desk"};
             object init=experimental?(object)new{clientInfo,capabilities=new{experimentalApi=true}}:new{clientInfo};
             Map info=Call("initialize",init,18);
             string actual=Json.Str(info,"codexHome");

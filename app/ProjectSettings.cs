@@ -36,38 +36,28 @@ internal static partial class SessionIndex {
         readonly JavaScriptSerializer json=ProjectJson();
         readonly Dictionary<string,string> before=new Dictionary<string,string>();
         readonly Map entries=new Map();
-        internal readonly string Home,Prefix,Host;
+        internal readonly string Home,Host;
         internal readonly HashSet<string> Excluded=new HashSet<string>();
-        internal readonly HashSet<string> OtherAssignments=new HashSet<string>();
         internal ProjectSettings(string home,Func<string,string> read){
             Home=home;
             var raw=read(OwnerKey);
             var owner=raw==null?null:json.Deserialize<string>(raw);
             if(raw!=null&&(String.IsNullOrEmpty(owner)||owner=="signed-out"||
                 !Regex.IsMatch(owner,@"\A[a-zA-Z0-9_-]{1,128}\z")))throw new InvalidDataException();
-            Prefix=owner==null?"":"electron-owner-value:";
+            // 项目表和会话归属按本机配置存放。待删除项和独立聊天的输出目录还要核对当前账号。
             foreach(string k in ProjectKeys){
-                string key=Key(k,owner);
-                string value=read(key);
-                before[key]=value;
+                string value=read(k);
+                before[k]=value;
                 if(value!=null)entries[k]=json.DeserializeObject(value);
-                if(owner!=null&&(k==Standalone||k==OutputFolders||k==PendingDeletes||k==Memberships||k==MemberHosts)){
-                    var legacy=read(k);
-                    if(legacy==null)continue;
-                    if(k==Memberships||k==MemberHosts){
-                        var map=json.Deserialize<Map>(legacy);
-                        foreach(var pair in map)
-                            if(k==Memberships||Json.Str(map,pair.Key)!="local")OtherAssignments.Add(pair.Key);
-                    }else Exclude(k,json.DeserializeObject(legacy));
+                if(owner!=null&&(k==Standalone||k==OutputFolders||k==PendingDeletes)){
+                    var scoped=read("electron-owner-value:"+k+":"+owner);
+                    if(scoped!=null)Exclude(k,json.DeserializeObject(scoped));
                 }
             }
-            Owner=owner;
             foreach(string k in new[]{Standalone,OutputFolders,PendingDeletes})
                 if(entries.ContainsKey(k))Exclude(k,entries[k]);
             Host=LocalHost(Object(ProjectIds),Home);
         }
-        readonly string Owner;
-        string Key(string k,string owner){return owner==null?k:Prefix+k+":"+owner;}
         static string LocalHost(Map map,string home){
             var keys=map.Keys.Where(x=>x.StartsWith("local:",StringComparison.OrdinalIgnoreCase)&&
                 String.Equals(LocalPath(x.Substring(6)).TrimEnd('\\'),home.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -109,13 +99,12 @@ internal static partial class SessionIndex {
             var updates=new Dictionary<string,string>();
             foreach(var k in new[]{ProjectList,ProjectOrder,ProjectIds,Memberships,MemberHosts}){
                 if(!entries.ContainsKey(k))continue;
-                var key=Key(k,Owner);
-                var old=before[key];
+                var old=before[k];
                 string next=json.Serialize(entries[k]);
                 if(k==ProjectIds&&Aliases().Count==0)continue;
                 if(old==null&&(next=="{}"||next=="[]"))continue;
                 if(old!=null&&json.Serialize(json.DeserializeObject(old))==next)continue;
-                updates[key]=next;
+                updates[k]=next;
             }
             return updates;
         }

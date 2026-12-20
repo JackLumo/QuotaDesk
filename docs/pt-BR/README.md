@@ -8,7 +8,7 @@
 
 Gerenciador de cotas do Codex para Windows. Acompanhe o saldo de várias contas nas janelas de 5 horas e 7 dias, os horários de renovação, as datas do Plus e os créditos de redefinição.
 
-**[Baixar para Windows · 1.9.5 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.5/QuotaDesk-1.9.5-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.5)
+**[Baixar para Windows · 1.9.6 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.6/QuotaDesk-1.9.6-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.6)
 
 [Guia de uso](./GUIDE.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md) · [Contato](#contato-e-sugestões)
 
@@ -24,7 +24,7 @@ A sincronização local vem ativada e atualiza a conta identificada sem tráfego
 
 [Exibição em cartões](../cards.png) · [Detalhes da conta](../detail.png)
 
-**Novidades da versão 1.9.5**　As conversas permanecem nos projetos de origem. A cada troca de conta, o QuotaDesk verifica os vínculos locais e fixa separadamente o chat independente mais recente. A ordem atual, os itens fixados manualmente e as seções personalizadas são preservados. [Atualização e remoção](./GUIDE.md#atualização-e-remoção)
+**Novidades da versão 1.9.6**　Correção de projetos locais ausentes em alguns perfis e de falhas na primeira atualização de uso. Grupos e conversas fixadas são preservados. As cotas também são atualizadas com os detalhes abertos. [Atualização e remoção](./GUIDE.md#atualização-e-remoção)
 
 ## Compilação e testes
 

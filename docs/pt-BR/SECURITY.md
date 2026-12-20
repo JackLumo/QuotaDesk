@@ -4,11 +4,11 @@
 
 [QuotaDesk](./README.md) · [Guia de uso](./GUIDE.md) · [Guia de arquivos](./FILES.md)
 
-A versão 1.9.5 confere IDs e arquivos das tarefas recentes. Corrige caminhos verificados e preenche prévias vazias no índice compartilhado, preservando conversas, contas de origem e projetos. A sincronização local pode recuperar eventos dos últimos 90 segundos.
+Salve o trabalho e aguarde o término das tarefas antes de trocar de conta. A versão 1.9.6 usa as sessões locais existentes e consulta o índice em modo somente leitura. Os arquivos, as prévias, os caminhos, os vínculos com projetos e as conversas fixadas são preservados.
 
 A verificação de projetos vem ativada e a opção é salva em `%LOCALAPPDATA%\QuotaDesk\keep-projects.txt`. Com o Codex fechado, o programa completa a lista local, a ordem, o mapeamento de IDs e os vínculos no perfil de destino. Antes de gravar, o Windows protege os valores anteriores dos campos alterados para o usuário atual e os salva em `quotadesk-projects.bak` nesse perfil. Use apenas onde for permitido compartilhar nomes, caminhos e títulos. As permissões não mudam. Projetos remotos e na nuvem permanecem separados.
 
-A fixação automática vem ativada. `%LOCALAPPDATA%\QuotaDesk\sidebar-pin.txt` guarda a preferência e, se houver uma tarefa fixada pelo programa, seu ID, horário e posição. A barra lateral local compartilhada pode mostrar o título. As mensagens, a autoria e os filtros por conta são preservados. Só use o recurso se puder compartilhar o histórico. Após desinstalar, você pode desafixar a tarefa no Codex.
+Use apenas contas autorizadas a compartilhar o histórico. As junções de diretório são preservadas na troca. Se ainda houver tarefas que dependam delas ao remover a conta, o programa marca o perfil como removido na pasta original. Mantenha a pasta para poder abrir as tarefas.
 
 ## Autorização e armazenamento
 
@@ -18,7 +18,7 @@ O e-mail, os identificadores e os resultados ficam criptografados para o usuári
 
 ## Sincronização e histórico
 
-A sincronização local começa ativada. Ela lê até os últimos 128 KiB de arquivos de sessão alterados. Esses dados podem incluir trechos de conversas. O recurso filtra eventos de uso em memória sem armazenar, registrar ou transmitir o texto. A correspondência entre janela, plano e horário de renovação não autentica a conta. A atualização periódica pela rede começa desativada. O aplicativo faz uma consulta após adicionar uma conta ou concluir a troca.
+Os eventos locais não identificam a conta com segurança. O programa verifica a janela, o plano e os horários de renovação e ignora correspondências ambíguas. Cada leitura usa até 1 MiB do fim de cada arquivo alterado. Pode haver texto de conversas nesse trecho. A filtragem ocorre na memória, sem salvar, registrar ou transmitir as mensagens. Os saldos alterados e o horário local ficam no cache criptografado do usuário do Windows.
 
 As junções de diretórios e o índice compartilhado podem dar acesso às conversas originais. Excluir ou arquivar uma conversa pode afetar o original. Continuar uma conversa pode enviar o contexto por outra conta. Evite compartilhar entre contas com limites de confidencialidade diferentes. Não envie nem exclua recursivamente as pastas abaixo. Use **断开本机历史目录联接** para desfazer as junções.
 

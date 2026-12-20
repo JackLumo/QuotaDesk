@@ -49,6 +49,11 @@ internal sealed class Entry {
     public bool? UsageAllowed;
     public DateTime? Attempted;
     internal DateTime LiveUtc;
+    internal Entry UsageCopy(){return (Entry)MemberwiseClone();}
+    public DateTime? LocalUsageTime {
+        get{return LiveUtc==DateTime.MinValue?(DateTime?)null:LiveUtc;}
+        set{LiveUtc=value.HasValue?value.Value.ToUniversalTime():DateTime.MinValue;}
+    }
     public string Health {
         get {
             if(Busy)return "正在检查";
@@ -167,19 +172,44 @@ internal sealed class Entry {
     }
 }
 internal static class Snapshot {
+    static readonly object Gate=new object();
     static string FileName(string dir){return Path.Combine(dir,"quota-view-v13.dat");}
     static byte[] Salt(string dir){return Encoding.UTF8.GetBytes("QuotaDesk/1/"+Path.GetFileName(dir));}
     internal static bool Save(Entry row){
+        lock(Gate)return Write(row);
+    }
+    internal static bool SaveUsage(Entry row){
+        if(row==null||!row.Checked.HasValue||!row.Authorized||row.Error!=""||row.LiveUtc==DateTime.MinValue)return false;
+        lock(Gate){
+            var saved=Load(row.Home,row.Index);
+            if(!saved.Authorized||!saved.Checked.HasValue||saved.Error!=""||saved.UserId!=row.UserId||
+               saved.Email!=row.Email||saved.Workspace!=row.Workspace||saved.Plan!=row.Plan||
+               Math.Abs((saved.Checked.Value.ToUniversalTime()-row.Checked.Value.ToUniversalTime()).TotalMilliseconds)>=1||
+               saved.LiveUtc>=row.LiveUtc)return false;
+            saved.Short=row.Short;saved.Long=row.Long;saved.LiveUtc=row.LiveUtc;
+            return Write(saved);
+        }
+    }
+    static bool Write(Entry row){
+        string temp=null;
         try {
             string path=FileName(row.Home);
+            if((File.GetAttributes(row.Home)&FileAttributes.ReparsePoint)!=0)return false;
             if(File.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)return false;
-            var view=new{Format=13,row.Email,row.Workspace,row.Plan,row.UserId,row.Credits,row.Short,row.Long,
+            var view=new{Format=13,row.Email,row.Workspace,row.Plan,row.UserId,row.Credits,row.Short,row.Long,row.LocalUsageTime,
                 row.Restricted,row.UsageAllowed,row.Checked,row.Attempted,row.NeedsLogin,row.Unqueried,row.Authorized,row.Error,row.AccountClosed,row.Finding,row.Evidence,row.Cards,row.Billing};
             var bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(view));
             byte[] encrypted=ProtectedData.Protect(bytes,Salt(row.Home),DataProtectionScope.CurrentUser);
-            using(var stream=new FileStream(path,FileMode.Create,FileAccess.Write,FileShare.None))stream.Write(encrypted,0,encrypted.Length);
+            string candidate=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            using(var stream=new FileStream(candidate,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                temp=candidate;
+                stream.Write(encrypted,0,encrypted.Length);
+                stream.Flush(true);
+            }
+            if(File.Exists(path))File.Replace(candidate,path,null);else File.Move(candidate,path);
             return true;
         }catch{return false;}
+        finally{if(temp!=null)try{File.Delete(temp);}catch{}}
     }
     internal static Entry Load(string dir,int index){
         var empty=new Entry{Home=dir,Index=index,Unqueried=true};
@@ -200,6 +230,8 @@ internal static class Snapshot {
             }
             if(row.Attempted.HasValue)row.Attempted=row.Attempted.Value.ToLocalTime();
             if(row.Checked.HasValue)row.Checked=row.Checked.Value.ToLocalTime();
+            if(!row.Checked.HasValue||row.LiveUtc<=row.Checked.Value.ToUniversalTime()||row.LiveUtc>DateTime.UtcNow.AddSeconds(5))
+                row.LiveUtc=DateTime.MinValue;
             foreach(var m in new[]{row.Short,row.Long})if(m!=null&&m.Reset.HasValue)m.Reset=m.Reset.Value.ToLocalTime();
             return row;
         }catch{return empty;}
@@ -207,12 +239,18 @@ internal static class Snapshot {
 }
 internal static class Profiles {
     static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QuotaDesk","Profiles");
+    const string RetiredFlag="quotadesk-removed.flag";
+    internal static bool Retired(string home){return File.Exists(Path.Combine(home,RetiredFlag));}
+    internal static void Retire(string home,bool detached){
+        if(detached)Directory.Move(home,Path.Combine(Path.GetDirectoryName(home),"removed-"+Path.GetFileName(home)));
+        else using(File.Open(Path.Combine(home,RetiredFlag),FileMode.CreateNew,FileAccess.Write,FileShare.None)){}
+    }
     public static List<Entry> Load(){
         var rows=new List<Entry>();
         if(!Directory.Exists(Root)) return rows;
         foreach(var dir in Directory.GetDirectories(Root).OrderBy(Directory.GetCreationTimeUtc)) {
             Guid guid;
-            if(!Guid.TryParseExact(Path.GetFileName(dir),"N",out guid)||(File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)continue;
+            if(!Guid.TryParseExact(Path.GetFileName(dir),"N",out guid)||(File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0||Retired(dir))continue;
             rows.Add(Snapshot.Load(dir,rows.Count+1));
         }
         return rows;
@@ -222,17 +260,18 @@ internal static class Profiles {
         Directory.CreateDirectory(d);
         return new Entry{Home=d,Index=index};
     }
-    public static void Remove(Entry e,string cli,CancellationToken stop){
+    public static bool Remove(Entry e,string cli,CancellationToken stop){
         if(!String.Equals(Path.GetDirectoryName(e.Home),Root,StringComparison.OrdinalIgnoreCase)
             ||(File.GetAttributes(e.Home)&FileAttributes.ReparsePoint)!=0)throw new Problem("无法确认目录归属。");
         if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home))throw new Problem("仍在使用此账号，请先退出桌面客户端。");
-        LocalProfiles.DetachHistory(e.Home);
+        bool detached=LocalProfiles.TryDetachHistory(e.Home,LocalProfiles.Default);
         using(var c=new Bridge(cli,e.Home,stop)){
             var a=Json.Obj(c.Call("account/read",new{refreshToken=false},20),"account");
             if(a!=null)c.Call("account/logout",new{},25);
         }
         // 配置目录可能联接到原始会话，禁止递归删除。
-        Directory.Move(e.Home,Path.Combine(Root,"removed-"+Path.GetFileName(e.Home)));
+        Retire(e.Home,detached);
+        return detached;
     }
 }
 }

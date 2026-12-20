@@ -4,11 +4,11 @@
 
 [User guide](./GUIDE.md)
 
-Version 1.9.5 checks recent task IDs against local files and the shared index. It corrects verified paths and fills missing previews without rewriting conversations, account ownership or project assignments. Local quota sync can replay up to 90 seconds of events.
+Save your work and wait for tasks to finish before switching. QuotaDesk 1.9.6 reuses the local sessions and checks the task index in read-only mode. It leaves chat files, previews, paths, project membership and pins intact.
 
 Project checks are on by default. The setting is stored in `%LOCALAPPDATA%\QuotaDesk\keep-projects.txt`. With Codex stopped, QuotaDesk adds missing local project entries, order, ID mappings and chat assignments to the target profile. Before a write, it saves the previous values of changed fields in `quotadesk-projects.bak` in that profile, protected by Windows for the current user. Use only where sharing project names, paths and chat titles is permitted. Permissions stay unchanged. Cloud and remote projects stay separate.
 
-Automatic pinning is on by default. `%LOCALAPPDATA%\QuotaDesk\sidebar-pin.txt` stores the setting and, for a managed pin, its task ID, time and position. The shared local sidebar may show the title. This feature leaves messages, ownership and account filters intact. Use it only where sharing history is allowed. Any pin left after uninstalling can be removed in Codex.
+Only use profiles allowed to share history. Switching leaves existing session junctions in place. **断开本机历史目录联接** protects paths that tasks still reference. When removing an account, the app marks the profile as removed in place if a junction is still needed. Keep that directory so existing tasks can open.
 
 ## Account data and requests
 
@@ -25,9 +25,9 @@ After a successful addition or switch, the target account is checked once. Sched
 
 Local sync is enabled by default. The app remembers when you turn it off. Monitoring requires a uniquely identifiable desktop window.
 
-Windows file notifications indicate changes in the default Codex session directory. QuotaDesk reads at most 128 KiB from the end of a changed rollout file. Those bytes can contain chat text. The app filters for usage events in memory and parses only matching `token_count` records. It does not save, log or transmit chat text through this feature. Local sync updates the display in memory without modifying the session or the saved online result.
+Local events lack a reliable account ID. QuotaDesk checks the window, plan and reset times and skips ambiguous matches. It reads up to 1 MiB from the end of each changed file per pass. This may include chat text. Local sync filters usage events in memory and does not cache, log or send chat text. It saves changed balances and the local timestamp in the Windows user’s encrypted cache, keeping the last online check time.
 
-Local events lack a reliable account ID. The app checks window ownership, plan and reset times, accounting for provisional resets as described above. A match cannot authenticate an account. Refresh manually when the event is missing or ambiguous.
+A match does not authenticate an account. If there is no recent event or the match is ambiguous, refresh that row manually.
 
 ## Switching and shared history
 

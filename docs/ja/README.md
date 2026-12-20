@@ -8,7 +8,7 @@
 
 Windows 向けの Codex 利用枠管理ツール。複数のアカウントで、5 時間と 7 日間の残り利用枠、リセット時刻、Plus の契約期間、リセットカードを確認できます。
 
-**[Windows 版をダウンロード · 1.9.5 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.5/QuotaDesk-1.9.5-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.5)
+**[Windows 版をダウンロード · 1.9.6 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.6/QuotaDesk-1.9.6-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.6)
 
 [使い方](./GUIDE.md) · [安全とプライバシー](./SECURITY.md) · [ファイル一覧](./FILES.md) · [お問い合わせ](#お問い合わせとフィードバック)
 
@@ -24,7 +24,7 @@ Microsoft Store 版 Codex、公式署名付きの Codex CLI、.NET Framework 4.8
 
 [カード表示](../cards.png) · [アカウントの詳細](../detail.png)
 
-**1.9.5 の新機能**　プロジェクトの会話を元の場所に残し、最新の単独チャットを別にピン留めします。アカウントの切り替え時に所属を確認し、既存の順序、手動のピン留め、カスタムセクションを維持します。 [更新とアンインストール](./GUIDE.md#更新とアンインストール)
+**1.9.6 の変更点**　切り替え後に一部のローカルプロジェクトが表示されない問題と、初回の使用量を取りこぼす問題を修正しました。ピン留めとグループを保ち、詳細画面を開いたままでも残量が更新されます。 [更新とアンインストール](./GUIDE.md#更新とアンインストール)
 
 ## ビルドとテスト
 

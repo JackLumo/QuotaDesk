@@ -7,13 +7,13 @@
 
 <p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.5/QuotaDesk-1.9.5-Windows.zip">下载 Windows 版 1.9.5（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.5/QuotaDesk-1.9.5.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.5">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a>　·　<a href="#联系与反馈">联系与反馈</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.6/QuotaDesk-1.9.6-Windows.zip">下载 Windows 版 1.9.6（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.6/QuotaDesk-1.9.6.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.6">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a>　·　<a href="#联系与反馈">联系与反馈</a></p>
 
-**1.9.5 更新**　项目内的聊天留在原项目，最新的独立聊天单独置顶。切换时自动核对本机项目和聊天归属，保留已有的项目顺序、手动置顶和自定义分组。 [升级与卸载](./docs/zh-CN/GUIDE.md#升级与卸载)
+**1.9.6 更新**　修复切换后部分本机项目未显示、首次用量变化漏同步的问题。切换时只读核对聊天索引，保留分组和置顶。账号详情打开时也会更新额度。 [升级与卸载](./docs/zh-CN/GUIDE.md#升级与卸载)
 
 **运行环境**　Windows、Microsoft Store 版 Codex、经官方签名的 Codex CLI 和 .NET Framework 4.8。共享历史需要 NTFS 支持。
 
-本项目由社区独立开发，与 OpenAI 无隶属关系。**1.9.5 的 EXE 未签名。** 请从 [GitHub Releases](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.5) 下载并核对文件的 SHA-256，或自行构建。
+本项目由社区独立开发，与 OpenAI 无隶属关系。**1.9.6 的 EXE 未签名。** 请从 [GitHub Releases](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.6) 下载并核对文件的 SHA-256，或自行构建。
 
 ![列表视图，使用模拟账号展示 5 小时与 7 天额度、重置时间和订阅信息](./docs/overview.png)
 
@@ -37,7 +37,7 @@
 
 | 操作 | 更新范围 | 是否额外联网 |
 | --- | --- | --- |
-| 启动额度管家 | 载入上次查询结果 | 否 |
+| 启动额度管家 | 载入上次保存的额度，核对当前窗口的本地记录 | 否 |
 | 本地同步，默认开启 | 只更新能匹配到当前窗口的额度和重置时间 | 否 |
 | 添加或切换成功 | 查询目标账号一次 | 是 |
 | 手动刷新 | 单个账号、筛选结果或全部账号 | 是 |
@@ -67,7 +67,7 @@ Plus 订阅日期、重置卡数量和有效期以联网查询为准。服务可
 powershell.exe -NoProfile -File .\app\build.ps1
 ```
 
-生成的程序位于 `app\QuotaDesk（额度管家）.exe`。在同一目录运行 `powershell.exe -NoProfile -File .\qa\check.ps1`。测试使用模拟账号和临时进程，未覆盖真实账号的端到端切换。若已安装官方 CLI，可先在 PowerShell 设置 `$env:QD_QA_OFFICIAL="1"`，再运行测试，在隔离目录中验证索引修复、原生置顶、延迟保存、同目录多项目和反复切换后的归属。
+生成的程序位于 `app\QuotaDesk（额度管家）.exe`。在同一目录运行 `powershell.exe -NoProfile -File .\qa\check.ps1`。测试使用模拟账号和临时进程，未覆盖真实账号的端到端切换。若已安装官方 CLI，可先在 PowerShell 设置 `$env:QD_QA_OFFICIAL="1"`，再运行测试，在隔离目录中验证项目显示、重复切换、索引只读和置顶保护。
 
 ## 联系与反馈
 

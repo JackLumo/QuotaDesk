@@ -45,7 +45,7 @@ internal static class LocalProfiles {
     internal static void Validate(string home) {
         var id=Path.GetFileName(home);
         if(!Desktop.Valid(id)||!String.Equals(Path.Combine(Folder,id),home,StringComparison.OrdinalIgnoreCase)||
-           !Directory.Exists(home)||!File.Exists(Path.Combine(home,"config.toml")))throw new Problem("无法找到原账号配置，请先核对账号列表。");
+           !Directory.Exists(home)||Profiles.Retired(home)||!File.Exists(Path.Combine(home,"config.toml")))throw new Problem("无法找到原账号配置，请先核对账号列表。");
         for(var d=new DirectoryInfo(home);d!=null;d=d.Parent)
             if((d.Attributes&FileAttributes.ReparsePoint)!=0)throw new Problem("账号目录不应是重定向路径。");
         var path=Path.Combine(home,"config.toml");
@@ -70,26 +70,17 @@ internal static class LocalProfiles {
     internal static void DetachInactive(string home) {
         Validate(home);
         if(Active(home)||Desktop.Running(home))throw new Problem("此账号正在用于桌面版，请先切回原登录再操作。");
-        DetachHistory(home);
+        if(!TryDetachHistory(home,Default))throw new Problem("仍有任务引用此目录，或索引暂时不可读。已保留联接，请勿直接删除配置目录。");
     }
-    internal static void DetachHistory(string home){
-        string sessions=Path.Combine(home,"sessions");
-        if(File.Exists(Marker(home))&&File.Exists(Path.Combine(Default,"state_5.sqlite"))&&
-           Directory.Exists(sessions)&&(File.GetAttributes(sessions)&FileAttributes.ReparsePoint)!=0&&
-           !SessionIndex.ReadyToDetach(Default,home))
-            throw new Problem("仍有任务引用此目录或索引正在使用。已保留联接，请完全退出 Codex 后重试。");
-        SharedHistory.Detach(home,Default);
-    }
-    internal static bool ReleaseUnused(string[] homes,string keep){
-        bool ok=true;
-        foreach(var home in homes){
-            if(String.Equals(home,keep,StringComparison.OrdinalIgnoreCase))continue;
-            try{
-                if(!File.Exists(Marker(home)))continue;
-                DetachInactive(home);
-            }catch{ok=false;}
+    internal static bool TryDetachHistory(string home,string original){
+        bool linked=new[]{"sessions","archived_sessions"}.Select(folder=>Path.Combine(home,folder))
+            .Any(path=>Directory.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0);
+        if(linked&&File.Exists(Path.Combine(original,"state_5.sqlite"))&&!SessionIndex.ReadyToDetach(original,home)){
+            SharedHistory.Check(home,original);
+            return false;
         }
-        return ok;
+        SharedHistory.Detach(home,original);
+        return true;
     }
 }
 internal sealed class ProfileSwitch {
@@ -127,7 +118,7 @@ internal sealed class ProfileSwitch {
             }
             if(client.Running())throw new Problem("检测到 Codex 仍在运行或已由其他程序启动，已阻止重复启动。");
             if(afterClose!=null){
-                report("正在核对最近会话和共享索引…");
+                report("正在只读核对本机任务…");
                 afterClose(row.Home);
                 if(client.Running())throw new Problem("Codex 已由其他进程启动，已阻止重复启动。");
             }

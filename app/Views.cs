@@ -264,7 +264,8 @@ internal sealed partial class Desk {
     }
     TextBlock When(Entry e){
         if(!e.Busy&&e.LiveUtc!=DateTime.MinValue){
-            string stamp=e.LiveUtc.ToLocalTime().ToString("HH:mm:ss");
+            var at=e.LiveUtc.ToLocalTime();
+            string stamp=at.ToString(at.Date==DateTime.Today?"HH:mm:ss":"MM/dd HH:mm");
             var live=Text("本地 "+stamp,11.5,Green);live.ToolTip="本地额度更新  "+stamp;return live;
         }
         var t=Text(e.Busy?"正在获取…":e.Attempted.HasValue?(e.Cached?"上次 ":"")+e.Attempted.Value.ToString(e.Attempted.Value.Date==DateTime.Today?"HH:mm":"MM/dd HH:mm")+(e.Cached?"":" 更新"):"未查询",11.5,Sub);
@@ -389,7 +390,10 @@ internal sealed partial class Desk {
 
     Entry detailAccount;
     Button detailTrigger;
-    void Fact(StackPanel box,string key,string value,bool warn=false){
+    bool? selectedDetail;
+    System.Windows.Controls.Primitives.UniformGrid detailMeters;
+    TextBlock detailSync;
+    TextBlock Fact(StackPanel box,string key,string value,bool warn=false){
         var row=new Grid{Margin=new Thickness(0,8,0,8)};
         row.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(133)});
         row.ColumnDefinitions.Add(new ColumnDefinition());
@@ -398,6 +402,7 @@ internal sealed partial class Desk {
         title.VerticalAlignment=VerticalAlignment.Top;title.Margin=new Thickness(0,2,0,0);
         var val=Text(value,13.5,warn?"#AA3344":Navy);val.TextWrapping=TextWrapping.Wrap;val.LineHeight=22;val.ToolTip=null;
         Cell(row,title,0);Cell(row,val,1);box.Children.Add(row);
+        return val;
     }
     Border DetailQuota(Meter m,bool weekly,bool selected){
         return new Border{Name=weekly?"WeeklyDetail":"ShortDetail",CornerRadius=new CornerRadius(13),Padding=new Thickness(14,10,14,12),
@@ -405,9 +410,20 @@ internal sealed partial class Desk {
             Margin=weekly?new Thickness(6,0,0,0):new Thickness(0,0,6,0),
             Background=Ink(weekly?"#EDFAF7":"#EFF5FF"),Child=Bar(m,weekly,true,true)};
     }
+    void RefreshDetailUsage(Entry e,bool changed){
+        if(detailAccount!=e)return;
+        if(changed&&detailMeters!=null){
+            detailMeters.Children.Clear();
+            if(e.Short!=null)detailMeters.Children.Add(DetailQuota(e.Short,false,selectedDetail==false));
+            if(e.Long!=null)detailMeters.Children.Add(DetailQuota(e.Long,true,selectedDetail==true));
+        }
+        if(detailSync==null||e.LiveUtc==DateTime.MinValue)return;
+        detailSync.Text=e.LiveUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm:ss")+" 更新额度，订阅及账号状态以上次查询为准。";
+        ((Grid)detailSync.Parent).Visibility=Visibility.Visible;
+    }
     void Details(Entry e,Button trigger,bool? weekly=null){
         if(busy||detailAccount!=null||!real.Contains(e))return;
-        detailAccount=e;detailTrigger=trigger;
+        detailAccount=e;detailTrigger=trigger;selectedDetail=weekly;
         var mask=Get<CheckBox>("Mask").IsChecked==true;
         var box=Get<StackPanel>("DetailItems");box.Children.Clear();
         Txt("DetailNumber").Text="账号 "+e.Index.ToString("00");
@@ -417,12 +433,12 @@ internal sealed partial class Desk {
         var status=State(e);DockPanel.SetDock(status,Dock.Right);top.Children.Add(status);
         top.Children.Add(Account(e,mask,true));box.Children.Add(top);
         if(e.Error==""&&(e.Short!=null||e.Long!=null)){
-            var meters=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Margin=new Thickness(0,0,0,9)};
-            if(e.Short!=null)meters.Children.Add(DetailQuota(e.Short,false,weekly==false));
-            if(e.Long!=null)meters.Children.Add(DetailQuota(e.Long,true,weekly==true));
-            box.Children.Add(meters);
+            detailMeters=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Margin=new Thickness(0,0,0,9)};
+            box.Children.Add(detailMeters);
         }
-        if(e.LiveUtc!=DateTime.MinValue)Fact(box,"本地同步",e.LiveUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm:ss")+" 更新额度，订阅及账号状态以上次查询为准。");
+        detailSync=Fact(box,"本地同步","");
+        ((Grid)detailSync.Parent).Visibility=Visibility.Collapsed;
+        RefreshDetailUsage(e,true);
         Fact(box,"账号状态",e.Explanation,e.AccountClosed||e.NeedsLogin);
         Fact(box,"判断依据",e.Basis);
         if(!mask&&e.Workspace!="")Fact(box,"工作区",e.Workspace);
@@ -438,6 +454,7 @@ internal sealed partial class Desk {
     void HideDetails(){
         if(detailAccount==null)return;
         var back=detailTrigger;detailTrigger=null;detailAccount=null;
+        detailMeters=null;detailSync=null;selectedDetail=null;
         Get<Grid>("DetailsPanel").Visibility=Visibility.Collapsed;
         Get<StackPanel>("DetailItems").Children.Clear();
         var main=Get<Grid>("MainPanel");main.IsHitTestVisible=true;

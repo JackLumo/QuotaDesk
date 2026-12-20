@@ -44,12 +44,12 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Finds the installed Windows client, checks windows and manages launches. |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | Checks process identity again before forcing a timed-out client to exit. |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Checks history paths and creates or detaches junctions. |
-| [app/SessionIndex.cs](../../app/SessionIndex.cs) | Checks shared session paths before restart and repairs verified profile aliases. |
-| [app/TaskHistory.cs](../../app/TaskHistory.cs) | Checks recent tasks, missing previews and account filters. |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | Opens the shared index read-only and validates session paths and headers. |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | Lists recent tasks and checks for missing files and previews. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Lists local tasks on request and produces a diagnostic summary without account or task details. |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Checks project IDs, folders and chat membership before and after startup. |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Updates project settings with backups and conflict checks. |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | Keeps project tasks separate from standalone pins and preserves manual groups. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | Checks local records and protects directory junctions still in use. |
 
 ## Build and visual assets
 
@@ -72,7 +72,7 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [qa/switchtests.cs](../../qa/switchtests.cs) | Simulates identity checks, cancellation and recovery. |
 | [qa/closetests.cs](../../qa/closetests.cs) | Uses temporary processes to check close behavior and safeguards. |
 | [qa/historytests.cs](../../qa/historytests.cs) | Tests history junctions and invalid paths in temporary folders. |
-| [qa/sidebartests.cs](../../qa/sidebartests.cs) | Tests the first switch, delayed writes, restart and manual sections using isolated data. |
+| [qa/sidebartests.cs](../../qa/sidebartests.cs) | Compares shared index contents, project membership and manual pins. |
 | [qa/projecttests.cs](../../qa/projecttests.cs) | Tests shared folders, repeated switches, protected settings and the native project list. |
 
 ## Documentation and screenshots

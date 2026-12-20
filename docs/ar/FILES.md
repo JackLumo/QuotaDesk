@@ -44,12 +44,12 @@
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | تشغيل عميل ويندوز وتحديد نوافذه |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | التحقق قبل الإنهاء القسري |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | وصل مجلدات السجل وفصلها |
-| [app/SessionIndex.cs](../../app/SessionIndex.cs) | يتحقق من مسارات الجلسات المشتركة ويصحح مسارات الملفات القديمة قبل إعادة التشغيل. |
-| [app/TaskHistory.cs](../../app/TaskHistory.cs) | يتحقق من المهام الحديثة والمعاينات المفقودة وتصفية الحساب. |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | يفتح الفهرس المشترك للقراءة فقط ويتحقق من المسارات وترويسات الملفات. |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | يعرض المهام الحديثة ويتحقق من ملفاتها ومعايناتها. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | يعرض المهام المحلية عند الطلب وملخص التشخيص دون بيانات الحساب أو المهمة. |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | يتحقق من معرّفات المشاريع والمجلدات وارتباط المحادثات قبل بدء التشغيل وبعده. |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | يحدّث إعدادات المشروع مع النسخ الاحتياطي والتحقق من التعارضات. |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | يفصل المحادثات المستقلة عن المشاريع ويحافظ على المجموعات اليدوية. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | يتحقق من السجلات المحلية ويحمي وصلات المجلدات المستخدمة. |
 
 ## البناء والرسومات
 
@@ -72,7 +72,7 @@
 | [qa/switchtests.cs](../../qa/switchtests.cs) | محاكاة التبديل والاستعادة |
 | [qa/closetests.cs](../../qa/closetests.cs) | التحقق من إغلاق العمليات |
 | [qa/historytests.cs](../../qa/historytests.cs) | اختبار وصلات المجلدات |
-| [qa/sidebartests.cs](../../qa/sidebartests.cs) | يختبر التبديل الأول والحفظ المتأخر وإعادة التشغيل والأقسام المخصّصة باستخدام بيانات معزولة. |
+| [qa/sidebartests.cs](../../qa/sidebartests.cs) | يقارن الفهرس المشترك وارتباطات المشاريع ومواضع التثبيت اليدوي. |
 | [qa/projecttests.cs](../../qa/projecttests.cs) | يختبر المجلدات المشتركة والتبديل المتكرر وحماية الإعدادات وقائمة المشاريع الأصلية. |
 
 ## الأدلة والصور

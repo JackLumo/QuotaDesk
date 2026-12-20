@@ -182,6 +182,21 @@ class Test {
             Assert(Snapshot.Save(e),"encrypted snapshot save");
             var cached=Snapshot.Load(home,3);
             Assert(cached.Email==e.Email&&cached.Cached&&cached.Health=="额度可查"&&cached.Short.Left==16&&cached.Long.Left==71&&cached.CanOpen,"cached quota view");
+            var sample=cached.UsageCopy();
+            sample.LiveUtc=DateTime.UtcNow.AddSeconds(1);
+            sample.Short=new Meter{Minutes=300,Left=12,Reset=cached.Short.Reset};
+            Assert(Snapshot.SaveUsage(sample),"verified live measurements update the protected snapshot");
+            var reopenedUsage=Snapshot.Load(home,3);
+            Assert(reopenedUsage.LiveUtc!=DateTime.MinValue&&reopenedUsage.Short.Left==12&&reopenedUsage.Long.Left==71&&
+                reopenedUsage.Checked==cached.Checked&&reopenedUsage.Attempted==cached.Attempted,"restart restores local measurements without changing the network timestamp");
+            var stale=sample.UsageCopy();stale.LiveUtc=stale.LiveUtc.AddSeconds(-1);
+            Assert(!Snapshot.SaveUsage(stale),"late background save cannot replace newer live data");
+            stale=sample.UsageCopy();stale.UserId="other";stale.LiveUtc=stale.LiveUtc.AddSeconds(1);
+            Assert(!Snapshot.SaveUsage(stale),"reject a different account's queued data");
+            reopenedUsage.Checked=reopenedUsage.Checked.Value.AddMinutes(1);reopenedUsage.LiveUtc=DateTime.MinValue;
+            Assert(Snapshot.Save(reopenedUsage)&&!Snapshot.SaveUsage(sample)&&Snapshot.Load(home,3).LiveUtc==DateTime.MinValue,
+                "a newer manual result wins over a pending local save");
+            Assert(Snapshot.Save(e),"restore offline fixture");
             Assert(!System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(home,"quota-view-v13.dat"))).Contains("@example.com"),"no plaintext email in snapshot");
             Assert(Snapshot.Load(Directory.CreateDirectory(home+"-fresh").FullName,1).Health=="待刷新","no startup lookup required");
             var archive=Directory.CreateDirectory(home+"-cache").FullName;

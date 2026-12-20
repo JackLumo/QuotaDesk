@@ -8,11 +8,12 @@ using System.Windows.Threading;
 namespace QuotaDesk {
 internal sealed partial class Desk {
     QuotaWatch localWatch;
-    UsageEvent held;
+    readonly System.Collections.Generic.List<UsageEvent> held=new System.Collections.Generic.List<UsageEvent>();
     string watchedHome;
     Entry watchedRow;
     bool localReady,localEnabled=true;
     string watchLabel="";
+    readonly DispatcherTimer localCheck=new DispatcherTimer(DispatcherPriority.Background){Interval=TimeSpan.FromSeconds(12)};
     static string OffFile {get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QuotaDesk","local-usage.off");}}
     void InitLocal(){
         localEnabled=!File.Exists(OffFile);
@@ -30,7 +31,13 @@ internal sealed partial class Desk {
             }catch{Notify("无法保存本地同步设置",true);return;}
             SyncLocal();
         };
-        Win.Closed+=delegate{StopLocal();};
+        localCheck.Tick+=delegate{
+            if(!localEnabled||closing||busy)return;
+            if(localWatch==null)RecheckWindow();
+            else localWatch.Rescan();
+        };
+        localCheck.Start();
+        Win.Closed+=delegate{localCheck.Stop();StopLocal();};
         SyncLocal();
     }
     void LocalLabel(string title,bool live,string note){
@@ -42,16 +49,17 @@ internal sealed partial class Desk {
         button.ToolTip=note+(localEnabled?"\n点击停用本地同步。":"\n点击启用本地同步。");
     }
     void StopLocal(){
-        var old=localWatch;localWatch=null;watchedHome=null;watchedRow=null;held=null;
+        var old=localWatch;localWatch=null;watchedHome=null;watchedRow=null;held.Clear();
         if(old!=null)old.Dispose();
     }
     void TrackRow(Entry current){
         if(watchedRow==current)return;
-        if(watchedRow!=null&&watchedRow.Home!=current.Home)held=null;
+        if(watchedRow!=null&&watchedRow.Home!=current.Home)held.Clear();
         watchedRow=current;
         if(!current.Checked.HasValue||!current.Authorized||current.Error!="")
             LocalLabel("本地同步 · 等待",false,"当前账号缺少可核对的额度记录，请先刷新该行。");
-        else LocalLabel("本地同步 · 开",true,"正在监听当前窗口的额度变化。本地同步本身不联网。");
+        else LocalLabel("本地同步 · 开",true,"正在监听当前窗口，未收到新额度时保留上次记录。本地同步本身不联网。"+
+            (current.LiveUtc==DateTime.MinValue?"":"\n上次本地更新  "+current.LiveUtc.ToLocalTime().ToString("MM/dd HH:mm:ss")));
     }
     void SyncLocal(){
         if(!localReady||closing)return;
@@ -70,7 +78,7 @@ internal sealed partial class Desk {
         };
         Action unavailable=()=>post(()=>{
             if(closing||localWatch!=owner)return;
-            StopLocal();LocalLabel("本地同步 · 暂停",false,"本地事件不可用，请手动刷新。");
+            StopLocal();LocalLabel("本地同步 · 重试",false,"文件通知暂时不可用，将自动重新连接。");
         });
         try{
             DateTime since=DateTime.UtcNow;
@@ -89,19 +97,20 @@ internal sealed partial class Desk {
             },unavailable,since);
             localWatch=owner;watchedHome=home;
             TrackRow(current);
-        }catch{StopLocal();LocalLabel("本地同步 · 暂停",false,"本地事件不可用，请手动刷新。");}
+        }catch{StopLocal();LocalLabel("本地同步 · 重试",false,"本地事件暂时不可用，将自动重新连接。");}
     }
     void ReceiveLocal(UsageEvent evt){
-        if(busy||detailAccount!=null){
-            if(held==null||evt.Utc>held.Utc)held=evt;
+        if(busy){
+            if(held.Count>=32)held.RemoveAt(0);
+            held.Add(evt);
             return;
         }
         ApplyLocal(evt);
     }
     void FlushLocal(){
-        if(held==null||closing||busy||detailAccount!=null)return;
-        var latest=held;held=null;
-        ApplyLocal(latest);
+        if(held.Count==0||closing||busy)return;
+        var pending=held.OrderByDescending(x=>x.Utc).ToArray();held.Clear();
+        foreach(var evt in pending)ApplyLocal(evt);
     }
 #if QA
     internal void TestPending(Entry row,UsageEvent evt,Entry replacement){
@@ -136,6 +145,13 @@ internal sealed partial class Desk {
         row.LiveUtc=evt.Utc;
         if(evt.Short!=null)row.Short=evt.Short;
         if(evt.Long!=null)row.Long=evt.Long;
+        RefreshDetailUsage(row,first||changed);
+#if !QA
+        if(first||changed){
+            var update=row.UsageCopy();
+            System.Threading.Tasks.Task.Run(()=>Snapshot.SaveUsage(update));
+        }
+#endif
         string stamp=evt.Utc.ToLocalTime().ToString("HH:mm:ss");
         LocalLabel("本地同步 · 开",true,"最近的本地额度事件  "+stamp+"\n仅更新当前窗口的额度，其他信息和账号由联网刷新更新。");
         if(!first&&!changed){

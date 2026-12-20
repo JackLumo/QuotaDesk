@@ -1,24 +1,26 @@
-# QuotaDesk 1.9.5 · Guia de uso
+# QuotaDesk 1.9.6 · Guia de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <strong>Português (Brasil)</strong></p>
 
 [QuotaDesk](./README.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
 
-A versão 1.9.5 confere IDs e arquivos das tarefas recentes. Corrige caminhos verificados e preenche prévias vazias no índice compartilhado, preservando conversas, contas de origem e projetos. A sincronização local pode recuperar eventos dos últimos 90 segundos.
+Salve o trabalho e aguarde o término das tarefas antes de trocar de conta. A versão 1.9.6 usa as sessões locais existentes e consulta o índice em modo somente leitura. Os arquivos, as prévias, os caminhos, os vínculos com projetos e as conversas fixadas são preservados.
 
 ## Projetos locais e conversas recentes após a troca
 
-Salve o trabalho e clique em **切换并重启**. Quando a janela anterior fecha, o QuotaDesk confere as tarefas recém-salvas e completa a lista de projetos e os vínculos com base nos IDs verificados do índice compartilhado. Nomes, ordem, itens fixados manualmente e seções personalizadas têm prioridade. Projetos que usam a mesma pasta continuam separados.
+Cada perfil salva sua própria barra lateral. A opção **本机任务 → 切换时补齐目标侧栏缺少的本机项目** vem ativada. Com o Codex fechado, o QuotaDesk consulta os projetos locais registrados no índice compartilhado e completa apenas os itens de exibição ausentes no perfil de destino. Os nomes e a ordem existentes têm prioridade.
 
-Expanda o projeto original na barra lateral do Codex. Nas versões compatíveis, a conversa independente mais recente aparece entre os itens fixados. O programa só desfaz a fixação automática anterior se a posição não tiver mudado. Se você a remover manualmente, a próxima troca respeitará essa escolha. Nenhuma conversa é aberta ou enviada automaticamente.
+Desative a opção para manter intactas as configurações da barra lateral. Os grupos e as fixações são preservados. Você pode remover no Codex as fixações de versões anteriores. A troca não abre conversas nem envia mensagens.
 
-Os dois controles na parte inferior de **本机任务** vêm ativados e passam a valer na próxima troca. O painel agrupa por projeto até 32 tarefas recentes não arquivadas. A verificação abrange os registros locais. Filtros, seções recolhidas, arquivos não salvos e erros de exibição podem ocultar tarefas. Projetos remotos, na nuvem, com exclusão pendente, sem pasta ou com conflitos são ignorados.
+O Codex controla a exibição. Confira os grupos recolhidos e os filtros de conta. Projetos remotos, na nuvem, em exclusão, sem pasta ou com conflitos são ignorados. A troca não recupera arquivos ausentes nem tarefas não salvas.
 
 ## Atualização e remoção
 
 Para atualizar, feche o QuotaDesk, substitua o EXE e mantenha `%LOCALAPPDATA%\QuotaDesk`. Não é preciso alterar o Registro.
 
 Para remover os perfis, salve o trabalho, feche o Codex e selecione **••• → 退出并移除** em cada conta. Podem restar pastas `removed-…`. Feche o QuotaDesk e remova o programa. Só exclua os dados restantes depois de confirmar que não há arquivos de trabalho, junções de diretórios ou links simbólicos. Se houver erros, pare. Preserve `%USERPROFILE%\.codex`, as sessões vinculadas e as outras credenciais do Windows.
+
+Use apenas contas autorizadas a compartilhar o histórico. As junções de diretório são preservadas na troca. Se ainda houver tarefas que dependam delas ao remover a conta, o programa marca o perfil como removido na pasta original. Mantenha a pasta para poder abrir as tarefas.
 
 **本机任务** exibe até 32 tarefas locais e pode mostrar títulos de outras contas. O filtro de conta pode ocultar algumas tarefas. Use **在 Codex 打开** somente se puder compartilhar o histórico. **复制排查结果** copia apenas versão, estado e quantidades.
 
@@ -41,6 +43,10 @@ Feche a versão anterior e abra o programa extraído. Ele dispensa privilégios 
 | 自动刷新 | Desativado por padrão. Escolha 1, 5, 10, 20, 30 ou 60 minutos. Após o primeiro intervalo, consulta todas as contas, inclusive as ocultas. Pula o ciclo se houver detalhes abertos, troca ou consulta em andamento. |
 
 Ao abrir o aplicativo, você vê os últimos resultados salvos. Adicionar uma conta ou concluir uma troca gera uma consulta à conta de destino. Uma troca concluída ou atualização geral reinicia o temporizador. Cancelar não interrompe solicitações já enviadas.
+
+A sincronização local vem ativada. Quando o Codex registra o uso correspondente à conta atual, a lista, os cartões e os detalhes abertos exibem os saldos e horários de renovação de 5 horas e 7 dias. O saldo de 5 horas pode cair enquanto o semanal continua em 100%. As outras contas, assinaturas e créditos dependem da atualização online.
+
+A sincronização local não envia solicitações de rede. Ela monitora alterações, verifica arquivos recentes a cada 12 segundos e sessões antigas ativas a cada minuto, aproximadamente. Ao iniciar, lê o cache criptografado e confere os eventos válidos das últimas 6 horas desde a abertura da janela atual. Sem uma correspondência única, mantém os valores anteriores.
 
 ## Trocar de conta
 

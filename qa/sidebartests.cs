@@ -1,90 +1,61 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using System.Threading;
+using System.Collections;
+using System.Collections.Generic;
+using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace QuotaDesk {
 internal static partial class SessionIndex {
-    static void CheckPinChanges(Action<bool,string> verify,string original,string[] homes,string cli,string[] ids,string file){
-        string target=homes[1],source=homes[0];
-        Func<string,Bridge> open=profile=>new Bridge(cli,profile,CancellationToken.None,HomeMode.History,original);
-        Action<int> newest=i=>WithIndex(original,true,db=>Sql(db,
-            "UPDATE threads SET recency_at_ms=CASE WHEN id=?1 THEN 2000000000000 ELSE 1900000000000 END",null,ids[i]));
-        Func<string,HistoryCheck> swap=home=>Prepare(home,original,homes,cli,BeforeSwitch(original),new SidebarSettings(file));
-        SharedHistory.Ensure(source,original);
-        newest(0);
-        var result=swap(source);
-        verify(result.Sidebar==SidebarResult.Pinned&&result.Before==ids[0]&&!result.SidebarFiltered,
-            "next switch follows activity on an older desktop task");
-        SharedHistory.Detach(target,original);
-        using(var client=open(source)){
-            CheckSidebarAfterStart(original,result);
-            verify(result.Sidebar==SidebarResult.Pinned,"post-launch confirmation agrees with the restarted index");
-            verify(FirstPinned(client)==ids[0]&&PlacementOf(original,ids[1]).Section=="","only the most recent managed task stays pinned");
-            client.Call("thread/section/move",new{threadId=ids[0],sectionId=(string)null},3);
-            CheckSidebarAfterStart(original,result);
-            verify(result.Sidebar==SidebarResult.Unconfirmed,"post-launch check never claims a placement that has disappeared");
+    static void WithIndex(string original,bool write,Action<IntPtr> action){
+        WithDatabase(original,"state_5.sqlite",write,action);
+    }
+    static IEnumerable<Map> List(Bridge client,object query){
+        var response=client.Call("thread/list",query,4);
+        var items=Json.Val(response,"data") as IList;
+        if(items==null)throw new IOException();
+        foreach(var item in items){
+            var t=item as Map;Guid id;
+            if(t==null||!Guid.TryParseExact(Json.Str(t,"id"),"D",out id))throw new IOException();
+            yield return t;
         }
-        verify(swap(source).Sidebar==SidebarResult.Unpinned&&PlacementOf(original,ids[0]).Section=="",
-            "a manual unpin remains in effect when switching again");
-        using(var client=open(source)){
-            client.Call("thread/section/move",new{threadId=ids[0],sectionId=PinnedSection},3);
+    }
+    static HashSet<string> Indexed(Bridge client,string[] ids,bool scoped){
+        var query=new{archived=false,limit=ids.Length,modelProviders=new string[0],useStateDbOnly=true,
+                      includedThreadIds=ids,currentAccountOnly=scoped};
+        var items=new HashSet<string>(List(client,query).Select(t=>Json.Str(t,"id")));
+        if(!items.IsSubsetOf(ids))throw new IOException();
+        return items;
+    }
+    const string PinnedSection="01984de2-8f74-7c91-a3b2-5c5e937cf318";
+    sealed class Placement {
+        internal string Id,Section,Entered,Position,Project;
+        internal string Stamp {
+            get{return Section==PinnedSection&&Entered!=""&&Position!=""?Id+" "+Entered+" "+Position:null;}
         }
-        var personal=PlacementOf(original,ids[0]).Stamp;
-        newest(1);
-        SharedHistory.Ensure(target,original);
-        verify(swap(target).Sidebar==SidebarResult.Pinned,"switch after a manual re-pin succeeds");
-        using(var client=open(target)){
-            verify(FirstPinned(client)==ids[1]&&PlacementOf(original,ids[0]).Stamp==personal,
-                "newest task comes before manual pins without rewriting them");
+    }
+    static Placement PlacementOf(string root,string id){
+        Placement found=null;
+        WithIndex(root,false,db=>{
+            var cols=Columns(db);
+            string project=cols.Contains("project_id")?"project_id":"NULL";
+            Sql(db,"SELECT thread_section_id,section_entered_at_ms,section_position,"+project+" FROM threads WHERE "+
+                UserRows(cols)+" AND source='vscode' AND id=?1 AND COALESCE(is_pinned,0)=0",s=>{
+                    found=new Placement{Id=id,Section=Text(s,0),Entered=Text(s,1),Position=Text(s,2),Project=Text(s,3)};
+                },id);
+        });
+        return found;
+    }
+    static string HistoryDigest(string original){
+        using(var sha=System.Security.Cryptography.SHA256.Create()){
+            var parts=new List<string>();
+            foreach(string name in new[]{"state_5.sqlite","state_5.sqlite-wal","thread_history_1.sqlite","thread_history_1.sqlite-wal"}){
+                string file=Path.Combine(original,name);
+                if(File.Exists(file))using(var stream=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+                    parts.Add(name+"="+Convert.ToBase64String(sha.ComputeHash(stream)));
+            }
+            return String.Join("|",parts);
         }
-        var opt=new SidebarSettings(file);
-        opt.Change(false,opt.Saved);
-        verify(swap(source).Sidebar==SidebarResult.Off&&PlacementOf(original,ids[0]).Stamp==personal&&
-            PlacementOf(original,ids[1]).Section==""&&new SidebarSettings(file).Saved==null,
-            "opt-out releases only the unchanged auto pin on next switch");
-        opt.Change(true,null);
-        string section;
-        using(var client=open(source)){
-            section=Json.Str(Json.Obj(client.Call("threadSection/create",new{name="Fixture"},3),"section"),"id");
-            client.Call("thread/section/move",new{threadId=ids[1],sectionId=section},3);
-        }
-        verify(swap(target).Sidebar==SidebarResult.Grouped&&section!=""&&PlacementOf(original,ids[1]).Section==section,
-            "custom section members stay in their chosen group");
-        newest(0);
-        verify(swap(source).Sidebar==SidebarResult.Pinned&&new SidebarSettings(file).Saved==null&&
-            PlacementOf(original,ids[0]).Stamp==personal,"pre-existing manual pins are never claimed by the manager");
-        using(var client=open(source)){
-            client.Call("thread/section/move",new{threadId=ids[0],sectionId=(string)null},3);
-            client.Call("thread/section/move",new{threadId=ids[1],sectionId=(string)null},3);
-        }
-        WithIndex(original,true,db=>Sql(db,"UPDATE threads SET source='cli' WHERE id=?1",null,ids[0]));
-        verify(BeforeSwitch(original)==ids[1],"newer terminal tasks do not displace desktop tasks");
-        WithIndex(original,true,db=>Sql(db,"UPDATE threads SET source='vscode' WHERE id=?1",null,ids[0]));
-        WithIndex(original,true,db=>Transaction(db,()=>{
-            Sql(db,"UPDATE threads SET preview='', first_user_message='' WHERE id=?1",null,ids[0]);
-        }));
-        verify(BeforeSwitch(original)==ids[1],"empty desktop drafts do not displace a saved user task");
-        WithIndex(original,true,db=>Sql(db,"UPDATE threads SET preview='test 0',first_user_message='test 0' WHERE id=?1",null,ids[0]));
-        var broken=new SidebarSettings(Path.Combine(file,"bad.txt"));
-        var failed=Prepare(target,original,homes,cli,ids[0],broken);
-        verify(failed.Verified&&failed.Sidebar==SidebarResult.Unconfirmed&&PlacementOf(original,ids[0]).Section=="",
-            "a failed settings write rolls back the new pin without invalidating index checks");
-        var epoch=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc);
-        long past=(long)(DateTime.UtcNow.AddMinutes(-20)-epoch).TotalMilliseconds;
-        WithIndex(original,true,db=>Sql(db,"UPDATE threads SET recency_at_ms=?1",null,past.ToString()));
-        var before=BeforeSwitch(original);
-        var late=Guid.NewGuid().ToString();
-        string fixture=Recent(original,false,2).Single(t=>t.Id==ids[0]).Path;
-        string lateFile=fixture.Replace(ids[0],late);
-        string bytes=File.ReadAllText(fixture).Replace(ids[0],late);
-        File.WriteAllText(lateFile,bytes);
-        verify(Absent(original,new[]{late}).Count==1&&before!=late,"final desktop task is on disk but missing from the pre-close snapshot");
-        var recovered=Prepare(target,original,homes,cli,before,new SidebarSettings(file));
-        verify(recovered.Verified&&recovered.Recovered>0&&recovered.Before==late&&recovered.Sidebar==SidebarResult.Pinned,
-            "first switch pins a newly flushed task even when the old snapshot chose another");
-        using(var client=open(target))
-            verify(FirstPinned(client)==late&&File.ReadAllText(lateFile)==bytes,"restarted native list keeps the delayed task and leaves its file intact");
     }
 }
 }

@@ -41,7 +41,7 @@ internal static partial class SessionIndex {
         if(task==null||String.IsNullOrEmpty(task.Id))return false;
         try{
             var valid=false;
-            WithIndex(original,false,db=>{
+            WithIndex(original,db=>{
                 var cols=Columns(db);
                 Sql(db,"SELECT rollout_path FROM threads WHERE id=?1 AND "+UserRows(cols),row=>{
                     var file=VerifiedFile(original,home,task.Id,Text(row,0));
@@ -62,36 +62,23 @@ internal sealed partial class Desk {
     bool tasksOpen,openingTask;
     int taskGeneration;
     HistoryCheck lastHistory;
-    SidebarSettings sidebarSettings;
 #if QA
     internal List<LocalTask> TaskFixture;
     internal void SimulateHistory(HistoryCheck report){ShowHistoryStatus(report);}
 #endif
     void InitTasks(){
-        string preference=null;
-#if !QA
-        preference=Path.Combine(Path.GetDirectoryName(LocalProfiles.Folder),"sidebar-pin.txt");
-#endif
-        sidebarSettings=new SidebarSettings(preference);
         var projects=Get<CheckBox>("KeepProjects");
-        string file=preference==null?null:Path.Combine(Path.GetDirectoryName(preference),"keep-projects.txt");
+        string file=null;
+#if !QA
+        file=Path.Combine(Path.GetDirectoryName(LocalProfiles.Folder),"keep-projects.txt");
+#endif
         projects.IsChecked=SessionIndex.KeepProjects(file);
         projects.Click+=delegate{
             bool enabled=projects.IsChecked==true;
             try{
                 WritePreference(file,enabled?"on":"off");
-                Notify(enabled?"下次切换将核对本机项目":"已关闭项目补齐，保留现有项目");
+                Notify(enabled?"下次切换只补齐目标侧栏缺少的本机项目":"已关闭项目补齐，保留现有项目");
             }catch{projects.IsChecked=!enabled;Notify("无法保存项目设置，已保留原值",true);}
-        };
-        var pin=Get<CheckBox>("PinLatest");
-        pin.IsChecked=sidebarSettings.Enabled;
-        pin.IsEnabled=sidebarSettings.Readable;
-        if(!pin.IsEnabled)pin.ToolTip="无法安全读取侧栏设置，已暂停自动置顶。";
-        pin.Click+=delegate{
-            try{
-                sidebarSettings.Change(pin.IsChecked==true,sidebarSettings.Saved);
-                Notify(sidebarSettings.Enabled?"下次切换将自动置顶最近的独立聊天":"下次切换将清理自动置顶，保留手动置顶");
-            }catch{pin.IsChecked=sidebarSettings.Enabled;Notify("未能保存置顶设置，已保留原值",true);}
         };
         var button=Btn("RecentTasks");
         button.Content=Label("clock","本机任务",Blue,12,15);
@@ -108,7 +95,7 @@ internal sealed partial class Desk {
     }
     void ShowHistoryStatus(HistoryCheck report){
         lastHistory=report;
-        var warn=!report.Verified||report.Missing.Count>0||report.Sidebar==SidebarResult.Unconfirmed||report.Projects.Warning;
+        var warn=!report.Verified||report.Projects.Warning;
         var hint=warn?"warn":"clock";
         Btn("RecentTasks").Content=Label(hint,"本机任务",warn?"#A65C10":Blue,12,15);
         Btn("RecentTasks").ToolTip=report.Summary+"\n可查看本机共享目录中其他账号的任务标题。";
@@ -149,7 +136,7 @@ internal sealed partial class Desk {
         var list=Get<StackPanel>("TasksList");
         list.Children.Clear();
         var report=lastHistory!=null&&activeProfiles.Contains(lastHistory.Home)?lastHistory:null;
-        string hint=report!=null&&report.Filtered.Count>0?"「账号筛选」表示按账号查找时不显示。":"分组内按最近活动时间排列。";
+        const string hint="分组内按最近活动时间排列。";
         Txt("TasksHint").Text=rows.Count==0?"共享索引里还没有本机任务。":
             "最近 "+rows.Count+" 个未归档任务，可能包含其他账号的记录。"+hint;
         if(report!=null&&report.Projects.Summary!="")Txt("TasksHint").Text=report.Projects.Summary+"\n"+Txt("TasksHint").Text;
@@ -182,7 +169,6 @@ internal sealed partial class Desk {
         bool gap=task.Empty;
         if(report!=null){
             if(task.Id==report.Before)info+="    切换前最近";
-            if(report.Filtered.Contains(task.Id))info+="    账号筛选";
             gap=gap||report.Missing.Contains(task.Id);
         }
         if(gap)info+="    索引待核对";

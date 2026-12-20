@@ -1,8 +1,6 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Text;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Map=System.Collections.Generic.Dictionary<string,object>;
@@ -47,7 +45,7 @@ internal static partial class SessionIndex {
         var path=stored.Replace('/','\\');
         return path.StartsWith(@"\\?\")?path.Substring(4):path;
     }
-    static string Resolve(string home,string original,string id,string stored){
+    static string Resolve(string home,string original,string id,string stored,bool sharedOnly=false){
         string path=LocalPath(stored);
         if(!path.StartsWith(home+"\\",StringComparison.OrdinalIgnoreCase))return null;
         string relative=path.Substring(home.Length+1);
@@ -57,7 +55,9 @@ internal static partial class SessionIndex {
         var file=Path.Combine(original,relative);
         if(!File.Exists(file))return null;
         for(string f=file;f!=original;f=Path.GetDirectoryName(f))if(!Plain(f))return null;
-        return Header(file,id)==null?null:file;
+        var meta=Header(file,id);
+        if(meta==null||(sharedOnly&&!Object.Equals(Json.Val(meta,"account_scoped"),false)))return null;
+        return file;
     }
     static Map Header(string file,string id){
         // 只核对元数据首行，绝不根据会话 ID 猜选同一会话的其他分支文件。
@@ -84,8 +84,8 @@ internal static partial class SessionIndex {
             }catch(ArgumentException){return null;}catch(InvalidOperationException){return null;}
         }
     }
-    static void WithIndex(string original,bool write,Action<IntPtr> action){
-        WithDatabase(original,"state_5.sqlite",write,action);
+    static void WithIndex(string original,Action<IntPtr> action){
+        WithDatabase(original,"state_5.sqlite",false,action);
     }
     static void WithDatabase(string original,string name,bool write,Action<IntPtr> action){
         string file=Path.Combine(original,name);
@@ -105,33 +105,6 @@ internal static partial class SessionIndex {
         Sql(db,"BEGIN IMMEDIATE",null);
         try{update();Sql(db,"COMMIT",null);}
         catch{try{Sql(db,"ROLLBACK",null);}catch{}throw;}
-    }
-    internal static int Normalize(string original,IEnumerable<string> homes,string attached=null){
-        if(!File.Exists(Path.Combine(original,"state_5.sqlite")))return 0;
-        var allowed=new List<string>();
-        foreach(var h in homes){
-            if(!Directory.Exists(h)||(!File.Exists(LocalProfiles.Marker(h))&&h!=attached))continue;
-            try{SharedHistory.Check(h,original);allowed.Add(h);}catch(Problem){}
-        }
-        if(allowed.Count==0)return 0;
-        var fixes=new List<string[]>();
-        WithIndex(original,true,db=>{
-            Sql(db,"SELECT id,rollout_path FROM threads WHERE archived=0 AND instr(rollout_path,?1)=0",
-                s=>{
-                    string id=Text(s,0),path=Text(s,1);
-                    foreach(var h in allowed){
-                        var canonical=Resolve(h,original,id,path);
-                        if(canonical==null)continue;
-                        fixes.Add(new[]{canonical,id,path});break;
-                    }
-                },original+"\\");
-            if(fixes.Count==0)return;
-            Transaction(db,()=>{
-                foreach(var change in fixes)
-                    Sql(db,"UPDATE threads SET rollout_path=?1 WHERE id=?2 AND rollout_path=?3 AND archived=0",null,change);
-            });
-        });
-        return fixes.Count;
     }
 }
 }

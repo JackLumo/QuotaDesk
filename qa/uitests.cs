@@ -237,7 +237,6 @@ internal static class UiTests {
         var items=Enumerable.Range(0,32).Select(i=>new LocalTask{Id=Guid.NewGuid().ToString(),
             Modified=1797608540000L-i*60000L,Name=i==0?"示例任务 · 项目计划":i==1?"":"本地测试任务 "+i}).ToList();
         var report=new HistoryCheck{Home=row.Home,Before=items[0].Id,Verified=true};
-        report.Filtered.Add(items[0].Id);
         items[0].Project=Guid.NewGuid().ToString();
         items[0].ProjectName="产品设计";
         items[3].Project=items[0].Project;
@@ -255,18 +254,15 @@ internal static class UiTests {
         Assert(panel.Visibility==Visibility.Collapsed&&tasks.Children.Count==0,"switch status never opens or renders task titles");
         Click(button);Pump(80);
         Test.Snap(d,"local-tasks",980,626);
-        var pin=(CheckBox)d.Win.FindName("PinLatest");
+        var policy=(TextBlock)d.Win.FindName("PreserveHistory");
         var keep=(CheckBox)d.Win.FindName("KeepProjects");
         Assert(keep.IsChecked==true&&keep.IsEnabled&&keep.ActualHeight>12,"local projects are protected by default");
         keep.IsChecked=false;keep.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
-        Assert(keep.IsChecked==false&&pin.IsChecked==true,"turning off project repair leaves the pin setting alone");
+        Assert(keep.IsChecked==false&&d.Win.FindName("PinLatest")==null,"disabling project display updates leaves no automatic pins");
         keep.IsChecked=true;keep.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
-        var corner=pin.TranslatePoint(new Point(pin.ActualWidth,pin.ActualHeight),panel);
-        Assert(pin.IsChecked==true&&pin.IsEnabled&&pin.Visibility==Visibility.Visible&&pin.ActualWidth>300&&pin.ActualHeight>12&&
-            corner.X<=panel.ActualWidth&&corner.Y<=panel.ActualHeight,"native sidebar pinning starts enabled inside the rendered panel");
-        pin.IsChecked=false;pin.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
-        Assert(pin.IsChecked==false,"native pinning can be disabled without opening a task");
-        pin.IsChecked=true;pin.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+        var corner=policy.TranslatePoint(new Point(policy.ActualWidth,policy.ActualHeight),panel);
+        Assert(policy.Text.Contains("不改写聊天索引")&&policy.Visibility==Visibility.Visible&&policy.ActualHeight>12&&
+            corner.X<=panel.ActualWidth&&corner.Y<=panel.ActualHeight,"read-only history policy fits the rendered panel");
         Assert(panel.Visibility==Visibility.Visible&&tasks.Children.Count==3&&HasText(tasks,items[0].Name)&&HasText(tasks,"独立聊天")&&
             HasText(tasks,items[0].ProjectName),"explicit task list separates standalone chats and projects with identical names");
         Assert(HasText(tasks.Children[0] as FrameworkElement,items[3].Name)&&!HasText(tasks.Children[0] as FrameworkElement,items[7].Name)&&
@@ -340,7 +336,11 @@ internal static class UiTests {
         Assert(item.Attempted==attempt&&item.Billing==billing&&item.Cards==cards&&!CanApply(u,item,list,utc),"manual timestamp, subscription, credits preserved and duplicates skipped");
         Click((Button)d.Win.FindName("GridMode"));
         var next=UsageEvent.Parse(SampleUsage(utc.AddSeconds(1),t+2400,t+70000));next.Short.Left=71;
+        Click(Find<Button>((Panel)d.Win.FindName("Tiles"),"DetailButton"));
         d.SimulateLocal(item,next);
+        Assert(HasText((Panel)d.Win.FindName("DetailItems"),"71%")&&
+               ((Grid)d.Win.FindName("DetailsPanel")).Visibility==Visibility.Visible,"open account dialog stays open and reflects live usage");
+        Click((Button)d.Win.FindName("CloseDetails"));
         Assert(HasText((Panel)d.Win.FindName("Tiles"),"71%"),"active card updated in place");
         var baseDir=Path.GetFullPath("qa-live-"+Guid.NewGuid().ToString("N"));
         var dir=Directory.CreateDirectory(Path.Combine(baseDir,"2031","01","12")).FullName;
@@ -383,6 +383,16 @@ internal static class UiTests {
         Assert(!CanApply(both,full,single,seenAt),"two clocks cannot predate launch");
         both.WindowOpened=epoch.AddSeconds(started-41);
         Assert(CanApply(both,full,single,seenAt),"two full windows start together after a 51 second shift");
+        var rounded=UsageEvent.Parse(SampleUsage(seenAt,started+18000,started+604800));
+        rounded.WindowOpened=both.WindowOpened;
+        rounded.Short.Left=97;rounded.Long.Left=100;
+        Assert(CanApply(rounded,full,single,seenAt),"first use updates 5h while the 7d percentage still rounds to 100");
+        Assert(CanApply(rounded,full,single,seenAt.AddMinutes(12)),"verified launch permits catch-up after a missed update");
+        Assert(!CanApply(rounded,full,single,seenAt.AddHours(5)),"catch-up never revives an expired window");
+        rounded.WindowOpened=seenAt.AddSeconds(1);
+        Assert(!CanApply(rounded,full,single,seenAt),"event cannot predate the current desktop session");
+        rounded.WindowOpened=both.WindowOpened;rounded.Short.Left=100;
+        Assert(rounded.Evaluate(full,single,seenAt)==UsageEvent.Decision.Ignore,"provisional unspent clocks do not show an incorrect warning");
         var duplicate=Fake(1);duplicate.Short=full.Short;duplicate.Long=full.Long;duplicate.Checked=full.Checked;
         Assert(!CanApply(both,full,new[]{full,duplicate},seenAt),"ambiguous simultaneous full windows rejected");
         duplicate.Checked=full.Checked.Value.AddMinutes(-1);
@@ -396,10 +406,23 @@ internal static class UiTests {
         d.LoadRows(new[]{prior});d.SimulateWindow(prior);
         d.TestPending(prior,firstUse,first);
         Assert(first.Short.Left==80.5&&first.LiveUtc==seenAt,"queued usage survives row replacement during billing");
+        var olderProfile=UsageEvent.Parse(SampleUsage(utc.AddSeconds(-1),t+2400,t+70000));
+        olderProfile.WindowOpened=utc;
+        Assert(!CanApply(olderProfile,item,list,utc),"events from before a profile switch cannot replace current usage");
         File.AppendAllText(file,SampleUsage(DateTime.UtcNow,t+2400,t+70000)+"\n");
         using(var caught=new ManualResetEvent(false))
         using(var watch=new QuotaWatch(baseDir,x=>caught.Set(),()=>{},DateTime.UtcNow.AddSeconds(-5))){
             Assert(caught.WaitOne(3500),"replay recent local event after watcher startup without another append");
+        }
+        using(var caught=new ManualResetEvent(false))
+        using(var watch=new QuotaWatch(baseDir,x=>caught.Set(),()=>{})){
+            watch.TestMissedChange();
+            var line=SampleUsage(DateTime.UtcNow.AddMilliseconds(5),t+2400,t+70000).Replace("\":","\": ");
+            File.AppendAllText(file,"  "+line+"\n"+new string('X',300000)+"\n");
+            watch.Rescan();watch.Rescan();
+            Assert(caught.WaitOne(3500),"local rescan handles missed notification, JSON whitespace and a large trailing record");
+            caught.Reset();watch.Rescan();
+            Assert(!caught.WaitOne(520),"rescan does not replay an unchanged file");
         }
     }
     static bool IsMonitor(Border marker){

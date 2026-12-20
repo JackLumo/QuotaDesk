@@ -10,26 +10,25 @@ namespace QuotaDesk {
 internal sealed class ProjectCheck {
     internal int Total,Added,Linked,Skipped,Kept;
     internal bool Enabled,Warning,Checked;
-    internal string Phase;
+    internal string Phase,Source,Target;
     internal readonly Dictionary<string,string> Aliases=new Dictionary<string,string>();
     internal readonly Dictionary<string,string> Members=new Dictionary<string,string>();
-    internal readonly HashSet<string> Visible=new HashSet<string>();
     internal readonly Dictionary<string,string> LegacyMembers=new Dictionary<string,string>();
     internal string Summary {
         get{
             if(!Enabled)return "";
             if(Warning)return "本机项目未完全核实（"+Phase+"）。";
-            if(Total==0)return "";
-            string text=Checked?"已核对 "+Kept+" 个本机项目。":"";
-            if(Added>0)text+="补齐 "+Added+" 个项目。";
-            if(Linked>0)text+="补齐 "+Linked+" 条聊天归属。";
+            if(Total==0)return "未查到已登记的本机项目。";
+            string text=Checked?"已核对 "+Kept+" 个本机项目的侧栏记录。":"";
+            if(Added>0)text+="补齐 "+Added+" 个侧栏项目。";
+            if(Linked>0)text+="补齐 "+Linked+" 条侧栏关联。";
             if(Skipped>0)text+="保留原状 "+Skipped+" 个。";
             return text;
         }
     }
     internal string Diagnostic {
         get{return " | 本机项目 "+(!Enabled?"关闭":Warning?"待核实":Checked?"已核对":"未核对")+
-            (Warning?" | 阶段 "+Phase:"")+" | 登记 "+Total+" | 匹配 "+Kept+" | 补齐 "+Added+" | 补归属 "+Linked+" | 跳过 "+Skipped;}
+            (Warning?" | 阶段 "+Phase:"")+" | 登记 "+Total+" | 匹配 "+Kept+" | 补齐 "+Added+" | 补显示关联 "+Linked+" | 跳过 "+Skipped;}
     }
 }
 
@@ -91,29 +90,17 @@ internal static partial class SessionIndex {
             +(cols.Contains("creator_account_id")?" AND COALESCE(creator_account_id,'')=''":"")
             +(cols.Contains("account_scoped")?" AND COALESCE(account_scoped,0)=0":"");
     }
-    static void CheckProjectScope(Bridge client,string original,HistoryCheck report){
-        var check=report.Projects;
-        var ids=new List<string>();
-        WithIndex(original,false,db=>{
-            var cols=Columns(db);
-            if(!cols.Contains("project_id")||Unscoped(cols)=="1")return;
-            Sql(db,"SELECT id FROM threads WHERE project_id IS NOT NULL AND "+UserRows(cols)+
-                " AND NOT ("+Unscoped(cols)+") LIMIT 20001",s=>{
-                    var id=Text(s,0);
-                    if(!check.Visible.Contains(id)&&!report.Filtered.Contains(id))ids.Add(id);
-                });
-        });
-        if(ids.Count>20000)return;
-        var watch=System.Diagnostics.Stopwatch.StartNew();
-        for(int i=0;i<ids.Count&&watch.ElapsedMilliseconds<1000;i+=100){
-            var batch=ids.Skip(i).Take(100).ToArray();
-            check.Visible.UnionWith(Indexed(client,batch,true));
-        }
+    static bool SharedTask(string original,ProjectCheck check,string id,string path,ref int budget){
+        if(budget--<=0)return false;
+        string home=check.Target;
+        if(!String.IsNullOrEmpty(check.Source)&&LocalPath(path).StartsWith(check.Source+"\\",StringComparison.OrdinalIgnoreCase))
+            home=check.Source;
+        return VerifiedFile(original,home,id,path,true)!=null;
     }
     static List<ProjectEntry> ReadProjects(string original,ProjectCheck check){
         var list=new List<ProjectEntry>();
         var lookup=new Dictionary<string,ProjectEntry>();
-        WithIndex(original,false,db=>{
+        WithIndex(original,db=>{
             Sql(db,"BEGIN",null);
             try{
                 Sql(db,"SELECT id,name,metadata,created_at_ms,updated_at_ms FROM projects ORDER BY position,id LIMIT 2049",s=>{
@@ -134,13 +121,15 @@ internal static partial class SessionIndex {
                         p.Roots.Add(LocalPath(Text(s,1)));
                     }
                 });
-                int n=0;
+                int n=0,budget=64;
                 var cols=Columns(db);
-                Sql(db,"SELECT id,project_id,("+Unscoped(cols)+") FROM threads WHERE project_id IS NOT NULL AND "+UserRows(cols)+" LIMIT 20001",s=>{
+                var order=cols.Contains("recency_at_ms")?" ORDER BY recency_at_ms DESC":"";
+                Sql(db,"SELECT id,project_id,("+Unscoped(cols)+"),rollout_path FROM threads WHERE project_id IS NOT NULL AND "+UserRows(cols)+order+" LIMIT 20001",s=>{
                     if(++n>20000)throw new InvalidDataException();
-                    if(Text(s,2)!="1"&&!check.Visible.Contains(Text(s,0)))return;
                     ProjectEntry p;Guid id;
-                    if(lookup.TryGetValue(Text(s,1),out p)&&Guid.TryParseExact(Text(s,0),"D",out id))p.Threads.Add(Text(s,0));
+                    if(!lookup.TryGetValue(Text(s,1),out p)||p.Blocked||!Guid.TryParseExact(Text(s,0),"D",out id))return;
+                    if(Text(s,2)=="1"||(!cols.Contains("account_scoped")&&SharedTask(original,check,Text(s,0),Text(s,3),ref budget)))
+                        p.Threads.Add(Text(s,0));
                 });
             }finally{Sql(db,"ROLLBACK",null);}
         });
@@ -162,12 +151,12 @@ internal static partial class SessionIndex {
             if(excluded.Contains(p.Id)||p.Legacy!=null&&excluded.Contains(p.Legacy))p.Blocked=true;
             if(p.Blocked)continue;
             p.Threads.RemoveWhere(t=>{
-                if(excluded.Contains(t)||store.OtherAssignments.Contains(t)&&!assignments.ContainsKey(t)||
-                    hosts.ContainsKey(t)&&Json.Str(hosts,t)!="local")return true;
+                if(excluded.Contains(t)||hosts.ContainsKey(t)&&Json.Str(hosts,t)!="local")return true;
                 if(!assignments.ContainsKey(t))return false;
                 var current=Json.Obj(assignments,t);
                 string key=Json.Str(current,"projectId");
-                return Json.Str(current,"projectKind")!="local"||excluded.Contains(key)||resolve(key)!=p.Id;
+                return Json.Str(current,"projectKind")!="local"||Json.Str(current,"projectOrigin")!=""||
+                    excluded.Contains(key)||resolve(key)!=p.Id;
             });
         }
         if(source){
@@ -208,6 +197,7 @@ internal static partial class SessionIndex {
             var link=pair.Value as Map;
             string id;
             if(store.Excluded.Contains(pair.Key)||Json.Str(hosts,pair.Key)!="local"||Json.Str(link,"projectKind")!="local"||
+                Json.Str(link,"projectOrigin")!=""||
                 !verified.TryGetValue(Json.Str(link,"projectId"),out id))continue;
             if(check.LegacyMembers.Count>=20000)throw new InvalidDataException();
             if(!local[id].Threads.Contains(pair.Key))check.LegacyMembers[pair.Key]=id;
@@ -216,15 +206,16 @@ internal static partial class SessionIndex {
     static void IncludeDesktopAssignments(string original,List<ProjectEntry> all,ProjectCheck check){
         if(check.LegacyMembers.Count==0)return;
         var eligible=all.Where(p=>!p.Blocked).ToDictionary(p=>p.Id);
-        WithIndex(original,false,db=>{
+        WithIndex(original,db=>{
             var cols=Columns(db);
-            Sql(db,"SELECT id,("+Unscoped(cols)+") FROM threads WHERE project_id IS NULL AND "+UserRows(cols)+" LIMIT 20000",s=>{
+            int budget=64;
+            Sql(db,"SELECT id,("+Unscoped(cols)+"),rollout_path FROM threads WHERE project_id IS NULL AND "+UserRows(cols)+" LIMIT 20000",s=>{
                 var thread=Text(s,0);
                 string id;
                 ProjectEntry p;
                 Guid value;
                 if(check.LegacyMembers.TryGetValue(thread,out id)&&eligible.TryGetValue(id,out p)&&
-                    (Text(s,1)=="1"||check.Visible.Contains(thread))&&Guid.TryParseExact(thread,"D",out value))p.Threads.Add(thread);
+                    (Text(s,1)=="1"||(!cols.Contains("account_scoped")&&SharedTask(original,check,thread,Text(s,2),ref budget)))&&Guid.TryParseExact(thread,"D",out value))p.Threads.Add(thread);
             });
         });
     }
@@ -285,14 +276,25 @@ internal static partial class SessionIndex {
     // 只补已登记的项目。缺少原生归属时要求旧侧栏的项目、目录和本机标记同时匹配。
     internal static void PrepareProjects(string original,string previous,HistoryCheck report,Func<bool> running){
         var check=report.Projects;
-        check.Enabled=true;
+        check.Enabled=true;check.Source=previous;check.Target=report.Home;
         try{
             check.Phase="共享索引";
-            if(String.Equals(original,report.Home,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException();
+            var target=Path.GetFullPath(report.Home).TrimEnd('\\');
+            if(String.Equals(Path.GetFullPath(original).TrimEnd('\\'),target,StringComparison.OrdinalIgnoreCase)||
+               (!String.IsNullOrEmpty(previous)&&String.Equals(Path.GetFullPath(previous).TrimEnd('\\'),target,StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException();
             SharedHistory.Check(report.Home,original);
             var all=ReadProjects(original,check);
             check.Total=all.Count;
-            if(all.Count==0){check.Checked=true;return;}
+            if(all.Count==0){
+                if(!String.IsNullOrEmpty(previous))ProjectStore(previous,store=>{
+                    var catalog=store.Object(ProjectList);
+                    if(catalog.Any(kv=>!ExternalProject(kv.Value as Map)&&!store.Excluded.Contains(kv.Key))){
+                        check.Warning=true;check.Phase="原项目未登记";
+                    }
+                });
+                return;
+            }
             check.Phase="关闭状态";
             if(running())throw new IOException();
             check.Phase="原项目归属";
@@ -304,7 +306,9 @@ internal static partial class SessionIndex {
                 IncludeDesktopAssignments(original,all,check);
             }
             check.Phase="目标配置";
+            if(running())throw new IOException();
             ProjectStore(report.Home,store=>MergeProjects(store,all,check),()=>!running());
+            if(check.Kept==0){check.Warning=true;check.Phase="无可确认的本机项目";}
         }catch{
             check.Warning=true;check.Added=0;check.Linked=0;check.Kept=0;
             check.Aliases.Clear();check.Members.Clear();
@@ -339,7 +343,7 @@ internal static partial class SessionIndex {
     }
     internal static void CheckProjectsAfterStart(string original,HistoryCheck report){
         var check=report.Projects;
-        if(!check.Enabled||check.Warning||check.Checked){check.Visible.Clear();check.LegacyMembers.Clear();return;}
+        if(!check.Enabled||check.Warning||check.Checked||check.Total==0){check.LegacyMembers.Clear();return;}
         check.Phase="启动后复查";
         for(int pass=0;pass<3;pass++){
             try{
@@ -348,7 +352,7 @@ internal static partial class SessionIndex {
             if(pass<2)System.Threading.Thread.Sleep(180);
         }
         check.Warning=!check.Checked;
-        check.Aliases.Clear();check.Members.Clear();check.Visible.Clear();check.LegacyMembers.Clear();
+        check.Aliases.Clear();check.Members.Clear();check.LegacyMembers.Clear();
     }
 }
 }

@@ -15,8 +15,8 @@ using System.Globalization;
 
 [assembly:AssemblyTitle("QuotaDesk（额度管家）")]
 [assembly:AssemblyProduct("QuotaDesk（额度管家）")]
-[assembly:AssemblyVersion("1.9.5.0")]
-[assembly:AssemblyFileVersion("1.9.5.0")]
+[assembly:AssemblyVersion("1.9.6.0")]
+[assembly:AssemblyFileVersion("1.9.6.0")]
 
 namespace QuotaDesk {
 internal sealed partial class Desk {
@@ -142,18 +142,12 @@ internal sealed partial class Desk {
                         SharedHistory.Ensure(home,LocalProfiles.Default);
                         previous=SessionIndex.BeforeSwitch(LocalProfiles.Default);
                     },
-                        LocalProfiles.DetachInactive,home=>{
-                            history=SessionIndex.Prepare(home,LocalProfiles.Default,homes,cli,previous,sidebarSettings,previousHome,keepProjects);
-                            if(keepProjects){
-                                progress("正在核对本机项目和聊天归属…");
-                                SessionIndex.PrepareProjects(LocalProfiles.Default,previousHome,history,host.Running);
-                            }
-                        }).Run(target,token,progress,commit);
+                    null,home=>{
+                        if(keepProjects)progress("正在核对本机项目的侧栏显示…");
+                        history=SessionIndex.InspectForSwitch(home,LocalProfiles.Default,previous,previousHome,keepProjects,host.Running);
+                    }).Run(target,token,progress,commit);
                 if(history==null)return result;
                 SessionIndex.CheckProjectsAfterStart(LocalProfiles.Default,history);
-                SessionIndex.CheckSidebarAfterStart(LocalProfiles.Default,history);
-                if(!LocalProfiles.ReleaseUnused(homes,target.Home))
-                    result="部分旧目录仍联接，已保留原路径。"+result;
                 if(host.Forced)result="已自动结束驻留进程。"+result;
                 return history.Summary+" "+result;
             });
@@ -176,7 +170,7 @@ internal sealed partial class Desk {
         if(multiple)prompt="连续授权会逐个打开官方登录页，每次请核对不同的账号。";
         if(!again&&Confirm(prompt+"\n\n请在浏览器中核对账号。成功后会查一次额度、重置卡及 Plus 本期日期，订阅信息仅向 chatgpt.com 查询。添加下一个账号时，请在官网选择其他账号。\n\n请勿把 2FA 密钥或恢复码交给本工具。","授权一个账号",MessageBoxButton.OKCancel,MessageBoxImage.Information)!=MessageBoxResult.OK)return;
         try {
-            if(existing!=null)LocalProfiles.DetachHistory(existing.Home);
+            if(existing!=null)LocalProfiles.TryDetachHistory(existing.Home,LocalProfiles.Default);
             var e=existing??Profiles.Add(real.Count==0?1:real.Max(r=>r.Index)+1);
             if(existing==null)real.Add(e);chain=multiple;Get<TextBox>("Search").Clear();
             Get<ComboBox>("Filter").SelectedIndex=0;
@@ -186,9 +180,13 @@ internal sealed partial class Desk {
     async void Remove(Entry e) {
         if(busy||!real.Contains(e))return;
         if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home)){Say("此账号仍在桌面使用中，请先切换至其他账号或完全退出。");return;}
-        if(Confirm("退出本工具中的 "+e.Title(Get<CheckBox>("Mask").IsChecked==true)+" 并移除这一行？\n该配置将不能用于桌面切换。本机原登录和会话文件保留。","退出授权",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(Confirm("退出本工具中的 "+e.Title(Get<CheckBox>("Mask").IsChecked==true)+" 并移除这一行？\n该配置将不能用于桌面切换。保留原登录、会话文件和任务仍需使用的目录联接。","退出授权",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         active=new CancellationTokenSource();var token=active.Token;Draw();Say("正在退出该账号…");
-        try{await Task.Run(()=>Profiles.Remove(e,Official.Find(),token));real.Remove(e);Say("已移除该账号。");}
+        try{
+            bool detached=await Task.Run(()=>Profiles.Remove(e,Official.Find(),token));
+            real.Remove(e);
+            Say(detached?"已移除该账号。":"已退出并移除账号。为保留任务访问路径，原目录联接仍在，请勿删除。");
+        }
         catch(Problem issue){Say(issue.Message);}catch{Say("未能确认退出，已保留此行。请重新刷新后再试。");}finally{Finish();}
     }
     void Finish(){

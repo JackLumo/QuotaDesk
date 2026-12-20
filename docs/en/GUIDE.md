@@ -1,18 +1,18 @@
-# QuotaDesk 1.9.5 · User guide
+# QuotaDesk 1.9.6 · User guide
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <strong>English</strong> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/SECURITY.md)
 
-Version 1.9.5 checks recent task IDs against local files and the shared index. It corrects verified paths and fills missing previews without rewriting conversations, account ownership or project assignments. Local quota sync can replay up to 90 seconds of events.
+Save your work and wait for tasks to finish before switching. QuotaDesk 1.9.6 reuses the local sessions and checks the task index in read-only mode. It leaves chat files, previews, paths, project membership and pins intact.
 
 ## Find local projects and recent chats after a switch
 
-Save your work and select **切换并重启**. After the old window closes, QuotaDesk checks newly saved tasks and fills gaps in the local project list and chat assignments using verified project IDs from the shared index. Existing names, order, manual pins and custom sections take priority. Projects that share a folder stay separate.
+Each profile has its own sidebar. The option under **本机任务 → 切换时补齐目标侧栏缺少的本机项目** is on by default. With Codex stopped, QuotaDesk checks registered local projects in the shared index and adds missing display entries to the target profile. Existing names and order take priority.
 
-Expand the original project in the Codex sidebar. On supported versions, the latest standalone chat appears under **Pinned**. QuotaDesk only removes a previous automatic pin if its position is unchanged. If you unpin it, the next switch respects that choice. No chat opens and no message is sent automatically.
+Turn this off to leave all project display settings untouched during a switch. Existing sections and pins stay in place. You can remove pins left by earlier versions in Codex. Switching does not open chats or send messages.
 
-The two switches at the bottom of **本机任务** default to on and apply on the next switch. This panel groups up to 32 recent unarchived tasks by project. Checks cover local records. Account filters, collapsed sections, unsaved files or client display issues can still hide tasks. Cloud, remote, pending deletion, missing and conflicting projects are skipped.
+Codex controls visibility. Check collapsed sections and account filters. Cloud, remote, pending removal, missing-folder and conflicting projects are skipped. Switching cannot restore missing files or unsaved tasks.
 
 ## Upgrade and removal
 
@@ -26,7 +26,7 @@ The two switches at the bottom of **本机任务** default to on and apply on th
 
 Extract the ZIP, close any older copy of 余量 or 额度管家, and double-click `QuotaDesk（额度管家）.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
 
-Version 1.9.5 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
+Version 1.9.6 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
 
 ## Read the dashboard
 
@@ -39,9 +39,9 @@ Version 1.9.5 uses a light theme and Chinese labels. Select **添加账号** to 
 
 ## Refresh usage
 
-**本地同步** (Local sync) starts enabled. Use the bottom-left control to pause or resume it. When Codex appends usage events to local session files, QuotaDesk checks for a unique window, matching plan and compatible reset times. Only the matching account's usage and reset times change. The display shows 本地 and a timestamp. Updates wait while a details dialog is open.
+**本地同步** (Local sync) — Local sync starts enabled. When Codex records matching usage, the list, cards and open details show the current profile’s five-hour and seven-day balances and reset times. Five-hour usage can change while the week still reads 100%. Other profiles, subscription dates and credits rely on online refresh.
 
-Local sync makes no additional network request. Other accounts, plan dates, credits and account status keep the last online result. If no event matches, the previous numbers remain. Hover over **本地同步 · 等待** for the reason. Restarting loads the last online data and waits for new events.
+Local sync makes no network requests. It watches for file changes, checks recent files every 12 seconds and checks older active sessions about once a minute. On startup it loads the encrypted cache and checks unexpired events since the current window opened, up to six hours back. Missing or ambiguous events leave existing values in place. Hover over **本地同步 · 等待** for details or refresh the row manually.
 
 **手动刷新** (Manual refresh) checks one row, **刷新筛选结果** checks filtered accounts and **刷新全部** checks all accounts. Up to six usage checks can run at once, with visible rows prioritized. Results appear as they arrive. Plus dates are retrieved separately. **取消** stops pending work, but requests already sent can still consume data.
 
@@ -62,7 +62,7 @@ Adding an account or switching successfully checks the target once, even with th
 
 Only use profiles that are allowed to share conversations. Directory junctions can point to the original sessions and archives. A process-specific `CODEX_SQLITE_HOME` can share the original local index. Continuing, archiving or deleting a chat can affect the original. Continuing can send earlier context under another account. Cloud access, extensions and preferences may differ. Restoration of every tab or conversation is not guaranteed.
 
-QuotaDesk stops if the target contains conflicting sessions, unexpected links or a custom database location. Junctions may remain after a restart. Use **••• → 断开本机历史目录联接** to unlink without deleting original conversations. **退出并移除** checks for active use and detaches links before signing out. Do not recursively delete, upload or back up the full QuotaDesk profile directory. Avoid running an older version against the same profile.
+QuotaDesk stops if the target contains conflicting sessions, unexpected links or a custom database location. Only use profiles allowed to share history. Switching leaves existing session junctions in place. **断开本机历史目录联接** protects paths that tasks still reference. When removing an account, the app marks the profile as removed in place if a junction is still needed. Keep that directory so existing tasks can open. Do not recursively delete or upload a profile directory.
 
 ## Understand status messages
 

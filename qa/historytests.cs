@@ -14,13 +14,6 @@ internal static class HistoryTests {
     public static void Run(){
         string root=Folder(Directory.GetCurrentDirectory(),"ht-"+Guid.NewGuid().ToString("N").Substring(0,12));
         SessionIndex.CheckProjectFixtures(root,Assert);
-        var pref=Path.Combine(root,"sidebar-pin.txt");
-        var prefs=new SidebarSettings(pref);
-        Assert(prefs.Readable&&prefs.Enabled&&prefs.Saved==null&&!File.Exists(pref),"native pin is opt-out without a startup write");
-        prefs.Change(false,null);
-        Assert(!new SidebarSettings(pref).Enabled,"pin opt-out survives app restart");
-        File.WriteAllText(pref,"on invalid 1234 3");
-        Assert(!new SidebarSettings(pref).Readable&&!new SidebarSettings(pref).Enabled,"invalid pin marker never authorizes changes");
         string home=Folder(root,"original fixture"),managed=Folder(root,"资料 01"),alternate=Folder(root,"other");
         string s=Path.Combine(managed,"sessions"),a=Path.Combine(managed,"archived_sessions");
         Assert(Refused(()=>SharedHistory.Ensure(managed,home))&&!Directory.EnumerateFileSystemEntries(home).Any(),"missing default sessions safely rejected");
@@ -58,9 +51,9 @@ internal static class HistoryTests {
         SharedHistory.Ensure(managed,home);
         try{
             SessionIndex.CheckFixture(managed,home,Assert);
-            var audit=SessionIndex.Prepare(managed,home,new[]{managed},System.Reflection.Assembly.GetExecutingAssembly().Location,null);
-            Assert(!audit.Verified&&audit.Missing.Count==2&&File.ReadAllText(Path.Combine(managed,"list-seen.txt"))==home,
-                   "empty list cannot pass as a successful reconciliation when two tasks are expected");
+            var audit=SessionIndex.InspectForSwitch(managed,home,null,null,false,()=>false);
+            Assert(!audit.Verified&&audit.Empty==2&&audit.UnconfirmedFiles==1&&!audit.Projects.Enabled,
+                   "read-only audit flags empty previews and mismatched task files without starting a server");
             Assert(Linked(s)&&Linked(a)&&File.ReadAllText(Path.Combine(a,"old.txt"))=="synthetic archive","empty managed directories linked, including archive");
             File.WriteAllText(cfg,"sqlite_home = 'override'\n");
         }finally{SharedHistory.Detach(managed,home);}
@@ -109,33 +102,35 @@ internal static partial class SessionIndex {
                 verify(List(initial,new{limit=32,modelProviders=new string[0],useStateDbOnly=false}).Count()==2&&
                     Indexed(initial,ids,false).SetEquals(new[]{ids[0]}),"scan sees both tasks while the indexed view drops the new one");
             }
-            var settingsPath=Path.Combine(root,"sidebar-pin.txt");
-            var sidebar=new SidebarSettings(settingsPath);
-            var result=Prepare(target,original,homes,cli,ids[1],sidebar);
-            verify(result.Verified&&result.Repaired==1&&result.Missing.Count==0,"first switch restores latest task in indexed view");
-            verify(result.Filtered.SetEquals(new[]{ids[1]}),"current-account filtering is distinct from index loss");
-            verify(result.Sidebar==SidebarResult.Pinned&&result.SidebarFiltered&&result.Before==ids[1],"first switch pins the repaired latest desktop task and reports scoped filtering");
-            verify(!result.Diagnostic.Contains(ids[1])&&!result.Diagnostic.Contains(root)&&!result.Summary.Contains(ids[1]),"sidebar status contains no title, path or task ID");
-            SharedHistory.Detach(source,original);
+            var before=HistoryDigest(original);
+            var result=InspectForSwitch(target,original,ids[1],source,false,()=>false);
+            verify(!result.Verified&&result.Empty==1&&result.Missing.Count==0&&result.UnconfirmedFiles==0,
+                "an empty preview is reported without guessing or rewriting it");
+            verify(!result.Diagnostic.Contains(ids[1])&&!result.Diagnostic.Contains(root)&&!result.Summary.Contains(ids[1]),
+                "diagnostics contain no title, path or task ID");
+            verify(HistoryDigest(original)==before&&!ReadyToDetach(original,source),"switch leaves the original index and linked paths intact");
+            verify(!File.Exists(Path.Combine(target,DesktopJson))&&!File.Exists(Path.Combine(target,DesktopState)),
+                "strict switch does not create sidebar files");
+            WithIndex(original,true,db=>Sql(db,"UPDATE threads SET preview='synthetic preview',rollout_path=?1 WHERE id=?2",null,names[1],ids[1]));
             using(var after=new Bridge(cli,target,stop,HomeMode.History,original)){
-                verify(FirstPinned(after)==ids[1],"a fresh app-server reads the latest task first in the native Pinned section");
-                verify(!List(after,new{sectionId=PinnedSection,currentAccountOnly=true,limit=8,useStateDbOnly=true,
-                    sortKey="section_position",modelProviders=new string[0]}).Any(),"scoped discovery stays in force after a pin");
-                verify(Indexed(after,ids,false).SetEquals(ids),"both tasks survive disconnection of old profile");
-                var read=after.Call("thread/read",new{threadId=ids[1],includeTurns=false},4);
-                verify(Json.Str(Json.Obj(read,"thread"),"id")==ids[1],"read original task by ID without resuming it");
+                verify(Indexed(after,ids,false).SetEquals(ids),"native server retains both indexed tasks");
+                verify(Indexed(after,ids,true).SetEquals(new[]{ids[0]}),"native account-only filters remain in force");
+                var entry=after.Call("thread/read",new{threadId=ids[1],includeTurns=false},4);
+                verify(Json.Str(Json.Obj(entry,"thread"),"id")==ids[1],"read original task by ID without resuming it");
             }
-            string initialStamp=sidebar.Saved;
-            var again=Prepare(target,original,homes,cli,ids[1],new SidebarSettings(settingsPath));
-            verify(again.Repaired==0&&again.Sidebar==SidebarResult.Pinned&&initialStamp!=null&&
-                PlacementOf(original,ids[1]).Stamp==initialStamp,"repeat switch preserves preview, placement and timestamps");
-            CheckPinChanges(verify,original,homes,cli,ids,settingsPath);
-            CheckOfficialProjects(verify,original,homes,cli,settingsPath);
+            WithIndex(original,true,db=>Sql(db,"UPDATE threads SET recency_at_ms=2000000000000 WHERE id=?1",null,ids[0]));
+            CheckOfficialProjects(verify,original,homes,cli);
+            foreach(var h in homes){
+                bool ready=ReadyToDetach(original,h);
+                bool detached=LocalProfiles.TryDetachHistory(h,original);
+                verify(detached==ready&&Recent(original,false,8).All(t=>File.Exists(t.Path)),
+                    "only unreferenced junctions can be detached after returning to earlier profiles");
+            }
         }finally{
             foreach(var h in homes)SharedHistory.Detach(h,original);
         }
-        verify(Recent(original,false,8).All(t=>File.Exists(t.Path))&&File.ReadAllText(names[1])==contents[1]&&File.ReadAllText(names[0])==contents[0],
-            "original data stays readable and unchanged after both junctions are detached");
+        verify(File.ReadAllText(names[1])==contents[1]&&File.ReadAllText(names[0])==contents[0],
+            "original session files remain byte-identical after fixture cleanup");
     }
     internal static void CheckFixture(string profile,string original,Action<bool,string> verify){
         string dbFile=Path.Combine(original,"state_5.sqlite");
@@ -154,17 +149,23 @@ internal static partial class SessionIndex {
             Sql(db,"CREATE TABLE threads(id TEXT PRIMARY KEY,rollout_path TEXT,archived INTEGER,title TEXT)",null);
             Sql(db,"INSERT INTO threads VALUES(?1,?2,0,'keep')",null,id,@"\\?\"+Path.Combine(profile,name));
             Sql(db,"INSERT INTO threads VALUES(?1,?2,0,'skip')",null,wrong,Path.Combine(profile,invalid));
-            verify(Normalize(original,new[]{profile})==1,"first switch repairs only matching session metadata");
+            var before=HistoryDigest(original);
+            var audit=InspectForSwitch(profile,original,id,null,false,()=>false);
+            verify(!audit.Verified&&audit.UnconfirmedFiles==1&&audit.Missing.Count==0,"invalid file metadata never passes the task check");
             string path="",title="",bad="";
             Sql(db,"SELECT rollout_path,title FROM threads WHERE id=?1",s=>{path=Text(s,0);title=Text(s,1);},id);
             Sql(db,"SELECT rollout_path FROM threads WHERE id=?1",s=>bad=Text(s,0),wrong);
-            verify(path==src&&title=="keep"&&File.ReadAllText(src)==meta&&bad==Path.Combine(profile,invalid),
-                "canonical path survives alias removal without changing title or transcript");
-            verify(Normalize(original,new[]{profile})==0,"repeated history reconciliation does not rewrite rows");
-            verify(!ReadyToDetach(original,profile),"mismatched metadata keeps the previous directory linked");
-            Sql(db,"UPDATE threads SET archived=1 WHERE id=?1",null,wrong);
-            verify(ReadyToDetach(original,profile),"archived mismatch does not block verified tasks");
-            Sql(db,"UPDATE threads SET archived=0 WHERE id=?1",null,wrong);
+            verify(path==@"\\?\"+Path.Combine(profile,name)&&title=="keep"&&File.ReadAllText(src)==meta&&bad==Path.Combine(profile,invalid),
+                "paths, titles and transcript bytes stay identical");
+            verify(HistoryDigest(original)==before,"task index bytes stay unchanged");
+            verify(!ReadyToDetach(original,profile),"active references keep the previous directory linked");
+            Sql(db,"UPDATE threads SET archived=1",null);
+            verify(!ReadyToDetach(original,profile)&&!LocalProfiles.TryDetachHistory(profile,original)&&
+                File.Exists(Path.Combine(profile,name)),"archived references also protect the junction");
+            Profiles.Retire(profile,false);
+            verify(Profiles.Retired(profile)&&File.Exists(Path.Combine(profile,name)),
+                "a removed account can leave the original session path usable without renaming its parent");
+            Sql(db,"UPDATE threads SET archived=0",null);
             var entry=new LocalTask{Id=id,Path=src};
             verify(CanOpen(original,profile,entry),"task link requires the selected physical file and matching ID");
             entry.Path=invalid;
@@ -177,28 +178,9 @@ internal static partial class SessionIndex {
             Sql(db,"ALTER TABLE threads ADD COLUMN first_user_message TEXT DEFAULT 'saved'",null);
             Sql(db,"ALTER TABLE threads ADD COLUMN thread_source TEXT DEFAULT 'user'",null);
             Sql(db,"ALTER TABLE threads ADD COLUMN updated_at INTEGER DEFAULT 1",null);
-            var pending=Recent(original,false,8);
-            var files=new[]{new System.Collections.Generic.Dictionary<string,object>{
-                {"id",id},{"preview","verified preview"},{"path",Path.Combine(profile,name)}}};
-            verify(RepairEmpty(original,profile,pending,files)==1,"only verified files can seed a missing preview");
-            string sample="",source="";
-            Sql(db,"SELECT preview,thread_source,title FROM threads WHERE id=?1",s=>{
-                sample=Text(s,0);source=Text(s,1);title=Text(s,2);
-            },id);
-            verify(sample=="verified preview"&&source=="user"&&title=="keep"&&File.ReadAllText(src)==meta,"repair preserves title, role and original bytes");
-            verify(RepairEmpty(original,profile,pending,files)==0,"repeated repair leaves existing preview untouched");
-            Sql(db,"UPDATE threads SET preview=NULL WHERE id=?1",null,id);
-            files[0]["path"]=invalid;
-            verify(RepairEmpty(original,profile,pending,files)==1,"unrelated file cannot supply preview");
-            Sql(db,"SELECT preview FROM threads WHERE id=?1",s=>sample=Text(s,0),id);
-            verify(sample=="saved","verified indexed first message is the fallback");
-            Sql(db,"UPDATE threads SET preview=NULL,archived=1 WHERE id=?1",null,id);
-            verify(RepairEmpty(original,profile,pending,files)==0,"concurrent archive wins");
-            Sql(db,"UPDATE threads SET archived=0,thread_source='subagent' WHERE id=?1",null,id);
-            verify(RepairEmpty(original,profile,pending,files)==0,"non-user rows never become visible by repair");
-            Sql(db,"UPDATE threads SET thread_source='user',first_user_message='' WHERE id=?1",null,id);
-            verify(RepairEmpty(original,profile,pending,files)==0,"empty draft is not fabricated");
-            Sql(db,"UPDATE threads SET preview='current' WHERE id=?1",null,id);
+            var stamp=HistoryDigest(original);
+            var pending=InspectForSwitch(profile,original,id,null,false,()=>false);
+            verify(pending.Empty==2&&HistoryDigest(original)==stamp,"even an available first message is never copied into a preview");
             string extra=Guid.NewGuid().ToString();
             string extraFile=Path.Combine(original,folder+"rollout-2031-01-12T15-00-00-"+extra+".jsonl");
             var today=new DateTime(2031,1,12);

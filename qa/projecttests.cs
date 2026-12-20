@@ -32,6 +32,23 @@ internal static partial class SessionIndex {
         PrepareProjects(original,previous,report,running??(()=>false));
         return report;
     }
+    // 单独读取桌面端使用的字段，避免读写两端共用错误的键名而误报成功。
+    static void VerifyDesktopLayout(string home,string nativeId,string key,string thread,Action<bool,string> verify){
+        WithDatabase(home,".codex-global-state.sqlite",false,db=>{
+            var raw=new Map();
+            Sql(db,"SELECT key,value FROM settings WHERE scope='global' AND key IN ('local-projects','project-order',"+
+                "'app-server-project-id-by-legacy-project-id-by-host','thread-project-assignments','thread-project-membership-host-ids')",
+                s=>raw.Add(Text(s,0),ProjectJson().DeserializeObject(Text(s,1))));
+            var project=Json.Obj(Json.Obj(raw,"local-projects"),key);
+            var ids=Json.Obj(Json.Obj(raw,"app-server-project-id-by-legacy-project-id-by-host"),"local:"+home);
+            var order=Json.Val(raw,"project-order") as IList;
+            var assignment=Json.Obj(Json.Obj(raw,"thread-project-assignments"),thread);
+            verify(raw.Count==5&&Json.Str(project,"id")==key&&order!=null&&order.Contains(key)&&Json.Str(ids,key)==nativeId&&
+                Json.Str(assignment,"projectId")==key&&Json.Str(assignment,"projectKind")=="local"&&
+                Json.Str(Json.Obj(raw,"thread-project-membership-host-ids"),thread)=="local",
+                "independent desktop lookup reads catalog, order, host mapping and thread membership at the expected keys");
+        });
+    }
     internal static void CheckProjectFixtures(string root,Action<bool,string> verify){
         var pref=Path.Combine(root,"keep-projects.txt");
         verify(KeepProjects(pref)&&!File.Exists(pref),"project recovery defaults on without writing preferences");
@@ -68,11 +85,12 @@ internal static partial class SessionIndex {
         File.WriteAllText(Path.Combine(previous,DesktopJson),legacy);
         DesktopFixture(target,new Map{
             {OwnerKey,owner},{other,new Map{{"other-project","private"}}},{"theme","day"},
-            {key(ProjectOrder),new[]{"existing"}},{key(ProjectList),new Map{{"existing",new{id="existing",name="Cloud",chatGptBacking="held"}}}},
+            {ProjectOrder,new[]{"existing"}},{ProjectList,new Map{{"existing",new{id="existing",name="Cloud",chatGptBacking="held"}}}},
+            {key(ProjectList),new Map{{"obsolete","untouched"}}},{key(ProjectOrder),new[]{"obsolete"}},
             {key(PendingDeletes),new Map{{"local:"+target,new Map{{projects[3],true}}}}},
-            {key(Standalone),new[]{tasks[3]}},{key(MemberHosts),new Map{{tasks[4],"ssh"}}},
-            {key(Memberships),new Map{{tasks[5],new{projectKind="local",projectId="existing"}}}},
-            {OutputFolders,new Map{{tasks[8],two}}}
+            {Standalone,new[]{tasks[3]}},{MemberHosts,new Map{{tasks[4],"ssh"}}},
+            {Memberships,new Map{{tasks[5],new{projectKind="local",projectId="existing"}}}},
+            {key(OutputFolders),new Map{{tasks[8],two}}}
         });
         SharedHistory.Ensure(target,original);
         try{
@@ -100,26 +118,29 @@ internal static partial class SessionIndex {
                     "archived, child, agent, remote, unassigned and previously grouped tasks are untouched");
             });
             WithDatabase(target,DesktopState,false,db=>verify(ReadSetting(db,OwnerKey)=="\""+owner+"\""&&ReadSetting(db,"theme")=="\"day\""&&
-                ReadSetting(db,other)=="{\"other-project\":\"private\"}"&&ReadSetting(db,ProjectList)==null,
-                "only the active owner receives project settings"));
+                ReadSetting(db,other)=="{\"other-project\":\"private\"}"&&ReadSetting(db,key(ProjectList))=="{\"obsolete\":\"untouched\"}"&&
+                ReadSetting(db,key(ProjectOrder))=="[\"obsolete\"]"&&ReadSetting(db,key(ProjectIds))==null&&
+                ReadSetting(db,key(Memberships))==null&&ReadSetting(db,key(MemberHosts))==null,
+                "desktop catalog writes never modify owner-specific records or obsolete keys"));
+            VerifyDesktopLayout(target,id,id,tasks[0],verify);
             verify(File.ReadAllText(stale)=="outside of sqlite"&&File.ReadAllText(Path.Combine(previous,DesktopJson))==legacy,
                 "SQLite wins over stale JSON and leaves the source untouched");
             var old=File.ReadAllBytes(backup);
             var raw=ProtectedData.Unprotect(old,null,DataProtectionScope.CurrentUser);
             var map=ProjectJson().Deserialize<Map>(Encoding.UTF8.GetString(raw));
-            verify(!Encoding.UTF8.GetString(old).Contains("existing")&&map.ContainsKey(key(ProjectList))&&map.Count==5&&!map.ContainsKey("theme"),
+            verify(!Encoding.UTF8.GetString(old).Contains("existing")&&map.ContainsKey(ProjectList)&&map.Count==5&&!map.ContainsKey("theme"),
                 "encrypted backup contains only modified values");
             var again=StageProjects(original,previous,target);
             verify(again.Projects.Added==0&&again.Projects.Linked==0&&again.Projects.Kept==1&&old.SequenceEqual(File.ReadAllBytes(backup)),
                 "repeating a switch is a no-op for correct project state");
-            WithDatabase(target,DesktopState,true,db=>Sql(db,"UPDATE settings SET value='[]' WHERE key=?1",null,key(ProjectOrder)));
+            WithDatabase(target,DesktopState,true,db=>Sql(db,"UPDATE settings SET value='[]' WHERE key=?1",null,ProjectOrder));
             CheckProjectsAfterStart(original,again);
             verify(again.Projects.Warning&&!again.Projects.Checked,"a lost project order after launch cannot be reported as verified");
             WithDatabase(target,DesktopState,true,db=>Sql(db,"PRAGMA user_version=2",null));
             verify(StageProjects(original,previous,target).Projects.Warning&&old.SequenceEqual(File.ReadAllBytes(backup)),"unknown settings versions are left untouched");
             WithDatabase(target,DesktopState,true,db=>{
                 Sql(db,"PRAGMA user_version=1",null);
-                Sql(db,"UPDATE settings SET value='broken' WHERE key=?1",null,key(ProjectList));
+                Sql(db,"UPDATE settings SET value='broken' WHERE key=?1",null,ProjectList);
             });
             verify(StageProjects(original,previous,target).Projects.Warning&&old.SequenceEqual(File.ReadAllBytes(backup)),"invalid project JSON is never replaced");
         }finally{SharedHistory.Detach(target,original);}
@@ -180,7 +201,7 @@ internal static partial class SessionIndex {
         var interrupted=TestDir(root,"interrupted");
         DesktopFixture(interrupted,new Map{{"theme","unchanged"}});
         int calls=0;
-        var canceled=StageProjects(original,previous,interrupted,()=>++calls==3);
+        var canceled=StageProjects(original,previous,interrupted,()=>++calls==4);
         WithDatabase(interrupted,DesktopState,false,db=>verify(canceled.Projects.Warning&&ReadSetting(db,ProjectList)==null&&
             ReadSetting(db,ProjectOrder)==null&&ReadSetting(db,"theme")=="\"unchanged\"","late restart rolls back all project writes atomically"));
         var locked=TestDir(root,"all-skipped");
@@ -189,7 +210,7 @@ internal static partial class SessionIndex {
             {PendingDeletes,new Map{{"local:"+locked,projects.ToDictionary(k=>k,k=>(object)true)}}}
         });
         var skipped=StageProjects(original,previous,locked);
-        verify(skipped.Projects.Kept==0&&skipped.Projects.Skipped==8&&!File.Exists(Path.Combine(locked,"quotadesk-projects.bak")),
+        verify(skipped.Projects.Warning&&skipped.Projects.Kept==0&&skipped.Projects.Skipped==8&&!File.Exists(Path.Combine(locked,"quotadesk-projects.bak")),
             "skip-only runs never rewrite another host or create a backup");
         var mismatch=TestDir(root,"unknown-owner");
         DesktopFixture(mismatch,new Map{{OwnerKey,"signed-out"}});
@@ -254,7 +275,7 @@ internal static partial class SessionIndex {
         CheckProjectsAfterStart(original,report);
         verify(report.Projects.Checked&&!report.Projects.Warning&&report.Projects.Kept>0,"project catalog and memberships pass the post-launch readback");
     }
-    static void CheckOfficialProjects(Action<bool,string> verify,string original,string[] homes,string cli,string settingsPath){
+    static void CheckOfficialProjects(Action<bool,string> verify,string original,string[] homes,string cli){
         var latest=BeforeSwitch(original);
         string root=TestDir(original,"local project"),id,other;
         Func<string,Bridge> open=home=>new Bridge(cli,home,CancellationToken.None,HomeMode.History,original,true);
@@ -267,47 +288,48 @@ internal static partial class SessionIndex {
         foreach(string home in homes)DesktopFixture(home,new Map{{OwnerKey,"owner_"+Path.GetFileName(home)}});
         string independent=Recent(original,false,1,true,true).Single().Id;
         foreach(int i in new[]{1,0,1}){
-            var report=Prepare(homes[i],original,homes,cli,latest,new SidebarSettings(settingsPath),homes[1-i],true);
-            PrepareProjects(original,homes[1-i],report,()=>false);
-            ProjectStore(homes[i],s=>verify(s.Object(Memberships).ContainsKey(latest),"target-visible project task is included in the desktop assignments"));
-            verify(report.LatestProject==id&&report.Before==latest&&report.Sidebar==SidebarResult.Pinned&&report.SidebarThread==independent&&
-                PlacementOf(original,latest).Section==""&&PlacementOf(original,independent).Project=="",
-                "project and independent tasks have separate sidebar placements after switching");
-            using(var client=open(homes[i])){
-                CheckSidebarAfterStart(original,report);
+            string dest=homes[i],source=homes[1-i];
+            string originalState=HistoryDigest(original);
+            string from=Path.Combine(source,DesktopState),to=Path.Combine(dest,DesktopState);
+            var sourceState=File.ReadAllBytes(from);
+            var targetState=File.ReadAllBytes(to);
+            var disabled=InspectForSwitch(dest,original,latest,source,false,()=>false);
+            verify(disabled.Verified&&!disabled.Projects.Enabled&&targetState.SequenceEqual(File.ReadAllBytes(to)),
+                "strict switch leaves target settings untouched");
+            var report=InspectForSwitch(dest,original,latest,source,true,()=>false);
+            verify(report.Verified&&report.Before==latest&&report.Expected==2,"latest task is present on the first read after switching");
+            verify(HistoryDigest(original)==originalState&&sourceState.SequenceEqual(File.ReadAllBytes(from)),
+                "display-only switch preserves source settings and the native index byte for byte");
+            VerifyDesktopLayout(dest,id,"fixture-first",latest,verify);
+            verify(PlacementOf(original,latest).Project==id&&PlacementOf(original,latest).Section==""&&
+                PlacementOf(original,independent).Project==""&&PlacementOf(original,independent).Section=="",
+                "project and standalone tasks retain their own sections without automatic pins");
+            using(var client=open(dest)){
                 VerifyStableProject(verify,original,report);
                 var data=Json.Val(client.Call("project/list",new{limit=100},4),"data") as IList;
                 var rows=List(client,new{limit=20,projectId=id,useStateDbOnly=true,modelProviders=new string[0]});
-                verify(report.Sidebar==SidebarResult.Pinned&&FirstPinned(client)==independent&&report.Projects.Kept==2&&
-                    data!=null&&data.Cast<Map>().Select(m=>Json.Str(m,"id")).OrderBy(x=>x).SequenceEqual(new[]{id,other}.OrderBy(x=>x))&&
+                verify(report.Projects.Kept==2&&data!=null&&data.Cast<Map>().Select(m=>Json.Str(m,"id")).OrderBy(x=>x).SequenceEqual(new[]{id,other}.OrderBy(x=>x))&&
                     rows.Any(row=>Json.Str(row,"id")==latest),"fresh native server lists both projects and latest task after profile switch");
+                verify(Indexed(client,new[]{independent},false).Contains(independent)&&
+                    !Indexed(client,new[]{independent},true).Contains(independent),"account-only visibility remains unchanged");
             }
         }
-        WithIndex(original,true,db=>Sql(db,"UPDATE threads SET recency_at_ms=2000000000000 WHERE id=?1",null,independent));
-        var latestIndependent=Prepare(homes[0],original,homes,cli,independent,new SidebarSettings(settingsPath),homes[1],true);
-        PrepareProjects(original,homes[1],latestIndependent,()=>false);
+        WithIndex(original,true,db=>Sql(db,"UPDATE threads SET recency_at_ms=2000000001000 WHERE id=?1",null,independent));
+        var latestIndependent=InspectForSwitch(homes[0],original,independent,homes[1],true,()=>false);
         VerifyStableProject(verify,original,latestIndependent);
-        CheckSidebarAfterStart(original,latestIndependent);
-        verify(latestIndependent.Sidebar==SidebarResult.Pinned&&latestIndependent.SidebarThread==independent&&
-            latestIndependent.Before==independent&&PlacementOf(original,latest).Project==id&&latestIndependent.Projects.Added==0,
+        verify(latestIndependent.Verified&&latestIndependent.Before==independent&&PlacementOf(original,latest).Project==id&&
+            PlacementOf(original,independent).Stamp==null&&latestIndependent.Projects.Added==0,
             "a new standalone message keeps both existing projects and the earlier project conversation");
-        WithIndex(original,true,db=>Sql(db,"UPDATE threads SET recency_at_ms=2000000001000 WHERE id=?1",null,latest));
-        var remaining=Recent(original,false,64,true,true);
-        var links=remaining.ToDictionary(t=>t.Id,t=>(object)new{projectKind="local",projectId=other});
-        links[latest]=new{projectKind="local",projectId=id};
-        WithDatabase(homes[1],DesktopState,true,db=>Sql(db,
-            "INSERT OR REPLACE INTO settings VALUES('global',?2,?1)",null,ProjectJson().Serialize(links),"electron-owner-value:"+Memberships+":owner_B"));
-        var grouped=Prepare(homes[0],original,homes,cli,latest,new SidebarSettings(settingsPath),homes[1]);
-        CheckSidebarAfterStart(original,grouped);
-        verify(grouped.Sidebar==SidebarResult.Project&&grouped.LatestProject==id&&new SidebarSettings(settingsPath).Saved==null&&
-            remaining.All(t=>PlacementOf(original,t.Id).Section==""),"renderer-only project members do not become independent pins");
         using(var client=open(homes[0])){
             client.Call("thread/section/move",new{threadId=latest,sectionId=PinnedSection},3);
-            string manual=PlacementOf(original,latest).Stamp;
-            var again=Prepare(homes[1],original,homes,cli,latest,new SidebarSettings(settingsPath),homes[0]);
-            verify(again.Sidebar==SidebarResult.Project&&manual!=null&&PlacementOf(original,latest).Stamp==manual&&
-                PlacementOf(original,latest).Project==id,"manual pins on project tasks survive and retain the project ID");
         }
+        var manual=PlacementOf(original,latest).Stamp;
+        var saved=HistoryDigest(original);
+        var again=InspectForSwitch(homes[1],original,independent,homes[0],true,()=>false);
+        verify(again.Verified&&manual!=null&&PlacementOf(original,latest).Stamp==manual&&
+            PlacementOf(original,latest).Project==id&&saved==HistoryDigest(original),"manual pins, positions and project IDs remain identical");
+        var rejected=StageProjects(original,homes[0],homes[0]);
+        verify(rejected.Projects.Warning,"source never doubles as writable target");
     }
 }
 }

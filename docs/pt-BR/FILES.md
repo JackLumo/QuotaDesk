@@ -42,12 +42,12 @@
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Detecção e inicialização do cliente Windows |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | Verificação antes do encerramento forçado |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Gerenciamento das junções do histórico |
-| [app/SessionIndex.cs](../../app/SessionIndex.cs) | Verifica e corrige caminhos de conversas compartilhadas antes da reinicialização. |
-| [app/TaskHistory.cs](../../app/TaskHistory.cs) | Verifica tarefas recentes, prévias ausentes e filtros de conta. |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | Abre o índice em modo somente leitura e verifica caminhos e cabeçalhos. |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | Lista tarefas recentes e verifica arquivos e prévias ausentes. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Mostra tarefas locais sob demanda e gera um diagnóstico sem dados da conta ou da conversa. |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Confere IDs, pastas e vínculos antes e depois da inicialização. |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Atualiza configurações de projetos com backup e verificação de conflitos. |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | Separa chats independentes de projetos e mantém os grupos manuais. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | Verifica os registros locais e protege as junções de diretório em uso. |
 
 ## Compilação e recursos
 
@@ -70,7 +70,7 @@
 | [qa/switchtests.cs](../../qa/switchtests.cs) | Simulação de trocas e recuperação |
 | [qa/closetests.cs](../../qa/closetests.cs) | Testes de encerramento de processos |
 | [qa/historytests.cs](../../qa/historytests.cs) | Verificação de junções de diretórios |
-| [qa/sidebartests.cs](../../qa/sidebartests.cs) | Testa a primeira troca, gravações tardias, reinicialização e seções personalizadas em ambiente isolado. |
+| [qa/sidebartests.cs](../../qa/sidebartests.cs) | Compara o índice, os vínculos de projeto e as fixações manuais. |
 | [qa/projecttests.cs](../../qa/projecttests.cs) | Testa pastas compartilhadas, trocas repetidas, proteção de configurações e a lista nativa. |
 
 ## Guias e capturas

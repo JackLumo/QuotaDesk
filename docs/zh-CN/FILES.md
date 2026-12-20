@@ -44,12 +44,12 @@
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | 定位 Windows 客户端，判断窗口归属，执行关闭与启动操作。 |
 | [app/AutoClose.cs](../../app/AutoClose.cs) | 请求窗口退出，超时后再次核验原进程，符合条件才尝试强制结束。 |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | 检查共享历史路径，建立或断开本机会话目录联接。 |
-| [app/SessionIndex.cs](../../app/SessionIndex.cs) | 重启前核对会话文件和共享索引，修复已验证的旧配置路径。 |
-| [app/TaskHistory.cs](../../app/TaskHistory.cs) | 核对最近任务、补充空预览，区分索引缺项与账号筛选。 |
+| [app/SessionIndex.cs](../../app/SessionIndex.cs) | 只读核对共享索引、会话路径和文件头。 |
+| [app/TaskHistory.cs](../../app/TaskHistory.cs) | 读取近期任务并检查文件和预览是否存在。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 按需列出本机任务，生成不含账号和任务内容的核对结果。 |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | 核对项目编号、目录和聊天归属，并在启动后复查。 |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | 读写项目相关的桌面设置，备份变更字段，遇到冲突时保留原值。 |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | 区分项目任务和独立聊天，保留手动置顶与自定义分组。 |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | 核对切换前后的本机记录，保护仍被引用的目录联接。 |
 
 ## 构建与视觉资源
 
@@ -72,7 +72,7 @@
 | [qa/switchtests.cs](../../qa/switchtests.cs) | 模拟账号切换，检查身份核对、取消和失败恢复。 |
 | [qa/closetests.cs](../../qa/closetests.cs) | 用临时进程验证客户端关闭、等待和进程身份保护。 |
 | [qa/historytests.cs](../../qa/historytests.cs) | 在临时目录验证历史共享联接及异常路径处理。 |
-| [qa/sidebartests.cs](../../qa/sidebartests.cs) | 用隔离数据验证首次切换、延迟写入、重启和手动分组。 |
+| [qa/sidebartests.cs](../../qa/sidebartests.cs) | 比对共享索引、项目归属和手动置顶位置。 |
 | [qa/projecttests.cs](../../qa/projecttests.cs) | 验证同名项目、同目录项目、往返切换、配置保护和原生项目列表。 |
 
 ## 文档与截图
