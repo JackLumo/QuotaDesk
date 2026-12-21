@@ -1,14 +1,14 @@
-# QuotaDesk 1.9.6 · User guide
+# QuotaDesk 1.10.0 · User guide
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <strong>English</strong> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/SECURITY.md)
 
-Save your work and wait for tasks to finish before switching. QuotaDesk 1.9.6 reuses the local sessions and checks the task index in read-only mode. It leaves chat files, previews, paths, project membership and pins intact.
+Save your work and wait for tasks to finish before switching. QuotaDesk 1.10.0 reuses the local sessions and checks the task index in read-only mode. It leaves chat files, previews, paths, project membership and pins intact.
 
 ## Find local projects and recent chats after a switch
 
-Each profile has its own sidebar. The option under **本机任务 → 切换时补齐目标侧栏缺少的本机项目** is on by default. With Codex stopped, QuotaDesk checks registered local projects in the shared index and adds missing display entries to the target profile. Existing names and order take priority.
+Each profile has its own sidebar. The option under **本机任务 → 切换时补齐已有本机项目的侧栏记录** is on by default. With Codex stopped, QuotaDesk checks registered local projects in the shared index and adds missing display entries to the target profile. Existing names and order take priority.
 
 Turn this off to leave all project display settings untouched during a switch. Existing sections and pins stay in place. You can remove pins left by earlier versions in Codex. Switching does not open chats or send messages.
 
@@ -20,13 +20,17 @@ Codex controls visibility. Check collapsed sections and account filters. Cloud, 
 
 **Remove local profiles** by saving work, exiting Codex and choosing **••• → 退出并移除** for each account before closing QuotaDesk. Removed profiles may leave `removed-…` folders. Delete the EXE and its extraction folder. Delete remaining app data only after checking for work files and ensuring all junctions and symbolic links are gone. Stop if removal fails. Never empty linked session folders, delete `%USERPROFILE%\.codex` or purge unrelated Windows credentials.
 
-**本机任务** lists up to 32 recent local tasks. It may show titles from other accounts. An account filter may hide a task even when the file exists. Use **在 Codex 打开** only if you may share the history. **复制排查结果** copies version, status and counts only. Unsaved tasks or missing files may be unrecoverable.
+## Local history and token totals
+
+Search **本机任务** by title or project. Select **含归档** to include archives. A Codex account filter can hide other accounts’ chats in the sidebar. **只读查看** shows cached text, which may be incomplete. **在 Codex 打开** passes the original session ID to Codex, which decides whether you can resume it. **复制排查结果** copies only version, status and counts.
+
+Open **Token 统计**, choose **清空选择** and tick one or more accounts. **本机全部** includes unmatched usage. **全选账号** excludes it. **分模型查看** breaks down the selected dates by model. Attribution by reset window is approximate. Grouping by creator counts the entire chat under its original account. The USD estimate uses [standard text rates](https://developers.openai.com/api/docs/pricing) for input, cache and output. Actual charges may differ.
 
 ## Install or upgrade
 
-Extract the ZIP, close any older copy of 余量 or 额度管家, and double-click `QuotaDesk（额度管家）.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
+Extract the ZIP, close any older copy of QuotaDesk, and double-click `QuotaDesk-1.10.0.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
 
-Version 1.9.6 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
+Version 1.10.0 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
 
 ## Read the dashboard
 
@@ -51,10 +55,10 @@ Adding an account or switching successfully checks the target once, even with th
 
 ## Switch accounts safely
 
-**Save your work and wait for running tasks to finish.** The double arrow **切换并重启** (Switch and restart) closes Codex without another confirmation. Progress appears at the bottom of the window.
+**Save your work and wait for running tasks to finish.** The double arrow **切换并重启** (Switch and restart) asks the desktop app to quit. Progress appears at the bottom of the window.
 
 1. Verify the target email and account number. QuotaDesk uses the official CLI to check the profile identity and workspace before switching.
-2. The current client receives a normal close request. After three seconds, QuotaDesk may force the original process to exit after checking its identity again. An old instance for the target profile may also need to close. If exit cannot be verified, switching stops.
+2. QuotaDesk checks the target process and foreground window before requesting a normal exit with Ctrl+Q. If prompted, quit from the system tray. Cancel at any time while waiting. Switching stops after about a minute if exit cannot be confirmed.
 3. QuotaDesk launches the same Microsoft Store app with the selected profile. Check the active email and workspace in Codex. Revoked authorization can require a new sign-in.
 4. To use the default Windows profile, fully exit Codex and start it from the Start menu. QuotaDesk does not overwrite the default `auth.json`.
 

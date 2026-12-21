@@ -99,7 +99,8 @@ internal static class SharedHistory {
                 throw new Problem("未能解除会话目录联接，请关闭占用目录的程序后重试。");
         }
     }
-    static void Run(string profile,string original,int action){
+    // 预检允许待建目录，真正启动时要求两条联接都已生效。回滚只处理新建联接。
+    static int Run(string profile,string original,int action,int mask=3){
         try{
             profile=Root(profile);original=Root(original);
             if((profile+"\\").StartsWith(original+"\\",StringComparison.OrdinalIgnoreCase)||
@@ -108,7 +109,9 @@ internal static class SharedHistory {
                 if(IsPoint(p)||IsPoint(o))throw new Problem(UnsafePath);
                 if(action!=2){CheckConfig(profile);CheckConfig(original);}
                 bool[] apply=new bool[2];
+                int created=0;
                 for(int i=0;i<2;i++){
+                    if((mask&(1<<i))==0)continue;
                     string target=Path.Combine(original,Folders[i]),local=Path.Combine(profile,Folders[i]);
                     int sourceAttr=Attr(target),destAttr=Attr(local);
                     if(sourceAttr!=-1&&!IsPlain(sourceAttr))throw new Problem(UnsafePath);
@@ -124,22 +127,25 @@ internal static class SharedHistory {
                             if(action!=2&&Directory.EnumerateFileSystemEntries(local).Any())throw new Problem(Occupied);
                         }
                     }
-                    apply[i]=action==1&&sourceAttr!=-1;
+                    if(action==3)throw new Problem("会话目录联接已变化，请重新切换。");
+                    apply[i]=action==1;
                 }
-                if(action==0)return;
+                if(action==0||action==3)return 0;
                 bool[] made=new bool[2];
                 try{
                     for(int i=0;i<2;i++){
                         if(!apply[i])continue;
                         string target=Path.Combine(original,Folders[i]),local=Path.Combine(profile,Folders[i]);
                         if(action==2){Unlink(local,target);continue;}
+                        // 在首次归档之前也必须联接，否则客户端会在账号目录里独立创建归档。
+                        if(i==1&&Attr(target)==-1)Directory.CreateDirectory(target);
                         using(var source=Open(target,false)){
                             if(IsPoint(source))throw new Problem(UnsafePath);
                             if(Attr(local)==-1)Directory.CreateDirectory(local);
                             using(var h=Open(local,true)){
                                 if(IsPoint(h))throw new Problem(UnsafePath);
                                 if(Directory.EnumerateFileSystemEntries(local).Any())throw new Problem(Occupied);
-                                Install(h,target);made[i]=true;
+                                Install(h,target);made[i]=true;created|=1<<i;
                             }
                         }
                     }
@@ -147,11 +153,63 @@ internal static class SharedHistory {
                     for(int i=0;i<2;i++)if(made[i])Unlink(Path.Combine(profile,Folders[i]),Path.Combine(original,Folders[i]));
                     throw;
                 }
+                return created;
             }
         }catch(Problem){throw;}catch{throw new Problem(UnsafePath);}
     }
     internal static void Check(string profile,string original){Run(profile,original,0);}
-    internal static void Ensure(string profile,string original){Run(profile,original,1);}
+    internal static bool EmptyOrMissing(string path){
+        int attr=Attr(path);
+        return attr==-1||IsPlain(attr)&&!Directory.EnumerateFileSystemEntries(path).Any();
+    }
+    internal static bool HasLinks(string profile){
+        Root(profile);
+        foreach(string folder in Folders){
+            int attr=Attr(Path.Combine(profile,folder));
+            if(attr<0)continue;
+            if((attr&0x400)!=0)return true;
+            if(!IsPlain(attr))throw new Problem(UnsafePath);
+        }
+        return false;
+    }
+    // 新用户尚未发起过任务时可能没有 .codex 或 sessions。已有会话却少了目录时不做初始化。
+    internal static bool FirstUse(string profile,string original){
+        var source=Path.Combine(original,"sessions");
+        if(Attr(source)!=-1){Check(profile,original);return false;}
+        Root(profile);CheckConfig(profile);
+        if(Attr(original)==-1)Root(Path.GetDirectoryName(original));
+        else{
+            Root(original);CheckConfig(original);
+            string archived=Path.Combine(original,"archived_sessions"),lookup=Path.Combine(original,"session_index.jsonl");
+            int lookupAttr=Attr(lookup);
+            if(!EmptyOrMissing(archived)||
+               lookupAttr!=-1&&((lookupAttr&0x410)!=0||new FileInfo(lookup).Length>0)||
+               !SessionIndex.EmptyHistory(original))
+                throw new Problem("发现历史索引但原 sessions 目录缺失。请核对原目录后再切换。");
+        }
+        foreach(string name in Folders){
+            string local=Path.Combine(profile,name);
+            if(Attr(local)!=-1&&(!IsPlain(Attr(local))||Directory.EnumerateFileSystemEntries(local).Any()))
+                throw new Problem(Occupied);
+        }
+        return true;
+    }
+    internal static int Mount(string profile,string original){
+        if(FirstUse(profile,original)){
+            Directory.CreateDirectory(original);
+            Root(original);
+            using(var h=Open(original,false)){
+                if(IsPoint(h))throw new Problem(UnsafePath);
+                Directory.CreateDirectory(Path.Combine(original,"sessions"));
+            }
+        }
+        return Ensure(profile,original);
+    }
+    internal static int Ensure(string profile,string original){return Run(profile,original,1);}
+    internal static void RequireLinks(string profile,string original){Run(profile,original,3);}
     internal static void Detach(string profile,string original){Run(profile,original,2);}
+    internal static void Undo(string profile,string original,int created){
+        if(created!=0&&SessionIndex.ReadyToDetach(original,profile))Run(profile,original,2,created);
+    }
 }
 }

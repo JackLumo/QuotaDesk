@@ -199,7 +199,7 @@ internal static partial class SessionIndex {
     }
     static void ProjectStore(string home,Action<ProjectSettings> action,Func<bool> stopped=null){
         bool write=stopped!=null;
-        if(!Plain(home))throw new IOException();
+        for(var d=new DirectoryInfo(home);d!=null;d=d.Parent)if(!Plain(d.FullName))throw new IOException();
         string dbPath=Path.Combine(home,DesktopState);
         if(File.Exists(dbPath)){
             WithDatabase(home,DesktopState,write,db=>{
@@ -219,7 +219,11 @@ internal static partial class SessionIndex {
                     }
                     if(!stopped())throw new IOException();
                 };
-                if(write)Transaction(db,visit);else visit();
+                if(write)Transaction(db,visit);
+                else{
+                    Sql(db,"BEGIN",null);
+                    try{visit();}finally{Sql(db,"ROLLBACK",null);}
+                }
             });
             return;
         }

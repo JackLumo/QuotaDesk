@@ -40,29 +40,38 @@ internal static partial class SessionIndex {
     }
     static string Text(IntPtr s,int i){return Marshal.PtrToStringUni(sqlite3_column_text16(s,i))??"";}
     static bool Plain(string file){return (File.GetAttributes(file)&FileAttributes.ReparsePoint)==0;}
-    static readonly Regex Relative=new Regex(@"^sessions\\\d{4}\\\d\d\\\d\d\\rollout-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-([0-9a-f-]{36})(?:_[0-9a-f-]{36})?\.jsonl$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+    const string Rollout=@"rollout-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-([0-9a-f-]{36})(?:_[0-9a-f-]{36})?\.jsonl\z";
+    static readonly Regex Relative=new Regex(@"\Asessions\\\d{4}\\\d\d\\\d\d\\"+Rollout,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+    static readonly Regex ArchivedRelative=new Regex(@"\Aarchived_sessions\\"+Rollout,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     static string LocalPath(string stored){
-        var path=stored.Replace('/','\\');
+        var path=(stored??"").Replace('/','\\');
         return path.StartsWith(@"\\?\")?path.Substring(4):path;
     }
-    static string Resolve(string home,string original,string id,string stored,bool sharedOnly=false){
-        string path=LocalPath(stored);
+    static string LogicalPath(string stored){
+        var path=LocalPath(stored);
+        return path.EndsWith(".jsonl.zst",StringComparison.OrdinalIgnoreCase)?path.Substring(0,path.Length-4):path;
+    }
+    static string Resolve(string home,string original,string id,string stored,bool sharedOnly=false,Action<Map> inspect=null,bool archived=false){
+        string path=LogicalPath(stored);
         if(!path.StartsWith(home+"\\",StringComparison.OrdinalIgnoreCase))return null;
         string relative=path.Substring(home.Length+1);
-        var match=Relative.Match(relative);
+        var match=(archived?ArchivedRelative:Relative).Match(relative);
         Guid key;
         if(!match.Success||!Guid.TryParseExact(id,"D",out key)||!String.Equals(match.Groups[1].Value,id,StringComparison.OrdinalIgnoreCase))return null;
-        var file=Path.Combine(original,relative);
+        var logical=Path.Combine(original,relative);
+        // 客户端压缩后索引仍可保留 .jsonl。只允许同一完整文件名的 .zst，不能按 ID 猜选分支。
+        var file=File.Exists(logical)?logical:logical+".zst";
         if(!File.Exists(file))return null;
         for(string f=file;f!=original;f=Path.GetDirectoryName(f))if(!Plain(f))return null;
         var meta=Header(file,id);
         if(meta==null||(sharedOnly&&!Object.Equals(Json.Val(meta,"account_scoped"),false)))return null;
-        return file;
+        if(inspect!=null)inspect(meta);
+        return logical;
     }
     static Map Header(string file,string id){
         // 只核对元数据首行，绝不根据会话 ID 猜选同一会话的其他分支文件。
-        using(var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
-            var bytes=new byte[Math.Min(16384L,input.Length)];
+        try{using(var input=CompressedHistory.Open(file)){
+            var bytes=new byte[16384];
             int size=0,end=-1;
             while(size<2097152){
                 if(size==bytes.Length){
@@ -77,12 +86,12 @@ internal static partial class SessionIndex {
             }
             if(end<0)return null;
             try{
-                var meta=Json.Parse(Encoding.UTF8.GetString(bytes,0,end).TrimStart('\uFEFF'));
+                var meta=Json.Parse(new UTF8Encoding(false,true).GetString(bytes,0,end).TrimStart('\uFEFF'));
                 var payload=Json.Obj(meta,"payload");
                 if(Json.Str(meta,"type")!="session_meta"||Json.Str(payload,"id")!=id)return null;
                 return payload;
             }catch(ArgumentException){return null;}catch(InvalidOperationException){return null;}
-        }
+        }}catch(Exception){return null;}
     }
     static void WithIndex(string original,Action<IntPtr> action){
         WithDatabase(original,"state_5.sqlite",false,action);

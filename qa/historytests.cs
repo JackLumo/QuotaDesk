@@ -14,6 +14,24 @@ internal static class HistoryTests {
     public static void Run(){
         string root=Folder(Directory.GetCurrentDirectory(),"ht-"+Guid.NewGuid().ToString("N").Substring(0,12));
         SessionIndex.CheckProjectFixtures(root,Assert);
+        SessionIndex.CheckCompression(root,Assert);
+        SessionIndex.CheckTokenUsage(root,Assert);
+        SessionIndex.CheckOtherHomes(root,Assert);
+        string fresh=Path.Combine(root,"初次运行","空目录",".codex"),otherUser=Folder(root,"新账户 B");
+        Directory.CreateDirectory(Path.GetDirectoryName(fresh));
+        Assert(SharedHistory.FirstUse(otherUser,fresh)&&!Directory.Exists(fresh),"preflight for a new user without .codex has no side effects");
+        try{
+            int created=SharedHistory.Mount(otherUser,fresh);
+            Assert(created==3&&Linked(Path.Combine(otherUser,"sessions"))&&Linked(Path.Combine(otherUser,"archived_sessions")),
+                "first switch initializes both shared folders on a new computer");
+            var empty=SessionIndex.InspectForSwitch(otherUser,fresh,null,null,true,()=>false);
+            Assert(empty.Verified&&empty.Expected==0&&empty.Projects.Total==0&&
+                !File.Exists(Path.Combine(otherUser,".codex-global-state.json")),"new account without a history index gets no invented projects");
+        }finally{SharedHistory.Detach(otherUser,fresh);}
+        string damaged=Folder(root,"有历史无文件夹");
+        File.WriteAllText(Path.Combine(damaged,"state_5.sqlite"),"fixture");
+        Assert(Refused(()=>SharedHistory.Mount(otherUser,damaged))&&!Directory.Exists(Path.Combine(damaged,"sessions")),
+            "existing history with a lost session folder is never treated as a fresh installation");
         string home=Folder(root,"original fixture"),managed=Folder(root,"资料 01"),alternate=Folder(root,"other");
         string s=Path.Combine(managed,"sessions"),a=Path.Combine(managed,"archived_sessions");
         Assert(Refused(()=>SharedHistory.Ensure(managed,home))&&!Directory.EnumerateFileSystemEntries(home).Any(),"missing default sessions safely rejected");
@@ -25,7 +43,10 @@ internal static class HistoryTests {
         SharedHistory.Ensure(managed,home);
         try{
             Assert(Linked(s)&&File.ReadAllText(Path.Combine(s,"history-test.txt"))=="synthetic transcript","junction exposes existing synthetic chat history");
-            Assert(!Directory.Exists(a)&&!Directory.Exists(Path.Combine(home,"archived_sessions")),"missing original archive stays absent");
+            Assert(Linked(a)&&Directory.Exists(Path.Combine(home,"archived_sessions")),"link a new shared archive before the first archive operation");
+            SharedHistory.RequireLinks(managed,home);
+            File.WriteAllText(Path.Combine(a,"first.txt"),"synthetic archive");
+            Assert(File.Exists(Path.Combine(home,"archived_sessions","first.txt")),"first archive goes to the shared folder");
             Folder(alternate,"sessions");
             Assert(Refused(()=>SharedHistory.Check(managed,alternate))&&Refused(()=>SharedHistory.Detach(managed,alternate))&&Linked(s),"wrong junction rejected without detaching");
             Assert(Refused(()=>SharedHistory.Check(alternate,s)),"junction root rejected");
@@ -33,6 +54,7 @@ internal static class HistoryTests {
             Assert(Linked(s),"ensure is idempotent");
         }finally{SharedHistory.Detach(managed,home);}
         Assert(!Linked(s)&&File.ReadAllText(marker)=="synthetic transcript","detach leaves shared history intact");
+        Assert(Refused(()=>SharedHistory.RequireLinks(managed,home)),"launch rejects detached, empty directories even if preflight allows them");
         string archMarker=Path.Combine(Folder(home,"archived_sessions"),"old.txt");
         File.WriteAllText(archMarker,"synthetic archive");
         string independent=Path.Combine(Folder(managed,"archived_sessions"),"private.txt");
@@ -64,6 +86,30 @@ internal static class HistoryTests {
 }
 namespace QuotaDesk {
 internal static partial class SessionIndex {
+    internal const string ZId="aaf3e6fa-baa0-47fd-8f87-e5daf0df7c38";
+    internal const string ZData="KLUv/aDDSgIAtAQAkokdHHAlbgMwsNLqvERIn1vk2tH/P2NtjOqMS9WHq4jN2oKm+RHTo1cptn3K8Ecb6/RUZZFVJ20R7+dMuak8ZUf/XHORB5C15Z8bBBYrh3VJUFQYy0C5igEa7gDQrYIS6+7piZxJz9uA5ZSfX6uAShZhVn66KkufCQoAJv8omW26KBoBCA+EgjvDasdyi1R4eGopKcBmRQAACGUBAL/KDoQ=";
+    internal static void CheckCompression(string root,Action<bool,string> verify){
+        var folder=TestDir(root,"全新用户 帐号 A");
+        var day=TestDir(folder,@"sessions\2026\01\03");
+        string path=Path.Combine(day,"rollout-2026-01-03T08-02-01-"+ZId+".jsonl");
+        var bytes=Convert.FromBase64String(ZData);
+        File.WriteAllBytes(path+".zst",bytes);
+        verify(Resolve(folder,folder,ZId,path)==path&&Resolve(folder,folder,ZId,path+".zst")==path&&
+            !File.Exists(path),"read a compressed rollout from a logical or physical path without extracting it");
+        verify(Resolve(folder,folder,ZId,path,true)==null&&FreshIds(folder,new DateTime(2026,1,4)).Single()==ZId,
+            "compressed rollouts keep account scope and participate in fresh-file detection");
+        var branch=path.Replace(".jsonl","_"+Guid.NewGuid()+".jsonl");
+        verify(Resolve(folder,folder,ZId,branch)==null,"a sibling ID never selects another compressed rollout");
+        File.WriteAllText(path,"partial");
+        verify(Resolve(folder,folder,ZId,path)==null,"plain file takes priority, even if the compressed twin is valid");
+        File.WriteAllBytes(branch+".zst",bytes.Take(11).ToArray());
+        verify(Resolve(folder,folder,ZId,branch)==null,"truncated compressed headers cannot pass");
+        var other=Guid.NewGuid().ToString();
+        var wrong=path.Replace(ZId,other);
+        File.WriteAllBytes(wrong+".zst",bytes);
+        verify(Resolve(folder,folder,other,wrong)==null,"compressed metadata ID must match the stored filename");
+        verify(File.ReadAllBytes(path+".zst").SequenceEqual(bytes),"compressed file bytes stay identical");
+    }
     internal static void CheckOfficial(Action<bool,string> verify){
         var cli=Official.Find();
         var root=Path.GetFullPath("hq-"+Guid.NewGuid().ToString("N").Substring(0,8));

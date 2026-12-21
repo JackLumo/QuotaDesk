@@ -67,8 +67,9 @@
    <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="178"/><RowDefinition Height="20"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Image Name="Logo" ToolTip="QuotaDesk（额度管家） 1.9.6" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <Image Name="Logo" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
      <TextBlock VerticalAlignment="Center" Margin="9,0,0,0" FontSize="23" FontWeight="Bold">QuotaDesk<Run FontSize="17" Foreground="#425473" FontWeight="SemiBold">（额度管家）</Run></TextBlock>
+     <Border VerticalAlignment="Center" Background="#E6F0FF" Padding="7,2" CornerRadius="6"><TextBlock Name="BuildVersion" Foreground="#295DA2" FontSize="12" FontWeight="SemiBold"/></Border>
     </StackPanel>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Height="39">
      <ComboBox Name="AutoRefresh" Width="188" Height="38" Margin="0,0,8,0" Cursor="Hand" AutomationProperties.Name="自动刷新全部账号" IsTextSearchEnabled="False">
@@ -214,7 +215,8 @@
       <DockPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
         <Button Name="Manual" Padding="4,3" Margin="-4,0,0,0" Style="{StaticResource icon}"/><Border Width="1" Height="14" Margin="10,0" Background="#DFE6F0"/>
-        <Button Name="RecentTasks" Padding="5,3" Style="{StaticResource icon}" Margin="0,0,12,0" AutomationProperties.Name="本机任务" ToolTip="查看本机共享目录中的近期任务，可能包含其他账号的标题"/>
+        <Button Name="RecentTasks" Padding="5,3" Style="{StaticResource icon}" Margin="0,0,12,0" AutomationProperties.Name="本机任务" ToolTip="按项目查找本机共享索引里的全部用户会话，可能包含其他账号的标题"/>
+        <Button Name="ShowTokens" Padding="5,3" Style="{StaticResource icon}" Margin="0,0,12,0" AutomationProperties.Name="Token 统计" ToolTip="勾选账号，汇总本机 Token 用量和 API 标准价估算"/>
        </StackPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
          <Button Name="VisibleOnly" Style="{StaticResource icon}" Visibility="Collapsed" Foreground="#2369ED" Margin="4,0,10,0" FontSize="12"/>
@@ -258,30 +260,127 @@
   </Grid>
   <Grid Name="TasksPanel" Visibility="Collapsed" FocusManager.IsFocusScope="True" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
    <Border Name="TasksShade" Background="#600F2444"/>
-   <Border Width="668" MaxHeight="610" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="20" Margin="24" Padding="26,21,24,19">
+   <Border Width="800" MaxHeight="760" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="20" Margin="22" Padding="26,20,24,18">
     <Grid>
-     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <DockPanel>
       <Button Name="CloseTasks" Style="{StaticResource icon}" DockPanel.Dock="Right" Width="34" Height="34" ToolTip="关闭 (Esc)" AutomationProperties.Name="关闭本机任务"/>
-      <Button Name="CopyCheck" Style="{StaticResource icon}" DockPanel.Dock="Right" Visibility="Collapsed" Padding="8,4" Margin="0,0,12,0" AutomationProperties.Name="复制排查结果" ToolTip="仅复制版本、上次切换核对状态和计数，不含任务内容和账号信息"/>
+      <Button Name="CopyCheck" Style="{StaticResource icon}" DockPanel.Dock="Right" Visibility="Collapsed" Padding="8,4" Margin="0,0,12,0" AutomationProperties.Name="复制排查结果" ToolTip="仅复制版本、核对状态和计数，不含任务内容和账号信息"/>
+      <Button Name="ReloadTasks" Style="{StaticResource icon}" DockPanel.Dock="Right" Padding="8,4" Margin="0,0,4,0" AutomationProperties.Name="重新读取本机任务"/>
       <TextBlock Text="本机任务" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
      </DockPanel>
-     <TextBlock Name="TasksHint" Grid.Row="1" TextWrapping="Wrap" Margin="0,6,8,15" Foreground="#536986" LineHeight="20"/>
-     <ScrollViewer Name="TasksScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <TextBlock Name="TasksHint" Grid.Row="1" TextWrapping="Wrap" Margin="0,5,8,12" Foreground="#536986" LineHeight="19"/>
+     <Grid Grid.Row="2" Name="TaskFilters" Margin="0,0,0,12">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="220"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Border Height="35" Padding="10,0" CornerRadius="8" BorderBrush="#D9E4F2" BorderThickness="1">
+       <Grid>
+        <TextBox Name="TaskSearch" Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center" MaxLength="120" AutomationProperties.Name="搜索会话或项目"/>
+        <TextBlock Name="TaskPlaceholder" Text="搜索会话或项目" IsHitTestVisible="False" Foreground="#758AA1" VerticalAlignment="Center"/>
+       </Grid>
+      </Border>
+      <ComboBox Name="TaskProject" Grid.Column="1" Margin="10,0,0,0" Padding="8,4" VerticalContentAlignment="Center" AutomationProperties.Name="按项目筛选"/>
+      <CheckBox Name="IncludeArchive" Content="含归档" Grid.Column="2" Cursor="Hand" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="14,0"/>
+     </Grid>
+     <ScrollViewer Name="TasksScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Name="TasksList"/>
      </ScrollViewer>
-     <Border Grid.Row="3" Background="#F1F6FF" CornerRadius="10" Padding="13,10" Margin="0,14,0,0">
+     <DockPanel Grid.Row="4" Name="TaskPages" Margin="0,10,0,0" HorizontalAlignment="Right">
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Name="PageNav" VerticalAlignment="Center">
+       <Button Name="PrevTasks" Content="上一页" Padding="9,4"/>
+       <TextBlock Name="TaskPage" Margin="12,0" VerticalAlignment="Center" Foreground="#486482"/>
+       <Button Name="NextTasks" Content="下一页" Padding="9,4"/>
+      </StackPanel>
+     </DockPanel>
+     <Border Grid.Row="5" Background="#F1F6FF" CornerRadius="10" Padding="13,10" Margin="0,12,0,0">
         <StackPanel>
-         <CheckBox Name="KeepProjects" Content="切换时补齐目标侧栏缺少的本机项目" Foreground="#183C6A" FontSize="13" FontWeight="SemiBold" Cursor="Hand" VerticalContentAlignment="Center" ToolTip="仅更新目标账号缺少的显示记录。关闭后，切换时不写入任何项目显示记录。"/>
-         <TextBlock Name="PreserveHistory" Margin="0,8,0,0" Text="保留原项目、会话、分组、排序和置顶，不改写聊天索引。" FontSize="12" Foreground="#506781" TextWrapping="Wrap"/>
-         <TextBlock Text="仅在允许共享的账号间使用。项目名称、路径及聊天标题可能可见，继续对话时可能提交历史上下文。" Foreground="#39577D" Margin="0,7,0,0" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
+         <CheckBox Name="KeepProjects" Content="切换时补齐已有本机项目的侧栏记录" Foreground="#183C6A" FontSize="13" FontWeight="SemiBold" Cursor="Hand" VerticalContentAlignment="Center" ToolTip="沿用原项目 ID 和目录，保留目标账号的自定义名称。不新建项目，不改名。"/>
+         <TextBlock Name="PreserveHistory" Margin="0,7,0,0" Text="切换不改写聊天索引、项目名或置顶。账号限定的会话可能不出现在另一个账号的侧栏。" FontSize="12" Foreground="#506781" TextWrapping="Wrap"/>
+         <TextBlock Name="TaskPrivacy" Text="只在允许共享的账号间使用。继续对话时，历史上下文可能随新消息提交。" Foreground="#39577D" Margin="0,5,0,0" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
         </StackPanel>
      </Border>
+     <Grid Name="CachedView" Grid.Row="1" Grid.RowSpan="5" Background="White" Visibility="Collapsed" Margin="0,12,0,0">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <DockPanel><Button Name="BackToTasks" DockPanel.Dock="Right" Content="返回列表" Padding="12,5"/><TextBlock Name="CachedTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" Margin="0,0,10,0"/></DockPanel>
+      <TextBlock Grid.Row="1" Text="只读显示本机文字缓存，可能不完整。未加载附件、工具记录或网页。" Margin="0,10,0,12" Foreground="#536986"/>
+      <TextBox Grid.Row="2" Name="CachedText" IsReadOnly="True" IsUndoEnabled="False" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="14" Background="#F6F9FD" BorderBrush="#E2EAF6" FontSize="14" AutomationProperties.Name="本机文字缓存"/>
+     </Grid>
     </Grid>
    </Border>
   </Grid>
+  <Grid Name="TokensPanel" Visibility="Collapsed" FocusManager.IsFocusScope="True" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+   <Border Name="TokensShade" Background="#600F2444"/>
+   <Border Width="826" MaxHeight="754" Padding="25,20" Margin="22" Background="White" CornerRadius="18">
+    <Grid>
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+     </Grid.RowDefinitions>
+     <DockPanel>
+      <Button Name="CloseTokens" Style="{StaticResource icon}" DockPanel.Dock="Right" Width="34" Height="34" ToolTip="关闭 (Esc)" AutomationProperties.Name="关闭 Token 统计"/>
+      <Button Name="ReloadTokens" Style="{StaticResource icon}" DockPanel.Dock="Right" Padding="8,4" Margin="10,0,6,0" AutomationProperties.Name="重读本机用量"/>
+      <StackPanel Name="TokenOptions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <CheckBox Name="TokenAgents" Content="含子任务" IsChecked="True" VerticalAlignment="Center" VerticalContentAlignment="Center" Cursor="Hand" Margin="0,0,14,0"/>
+       <ComboBox Name="TokenMode" SelectedIndex="0" MinWidth="151" Padding="8,5" Margin="0,0,8,0" AutomationProperties.Name="账号归属方式">
+        <ComboBoxItem Content="按额度周期估算"/><ComboBoxItem Content="按会话创建者"/>
+       </ComboBox>
+       <ComboBox Name="TokenRange" SelectedIndex="0" MinWidth="108" Padding="8,5" AutomationProperties.Name="统计时间范围">
+        <ComboBoxItem Content="全部时间"/><ComboBoxItem Content="今天"/><ComboBoxItem Content="近 7 天"/><ComboBoxItem Content="近 30 天"/>
+       </ComboBox>
+      </StackPanel>
+      <TextBlock Text="Token 统计" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#162D50"/>
+     </DockPanel>
+     <Border Grid.Row="1" Background="#F0F6FF" CornerRadius="13" Padding="18,13" Margin="0,14,0,0">
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <StackPanel Margin="0,0,12,0">
+        <TextBlock Name="TokenSelection" Foreground="#465F80" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Name="TokenTotal" FontSize="28" FontWeight="SemiBold" Foreground="#173B75" TextTrimming="CharacterEllipsis"/>
+       </StackPanel>
+       <Border Grid.Column="1" Background="#D6E5F9" Margin="0,4"/>
+       <StackPanel Grid.Column="2" Margin="22,0,0,0">
+        <TextBlock Text="折合 API 标准价  ·  美元估算" Foreground="#465F80"/>
+        <TextBlock Name="TokenPrice" FontSize="28" FontWeight="SemiBold" Foreground="#205FD7" TextTrimming="CharacterEllipsis"/>
+       </StackPanel>
+       <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Name="TokenComposition" Margin="0,7,0,0" FontSize="12" Foreground="#456184" TextWrapping="Wrap"/>
+      </Grid>
+     </Border>
+     <DockPanel Grid.Row="2" Name="TokenToolbar" Margin="0,9,0,9">
+      <Button Name="TokenModels" Content="分模型查看" DockPanel.Dock="Right" Padding="11,5" Foreground="#205FD7" Background="#F7FAFF" BorderBrush="#D5E4FB"/>
+      <StackPanel Orientation="Horizontal" Name="TokenChoices">
+       <Button Name="TokenAll" Content="本机全部" Style="{StaticResource icon}" Padding="8,5" Foreground="#205FD7" ToolTip="合计所有可核实的本机记录，含未匹配用量"/>
+       <Button Name="TokenLinked" Content="全选账号" Style="{StaticResource icon}" Padding="8,5" Foreground="#205FD7" ToolTip="仅统计可以匹配到账号的记录"/>
+       <Button Name="TokenNone" Content="清空选择" Style="{StaticResource icon}" Padding="8,5" Foreground="#496484"/>
+       <TextBlock Margin="10,0,0,0" Foreground="#5F7590" FontSize="12" VerticalAlignment="Center" Text="勾选多个账号即可合计"/>
+      </StackPanel>
+     </DockPanel>
+     <Border Grid.Row="3" Background="#F5F8FC" CornerRadius="8" Padding="11,7,23,7">
+      <Grid>
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/><ColumnDefinition Width="94"/><ColumnDefinition Width="160"/><ColumnDefinition Width="170"/>
+       </Grid.ColumnDefinitions>
+       <TextBlock Name="TokenSubject" Style="{StaticResource muted}" Text="账号"/>
+       <TextBlock Grid.Column="1" Style="{StaticResource muted}" TextAlignment="Right" Text="请求次数"/>
+       <TextBlock Grid.Column="2" Style="{StaticResource muted}" TextAlignment="Right" Text="Token 用量"/>
+       <TextBlock Grid.Column="3" Style="{StaticResource muted}" TextAlignment="Right" Text="API 估价（美元）"/>
+      </Grid>
+     </Border>
+     <ScrollViewer Name="TokenScroll" Grid.Row="4" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Name="TokenRows"/>
+     </ScrollViewer>
+     <StackPanel Grid.Row="5" Margin="0,10,0,0">
+      <TextBlock Name="TokenWarning" Foreground="#9C550D" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4"/>
+      <TextBlock Name="TokenScope" Foreground="#426080" TextWrapping="Wrap" FontSize="12"/>
+      <TextBlock Name="TokenStatus" Foreground="#60748D" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"/>
+     </StackPanel>
+    </Grid>
+   </Border>
+  </Grid>
+  <Border Name="SwitchHint" VerticalAlignment="Bottom" HorizontalAlignment="Center" Visibility="Collapsed" Background="#183557" CornerRadius="12" Padding="18,13" Margin="0,0,0,70" IsHitTestVisible="False">
+   <TextBlock Name="SwitchMessage" Foreground="White" FontSize="14" TextWrapping="Wrap" MaxWidth="640"/>
+  </Border>
   <Border Name="Toast" VerticalAlignment="Bottom" HorizontalAlignment="Center" Visibility="Collapsed" Background="#192C48" CornerRadius="10" Padding="17,10" Margin="0,0,0,28" IsHitTestVisible="False">
-   <TextBlock Name="ToastText" Foreground="White" FontSize="13"/>
+   <TextBlock Name="ToastText" Foreground="White" FontSize="13" MaxWidth="700" TextWrapping="Wrap"/>
   </Border>
  </Grid>
 </Window>

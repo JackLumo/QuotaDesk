@@ -1,14 +1,14 @@
-# QuotaDesk 1.9.6 · Guía de uso
+# QuotaDesk 1.10.0 · Guía de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <strong>Español</strong> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [QuotaDesk](./README.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md)
 
-Guarda el trabajo y espera a que terminen las tareas antes de cambiar de cuenta. La versión 1.9.6 reutiliza las sesiones locales y consulta el índice en modo de solo lectura. Conserva los archivos, las vistas previas, las rutas, la pertenencia a proyectos y los chats fijados.
+Guarda el trabajo y espera a que terminen las tareas antes de cambiar de cuenta. La versión 1.10.0 reutiliza las sesiones locales y consulta el índice en modo de solo lectura. Conserva los archivos, las vistas previas, las rutas, la pertenencia a proyectos y los chats fijados.
 
 ## Proyectos locales y chats recientes tras cambiar de cuenta
 
-Cada perfil guarda su propia barra lateral. La opción **本机任务 → 切换时补齐目标侧栏缺少的本机项目** está activa de forma predeterminada. Con Codex cerrado, QuotaDesk consulta los proyectos locales registrados en el índice compartido y añade solo las entradas de visualización que faltan en el perfil de destino. Respeta los nombres y el orden existentes.
+Cada perfil guarda su propia barra lateral. La opción **本机任务 → 切换时补齐已有本机项目的侧栏记录** está activa de forma predeterminada. Con Codex cerrado, QuotaDesk consulta los proyectos locales registrados en el índice compartido y añade solo las entradas de visualización que faltan en el perfil de destino. Respeta los nombres y el orden existentes.
 
 Desactiva la opción para dejar intactos los ajustes de la barra lateral. Se conservan los grupos y las fijaciones anteriores. Puedes quitar en Codex las que haya añadido una versión anterior. El cambio no abre chats ni envía mensajes.
 
@@ -22,7 +22,11 @@ Para quitar los perfiles, guarda tu trabajo, cierra Codex y selecciona **••�
 
 Utiliza esta función solo entre cuentas que puedan compartir el historial. Las uniones de directorios se conservan al cambiar de cuenta. Si aún hay tareas que dependen de ellas, la aplicación marca el perfil como retirado en su carpeta original al eliminar la cuenta. Conserva esa carpeta para poder abrir las tareas.
 
-**本机任务** muestra hasta 32 tareas locales, incluso títulos de otras cuentas. El filtro de cuenta puede ocultar tareas. Usa **在 Codex 打开** únicamente si puedes compartir el historial. **复制排查结果** copia solo la versión, el estado y las cantidades.
+## Historial local y consumo de tokens
+
+Busca por título o proyecto en **本机任务**. Activa **含归档** para incluir los chats archivados. El filtro de cuenta de Codex puede ocultar chats en la barra lateral. **只读查看** muestra el texto en caché, que puede estar incompleto. **在 Codex 打开** envía el identificador original a Codex, que decide si puedes continuar. **复制排查结果** copia solo la versión, el estado y las cantidades.
+
+En **Token 统计**, pulsa **清空选择** y marca las cuentas. **本机全部** incluye el uso sin atribuir y **全选账号** lo excluye. **分模型查看** agrupa por modelo para el periodo elegido. La asignación por ciclos de cuota es aproximada. Agrupar por creador atribuye todo el chat a la cuenta original. La estimación en USD usa las [tarifas estándar de texto](https://developers.openai.com/api/docs/pricing) de entrada, caché y salida. El importe facturado puede variar.
 
 ## Primeros pasos
 
@@ -50,7 +54,7 @@ La sincronización local no envía solicitudes de red. Vigila los cambios, revis
 
 ## Cambiar de cuenta
 
-Guarda tu trabajo y pulsa **切换并重启**. La CLI comprueba la identidad de destino. Si Codex no se cierra en tres segundos, QuotaDesk puede forzar el cierre tras verificar de nuevo el proceso. Si no puede confirmar la salida, cancela el cambio. Al reiniciar, comprueba el correo y el espacio de trabajo. Para recuperar el perfil predeterminado, cierra Codex por completo y ábrelo desde Inicio.
+Guarda tu trabajo y pulsa **切换并重启**. La CLI comprueba la cuenta. Después de verificar el proceso y la ventana activa, QuotaDesk solicita el cierre con Ctrl+Q. Si hace falta, sal desde la bandeja del sistema. Puedes cancelar la espera. Si no se confirma la salida en un minuto, se detiene el cambio. Comprueba el correo y el espacio de trabajo tras reiniciar. Para recuperar el perfil predeterminado, cierra Codex por completo y ábrelo desde Inicio.
 
 ## Interpretar estados y fechas
 

@@ -33,6 +33,9 @@
 | [app/Resets.cs](../../app/Resets.cs) | قراءة عدد البطاقات وتواريخ الصلاحية |
 | [app/LiveUsage.cs](../../app/LiveUsage.cs) | مراقبة أحداث الاستخدام ومطابقتها |
 | [app/LivePanel.cs](../../app/LivePanel.cs) | عرض تحديثات المزامنة المحلية |
+| [app/TokenReader.cs](../../app/TokenReader.cs) | قراءة أحداث الاستهلاك وإزالة التكرار |
+| [app/TokenUsage.cs](../../app/TokenUsage.cs) | جمع الاستهلاك وتقدير تكلفة API |
+| [app/TokenPanel.cs](../../app/TokenPanel.cs) | اختيار الحسابات والفترات والنماذج |
 | [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | الفواصل الزمنية والتحديث بعد التبديل |
 
 ## الحسابات والسجل
@@ -42,11 +45,14 @@
 | [app/Desktop.cs](../../app/Desktop.cs) | التحقق من هوية العملية وتوقيتها |
 | [app/Switch.cs](../../app/Switch.cs) | تنسيق التبديل والاستعادة عند الفشل |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | تشغيل عميل ويندوز وتحديد نوافذه |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | التحقق قبل الإنهاء القسري |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | التحقق من النافذة وطلب الخروج العادي مع مهلة وخيار الإلغاء |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | وصل مجلدات السجل وفصلها |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | يفتح الفهرس المشترك للقراءة فقط ويتحقق من المسارات وترويسات الملفات. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | يعرض المهام الحديثة ويتحقق من ملفاتها ومعايناتها. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | يعرض المهام المحلية عند الطلب وملخص التشخيص دون بيانات الحساب أو المهمة. |
+| [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | قراءة المشاريع المحلية والنص المحفوظ مؤقتًا |
+| [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | البحث في المهام وعرض النص المحلي |
+| [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | قراءة الجلسات المضغوطة في الذاكرة |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | يتحقق من معرّفات المشاريع والمجلدات وارتباط المحادثات قبل بدء التشغيل وبعده. |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | يحدّث إعدادات المشروع مع النسخ الاحتياطي والتحقق من التعارضات. |
 | [app/Sidebar.cs](../../app/Sidebar.cs) | يتحقق من السجلات المحلية ويحمي وصلات المجلدات المستخدمة. |
@@ -56,6 +62,8 @@
 | الملف | الوظيفة |
 | --- | --- |
 | [app/build.ps1](../../app/build.ps1) | تجميع البرنامج وتضمين الموارد |
+| [app/dependencies.ps1](../../app/dependencies.ps1) | التحقق من الحزم ودمجها |
+| [app/THIRD-PARTY-NOTICES.txt](../../app/THIRD-PARTY-NOTICES.txt) | تراخيص وإشعارات الجهات الأخرى |
 | [app/MakeIcon.cs](../../app/MakeIcon.cs) | إنشاء أيقونات ويندوز بأحجام متعددة |
 | [app/QuotaDesk.png](../../app/QuotaDesk.png) | الصورة الأصلية للأيقونة |
 | [app/Icons.svg](../../app/Icons.svg) | رموز الأزرار والحالات |
@@ -68,6 +76,7 @@
 | --- | --- |
 | [qa/check.ps1](../../qa/check.ps1) | تجميع الاختبارات وتشغيلها |
 | [qa/test.cs](../../qa/test.cs) | الحصص والتخزين المؤقت والأخطاء |
+| [qa/tokentests.cs](../../qa/tokentests.cs) | اختبارات الإجماليات والإسناد والضغط والتسعير |
 | [qa/uitests.cs](../../qa/uitests.cs) | النوافذ والمزامنة والتحديث |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | محاكاة التبديل والاستعادة |
 | [qa/closetests.cs](../../qa/closetests.cs) | التحقق من إغلاق العمليات |
@@ -82,6 +91,7 @@
 | [docs/overview.png](../overview.png) | مثال لقائمة الحسابات |
 | [docs/cards.png](../cards.png) | مثال للبطاقات |
 | [docs/detail.png](../detail.png) | مثال لتفاصيل الحساب |
+| [docs/token-usage.png](../token-usage.png) | إجمالي الرموز لحسابات تجريبية |
 
 ## الأدلة حسب اللغة
 

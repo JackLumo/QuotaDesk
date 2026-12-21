@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using System.Diagnostics;
 using System.Linq;
 using QuotaDesk;
-internal static class UiTests {
+internal static partial class UiTests {
     static void Assert(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("PASS "+name);}
     static T Find<T>(FrameworkElement elem,string name)where T:FrameworkElement{
         if(elem==null)return null;
@@ -174,7 +174,7 @@ internal static class UiTests {
         d.LoadRows(items);
         ((Border)d.Win.FindName("Toast")).Visibility=Visibility.Collapsed;
         var st=(TextBlock)d.Win.FindName("Status");
-        st.Text="单击「切换并重启」会直接关闭 Codex，3 秒后仍在运行将强制结束。请先保存工作。";
+        st.Text="请先保存工作。切换会请求 ChatGPT 正常退出，跨账号会话可在「本机任务」中查找。";
         d.Win.Width=1440;d.Win.Height=934;
         Assert(!HasText(rows,"当前窗口"),"no current marker when no running window was verified");
         d.SimulateWindow(items[0]);
@@ -229,6 +229,7 @@ internal static class UiTests {
         Assert(!rings.Children.OfType<Button>().Any(),"unmatched window has no clickable ring");
         TestLocalEvents(d);
         TestTasks(d);
+        TestTokenPanel(d);
         TestRefreshSettings(d);
     }
     static void TestTasks(Desk d){
@@ -277,6 +278,20 @@ internal static class UiTests {
         Assert(((ScrollViewer)d.Win.FindName("TasksScroll")).ScrollableHeight>0,"small window scrolls long task list");
         Click((Button)d.Win.FindName("CloseTasks"));
         Assert(panel.Visibility==Visibility.Collapsed&&tasks.Children.Count==0&&button.IsEnabled,"closing clears task titles and restores controls");
+        d.TaskFixture=Enumerable.Range(1,86).Select(i=>new LocalTask{Id=Guid.NewGuid().ToString(),Name="Case "+i,
+            Archived=i==86,CheckedFile=true,FileVerified=i!=84}).ToList();
+        Click(button);
+        Assert(HasText(tasks,"Case 40")&&!HasText(tasks,"Case 41")&&((TextBlock)d.Win.FindName("TaskPage")).Text=="1 / 3",
+            "task library includes more than the first 32 records with a bounded visual page");
+        Click((Button)d.Win.FindName("NextTasks"));Click((Button)d.Win.FindName("NextTasks"));
+        Assert(HasText(tasks,"Case 85")&&!HasText(tasks,"Case 86"),"last page excludes archived records by default");
+        var search=(TextBox)d.Win.FindName("TaskSearch");
+        search.Text="case 86";var archive=(CheckBox)d.Win.FindName("IncludeArchive");
+        Assert(tasks.Children.Count==0,"search uses the whole active library");
+        archive.IsChecked=true;archive.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+        Assert(HasText(tasks,"Case 86")&&((TextBlock)d.Win.FindName("TaskPage")).Text=="1 / 1","including archives reapplies the search");
+        Click((Button)d.Win.FindName("CloseTasks"));
+        Assert(search.Text==""&&archive.IsChecked==false,"closing clears private search terms and restores the archive filter");
         d.TaskFixture.Clear();
         Click(button);Pump(60);
         Assert(tasks.Children.Count==0&&((TextBlock)d.Win.FindName("TasksHint")).Text.Contains("没有"),"empty task view does not create sample data");
@@ -444,6 +459,9 @@ internal static class UiTests {
         var intervals=new[]{0,1,5,10,20,30,60};
         Assert(menu.Items.Count==7&&menu.Items[0].ToString()=="关闭"&&menu.Items[6].ToString()=="1 小时","six network intervals plus off");
         Assert(d.Win.Title=="QuotaDesk（额度管家）"&&((Image)d.Win.FindName("Logo")).Source.Width>0,"requested product title and logo");
+        var version=typeof(Desk).Assembly.GetName().Version.ToString(3);
+        Assert(((TextBlock)d.Win.FindName("BuildVersion")).Text=="v"+version&&
+            ((Image)d.Win.FindName("Logo")).ToolTip.ToString().EndsWith(version),"visible app version and logo tooltip match this binary");
         var rows=Enumerable.Range(0,2).Select(i=>new Entry{Index=i+1,Home=Directory.CreateDirectory(Path.Combine(root,"acct"+i)).FullName}).ToArray();
         d.LoadRows(rows);
         Func<int,string> reads=i=>File.Exists(Path.Combine(rows[i].Home,"reads.txt"))?File.ReadAllText(Path.Combine(rows[i].Home,"reads.txt")):"";

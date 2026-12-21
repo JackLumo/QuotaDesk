@@ -4,7 +4,9 @@
 
 [QuotaDesk](./README.md) · [Guía de uso](./GUIDE.md) · [Guía de archivos](./FILES.md)
 
-Guarda el trabajo y espera a que terminen las tareas antes de cambiar de cuenta. La versión 1.9.6 reutiliza las sesiones locales y consulta el índice en modo de solo lectura. Conserva los archivos, las vistas previas, las rutas, la pertenencia a proyectos y los chats fijados.
+Guarda el trabajo y espera a que terminen las tareas antes de cambiar de cuenta. La versión 1.10.0 reutiliza las sesiones locales y consulta el índice en modo de solo lectura. Conserva los archivos, las vistas previas, las rutas, la pertenencia a proyectos y los chats fijados.
+
+Las estadísticas leen bajo demanda las sesiones locales normales y comprimidas con Zstandard sin consultar la facturación. La caché protegida por DPAPI de Windows guarda hasta 160 ciclos de cuota por cuenta para estimar el consumo. El visor de solo lectura puede mostrar mensajes y respuestas privados de otras cuentas del mismo usuario de Windows.
 
 La comprobación de proyectos está activada de forma predeterminada y se configura en `%LOCALAPPDATA%\QuotaDesk\keep-projects.txt`. Con Codex cerrado, se completan las entradas, el orden, las correspondencias de ID y las asignaciones del perfil de destino. Antes de escribir, Windows protege los valores anteriores de los campos modificados para el usuario actual y los guarda en `quotadesk-projects.bak` en ese perfil. Úsalo solo si puedes compartir nombres, rutas y títulos de chats. Los permisos no cambian. Los proyectos remotos y en la nube permanecen separados.
 

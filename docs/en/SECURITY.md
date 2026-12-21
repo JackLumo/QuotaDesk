@@ -4,7 +4,9 @@
 
 [User guide](./GUIDE.md)
 
-Save your work and wait for tasks to finish before switching. QuotaDesk 1.9.6 reuses the local sessions and checks the task index in read-only mode. It leaves chat files, previews, paths, project membership and pins intact.
+Save your work and wait for tasks to finish before switching. QuotaDesk 1.10.0 reuses the local sessions and checks the task index in read-only mode. It leaves chat files, previews, paths, project membership and pins intact.
+
+Usage statistics stream local plain and Zstandard-compressed sessions on demand. No billing request is sent. The Windows DPAPI-protected cache stores up to 160 reset windows per account to estimate usage. The read-only viewer can show user messages and assistant replies from other accounts on this Windows profile. Treat this text as private.
 
 Project checks are on by default. The setting is stored in `%LOCALAPPDATA%\QuotaDesk\keep-projects.txt`. With Codex stopped, QuotaDesk adds missing local project entries, order, ID mappings and chat assignments to the target profile. Before a write, it saves the previous values of changed fields in `quotadesk-projects.bak` in that profile, protected by Windows for the current user. Use only where sharing project names, paths and chat titles is permitted. Permissions stay unchanged. Cloud and remote projects stay separate.
 

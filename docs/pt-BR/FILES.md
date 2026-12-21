@@ -31,6 +31,9 @@
 | [app/Resets.cs](../../app/Resets.cs) | Créditos de redefinição e validade |
 | [app/LiveUsage.cs](../../app/LiveUsage.cs) | Leitura e associação de eventos locais |
 | [app/LivePanel.cs](../../app/LivePanel.cs) | Aplicação de eventos ao painel |
+| [app/TokenReader.cs](../../app/TokenReader.cs) | Leitura de eventos de consumo sem duplicidade. |
+| [app/TokenUsage.cs](../../app/TokenUsage.cs) | Totais e estimativa de custo da API. |
+| [app/TokenPanel.cs](../../app/TokenPanel.cs) | Seleção de contas, datas e modelos. |
 | [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Intervalos e atualização após a troca |
 
 ## Contas e histórico
@@ -40,11 +43,14 @@
 | [app/Desktop.cs](../../app/Desktop.cs) | Verificação do processo e da hora de início |
 | [app/Switch.cs](../../app/Switch.cs) | Troca de conta e recuperação |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Detecção e inicialização do cliente Windows |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | Verificação antes do encerramento forçado |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | Confere o foco e solicita a saída normal com opção de cancelar e limite de espera. |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Gerenciamento das junções do histórico |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Abre o índice em modo somente leitura e verifica caminhos e cabeçalhos. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | Lista tarefas recentes e verifica arquivos e prévias ausentes. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Mostra tarefas locais sob demanda e gera um diagnóstico sem dados da conta ou da conversa. |
+| [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | Projetos locais e texto em cache. |
+| [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | Pesquisa de tarefas e leitura de texto local. |
+| [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | Leitura em memória de sessões compactadas. |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Confere IDs, pastas e vínculos antes e depois da inicialização. |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Atualiza configurações de projetos com backup e verificação de conflitos. |
 | [app/Sidebar.cs](../../app/Sidebar.cs) | Verifica os registros locais e protege as junções de diretório em uso. |
@@ -54,6 +60,8 @@
 | Arquivo | Função |
 | --- | --- |
 | [app/build.ps1](../../app/build.ps1) | Compilação e inclusão de recursos |
+| [app/dependencies.ps1](../../app/dependencies.ps1) | Verificação e inclusão das dependências. |
+| [app/THIRD-PARTY-NOTICES.txt](../../app/THIRD-PARTY-NOTICES.txt) | Licenças e avisos de terceiros. |
 | [app/MakeIcon.cs](../../app/MakeIcon.cs) | Geração de ícones em vários tamanhos |
 | [app/QuotaDesk.png](../../app/QuotaDesk.png) | Imagem original do ícone |
 | [app/Icons.svg](../../app/Icons.svg) | Ícones de ações e status |
@@ -66,6 +74,7 @@
 | --- | --- |
 | [qa/check.ps1](../../qa/check.ps1) | Compilação e execução de testes |
 | [qa/test.cs](../../qa/test.cs) | Cotas, cache e diagnóstico |
+| [qa/tokentests.cs](../../qa/tokentests.cs) | Testes de totais, atribuição, compactação e preços. |
 | [qa/uitests.cs](../../qa/uitests.cs) | Interface, sincronização e temporizador |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | Simulação de trocas e recuperação |
 | [qa/closetests.cs](../../qa/closetests.cs) | Testes de encerramento de processos |
@@ -80,6 +89,7 @@
 | [docs/overview.png](../overview.png) | Exemplo da lista de contas |
 | [docs/cards.png](../cards.png) | Exemplo dos cartões |
 | [docs/detail.png](../detail.png) | Exemplo de detalhes da conta |
+| [docs/token-usage.png](../token-usage.png) | Uso de tokens com contas fictícias. |
 
 ## Documentação por idioma
 

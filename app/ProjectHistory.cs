@@ -97,7 +97,7 @@ internal static partial class SessionIndex {
             home=check.Source;
         return VerifiedFile(original,home,id,path,true)!=null;
     }
-    static List<ProjectEntry> ReadProjects(string original,ProjectCheck check){
+    static List<ProjectEntry> ReadProjects(string original,ProjectCheck check,bool catalogOnly=false){
         var list=new List<ProjectEntry>();
         var lookup=new Dictionary<string,ProjectEntry>();
         WithIndex(original,db=>{
@@ -121,7 +121,8 @@ internal static partial class SessionIndex {
                         p.Roots.Add(LocalPath(Text(s,1)));
                     }
                 });
-                int n=0,budget=64;
+                if(catalogOnly)return;
+                int n=0,budget=20000;
                 var cols=Columns(db);
                 var order=cols.Contains("recency_at_ms")?" ORDER BY recency_at_ms DESC":"";
                 Sql(db,"SELECT id,project_id,("+Unscoped(cols)+"),rollout_path FROM threads WHERE project_id IS NOT NULL AND "+UserRows(cols)+order+" LIMIT 20001",s=>{
@@ -190,7 +191,7 @@ internal static partial class SessionIndex {
             string id=aliases.ContainsKey(key)?Json.Str(aliases,key):known.ContainsKey(key)?known[key]:key;
             var record=pair.Value as Map;
             ProjectEntry p;
-            if(local.TryGetValue(id,out p)&&!store.Excluded.Contains(key)&&!ExternalProject(record)&&
+            if(local.TryGetValue(id,out p)&&!store.Excluded.Contains(key)&&!store.Excluded.Contains(id)&&!ExternalProject(record)&&
                 Json.Str(record,"id")==key&&CachedRoots(record)==p.RootKey)verified[key]=id;
         }
         foreach(var pair in store.Object(Memberships)){
@@ -208,7 +209,7 @@ internal static partial class SessionIndex {
         var eligible=all.Where(p=>!p.Blocked).ToDictionary(p=>p.Id);
         WithIndex(original,db=>{
             var cols=Columns(db);
-            int budget=64;
+            int budget=20000;
             Sql(db,"SELECT id,("+Unscoped(cols)+"),rollout_path FROM threads WHERE project_id IS NULL AND "+UserRows(cols)+" LIMIT 20000",s=>{
                 var thread=Text(s,0);
                 string id;

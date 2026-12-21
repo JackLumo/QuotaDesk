@@ -15,8 +15,8 @@ using System.Globalization;
 
 [assembly:AssemblyTitle("QuotaDesk（额度管家）")]
 [assembly:AssemblyProduct("QuotaDesk（额度管家）")]
-[assembly:AssemblyVersion("1.9.6.0")]
-[assembly:AssemblyFileVersion("1.9.6.0")]
+[assembly:AssemblyVersion("1.10.0.0")]
+[assembly:AssemblyFileVersion("1.10.0.0")]
 
 namespace QuotaDesk {
 internal sealed partial class Desk {
@@ -30,7 +30,12 @@ internal sealed partial class Desk {
     T Get<T>(string id) where T:class {return Win.FindName(id) as T;}
     Button Btn(string name){return Get<Button>(name);}
     TextBlock Txt(string name){return Get<TextBlock>(name);}
-    void Say(string text){Txt("Status").Text=text;Txt("Status").ToolTip=text;}
+    void Say(string text){
+        Txt("Status").Text=text;Txt("Status").ToolTip=text;
+        bool waiting=text==AutoClose.WaitHint;
+        Get<Border>("SwitchHint").Visibility=waiting?Visibility.Visible:Visibility.Collapsed;
+        if(waiting){DismissNotice();Txt("SwitchMessage").Text=text;}
+    }
     static readonly Dictionary<string,Brush> brushes=new Dictionary<string,Brush>();
     static Brush Ink(string s){
         Brush b;
@@ -65,6 +70,7 @@ internal sealed partial class Desk {
     internal void Draw(){
         Btn("Chain").IsEnabled=!busy;
         Btn("RecentTasks").IsEnabled=!busy;
+        Btn("ShowTokens").IsEnabled=!busy;
         ApplyLayout();Headers();
         var progress=Get<ProgressBar>("Progress");
         progress.Visibility=busy?Visibility.Visible:Visibility.Collapsed;
@@ -105,7 +111,7 @@ internal sealed partial class Desk {
     }
     static void Precheck(string home) {
         LocalProfiles.Validate(home);
-        SharedHistory.Check(home,LocalProfiles.Default);
+        SharedHistory.FirstUse(home,LocalProfiles.Default);
     }
     void ReleaseHistory(Entry row){
         if(busy||closing||!real.Contains(row))return;
@@ -121,7 +127,10 @@ internal sealed partial class Desk {
         string label=target.Title(Get<CheckBox>("Mask").IsChecked==true);
         active=new CancellationTokenSource();var token=active.Token;Draw();Say("正在检查桌面版…");
         try{
-            Action<string> progress=msg=>Win.Dispatcher.Invoke(new Action(()=>Say(msg)));
+            Action<string> progress=msg=>Win.Dispatcher.Invoke(new Action(()=>{
+                Say(msg);
+                if(committing)Btn("Cancel").Visibility=msg==AutoClose.WaitHint?Visibility.Visible:Visibility.Collapsed;
+            }));
             Func<bool> commit=()=>Win.Dispatcher.Invoke(new Func<bool>(()=>{
                 if(closing||token.IsCancellationRequested)return false;
                 committing=true;Btn("Cancel").Visibility=Visibility.Collapsed;return true;
@@ -130,25 +139,28 @@ internal sealed partial class Desk {
             bool keepProjects=Get<CheckBox>("KeepProjects").IsChecked==true;
             HistoryCheck history=null;
             var report=await Task.Run(()=>{
-                var host=new WindowsHost(progress);
+                var host=new WindowsHost(progress,token);
                 var cli=Official.Find();
                 string previous=null;
                 string previousHome=null;
+                int created=0;
                 var result=
                     new ProfileSwitch(host,new ProfileReader(cli),Precheck,home=>{
                         host.CloseLegacy(home);
-                        var opened=homes.Where(VerifiedWindow).Take(2).ToArray();
+                        var opened=homes.Where(h=>VerifiedWindow(h,false)).Take(2).ToArray();
                         previousHome=opened.Length==1?opened[0]:LocalProfiles.Default;
-                        SharedHistory.Ensure(home,LocalProfiles.Default);
+                        created=SharedHistory.Mount(home,LocalProfiles.Default);
                         previous=SessionIndex.BeforeSwitch(LocalProfiles.Default);
                     },
-                    null,home=>{
+                    home=>{
+                        if(!LocalProfiles.Active(home)&&!Desktop.Running(home))SharedHistory.Undo(home,LocalProfiles.Default,created);
+                    },home=>{
+                        SharedHistory.RequireLinks(home,LocalProfiles.Default);
                         if(keepProjects)progress("正在核对本机项目的侧栏显示…");
                         history=SessionIndex.InspectForSwitch(home,LocalProfiles.Default,previous,previousHome,keepProjects,host.Running);
                     }).Run(target,token,progress,commit);
                 if(history==null)return result;
                 SessionIndex.CheckProjectsAfterStart(LocalProfiles.Default,history);
-                if(host.Forced)result="已自动结束驻留进程。"+result;
                 return history.Summary+" "+result;
             });
             if(history!=null)ShowHistoryStatus(history);
@@ -159,7 +171,7 @@ internal sealed partial class Desk {
         }catch(OperationCanceledException){Say("已取消，未更改默认登录。");}
         catch(Exception err){
             string msg=err is Problem?err.Message:"未能确认切换结果，请检查任务栏及客户端头像。";
-            Say(msg);
+            Say(msg);Notify(msg,true);
         }finally{committing=false;ReadLocalMarkers();Finish();}
         AfterSwitch(target,switched,notice);
     }
@@ -185,7 +197,7 @@ internal sealed partial class Desk {
         try{
             bool detached=await Task.Run(()=>Profiles.Remove(e,Official.Find(),token));
             real.Remove(e);
-            Say(detached?"已移除该账号。":"已退出并移除账号。为保留任务访问路径，原目录联接仍在，请勿删除。");
+            Say(detached?"已移除该账号。":"已退出并移除账号。为保留任务访问路径，已保留原目录，请勿删除。");
         }
         catch(Problem issue){Say(issue.Message);}catch{Say("未能确认退出，已保留此行。请重新刷新后再试。");}finally{Finish();}
     }
@@ -281,9 +293,12 @@ internal sealed partial class Desk {
             var icon=new System.Windows.Media.Imaging.IconBitmapDecoder(stream,System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
             Win.Icon=icon.Frames.Last();Get<Image>("Logo").Source=icon.Frames.Last();
         }
+        string version=typeof(Desk).Assembly.GetName().Version.ToString(3);
+        Get<Image>("Logo").ToolTip=Win.Title+" "+version;
+        Txt("BuildVersion").Text="v"+version;
         Win.Width=Math.Min(Win.Width,Math.Max(Win.MinWidth,SystemParameters.WorkArea.Width-24));
         Win.Height=Math.Min(Win.Height,Math.Max(Win.MinHeight,SystemParameters.WorkArea.Height-24));
-        InitSky();InitControls();InitAuto();InitTasks();
+        InitSky();InitControls();InitAuto();InitTasks();InitTokens();
         Btn("Chain").Click+=delegate{Login(null,true);};
 
         Btn("VisibleOnly").Click+=delegate{Run(real.Where(Visible).ToList(),false);};
@@ -301,12 +316,16 @@ internal sealed partial class Desk {
             }
         };
         Win.Activated+=delegate{if(!busy&&!closing)RecheckWindow();};
-        Win.Closing+=(s,a)=>{if(committing){a.Cancel=true;Say("正在切换，请等待登录核对完成。");return;}closing=true;if(busy){a.Cancel=true;active.Cancel();Say("正在关闭…");}};
+        Win.Closing+=(s,a)=>{
+            if(committing){a.Cancel=true;Say("正在切换，请等待登录核对完成。");return;}
+            closing=true;
+            if(busy){a.Cancel=true;active.Cancel();Say("正在关闭…");}
+        };
         Draw();Say("添加账号或切换成功后，会自动查询该账号一次。");
     }
     internal void Start(){
         LoadRows(Profiles.Load());InitLocal();
-        if(real.Count>0)Say(real.Any(x=>x.LegacyCache)?"已载入旧版记录。请点「刷新全部」查看重置卡和 Plus 日期。":"单击「切换并重启」会直接关闭 Codex，3 秒后仍在运行将强制结束。请先保存工作。");
+        if(real.Count>0)Say(real.Any(x=>x.LegacyCache)?"已载入旧版记录。请点「刷新全部」查看重置卡和 Plus 日期。":"请先保存工作。切换会请求 ChatGPT 正常退出，跨账号会话可在「本机任务」中查找。");
         new Application().Run(Win);
     }
 }

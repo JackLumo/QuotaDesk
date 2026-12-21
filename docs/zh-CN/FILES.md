@@ -33,6 +33,9 @@
 | [app/Resets.cs](../../app/Resets.cs) | 读取可用重置卡的数量和有效期，生成列表摘要及详情。 |
 | [app/LiveUsage.cs](../../app/LiveUsage.cs) | 监听本机会话文件变化，提取额度事件并判断能否匹配账号。 |
 | [app/LivePanel.cs](../../app/LivePanel.cs) | 控制本地同步开关、等待提示和当前账号的界面更新。 |
+| [app/TokenReader.cs](../../app/TokenReader.cs) | 逐条读取用量，核对同一会话的历史片段，跳过重复请求。 |
+| [app/TokenUsage.cs](../../app/TokenUsage.cs) | 核对重置周期、按账号和模型汇总，并按标准文本价估算费用。 |
+| [app/TokenPanel.cs](../../app/TokenPanel.cs) | 提供多账号勾选、日期范围、子任务开关与分模型明细。 |
 | [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | 保存刷新间隔，控制定时查询和切换成功后的单次刷新。 |
 
 ## 账号切换与本机历史
@@ -42,10 +45,13 @@
 | [app/Desktop.cs](../../app/Desktop.cs) | 读取配置的进程标记，核对进程编号、启动时间和程序签名。 |
 | [app/Switch.cs](../../app/Switch.cs) | 检查目标账号，协调关闭旧客户端、启动目标配置和失败恢复。 |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | 定位 Windows 客户端，判断窗口归属，执行关闭与启动操作。 |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | 请求窗口退出，超时后再次核验原进程，符合条件才尝试强制结束。 |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | 校验焦点后请求正常退出，支持手动退出、取消与超时停止。 |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | 检查共享历史路径，建立或断开本机会话目录联接。 |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 只读核对共享索引、会话路径和文件头。 |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | 读取近期任务并检查文件和预览是否存在。 |
+| [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | 从 EXE 加载固定版本的 Zstandard 解压库，在内存中解压。 |
+| [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | 合并已核实的本机项目和归属，只读选中对话的本机文字。 |
+| [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | 搜索、分页、筛选本机任务，按需阅读缓存。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 按需列出本机任务，生成不含账号和任务内容的核对结果。 |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | 核对项目编号、目录和聊天归属，并在启动后复查。 |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | 读写项目相关的桌面设置，备份变更字段，遇到冲突时保留原值。 |
@@ -56,6 +62,8 @@
 | 文件 | 用途 |
 | --- | --- |
 | [app/build.ps1](../../app/build.ps1) | 调用 C# 编译器，生成图标并把界面和图片资源嵌入 EXE。 |
+| [app/dependencies.ps1](../../app/dependencies.ps1) | 获取固定版本依赖包并按 SHA-256 校验，交给编译器嵌入。 |
+| [app/THIRD-PARTY-NOTICES.txt](../../app/THIRD-PARTY-NOTICES.txt) | 第三方代码版权和许可证。 |
 | [app/MakeIcon.cs](../../app/MakeIcon.cs) | 将方形 PNG 转为多尺寸 Windows ICO 图标。 |
 | [app/QuotaDesk.png](../../app/QuotaDesk.png) | 应用图标原图，供图标生成工具使用。 |
 | [app/Icons.svg](../../app/Icons.svg) | 界面操作与状态使用的矢量图标集合。 |
@@ -72,6 +80,7 @@
 | [qa/switchtests.cs](../../qa/switchtests.cs) | 模拟账号切换，检查身份核对、取消和失败恢复。 |
 | [qa/closetests.cs](../../qa/closetests.cs) | 用临时进程验证客户端关闭、等待和进程身份保护。 |
 | [qa/historytests.cs](../../qa/historytests.cs) | 在临时目录验证历史共享联接及异常路径处理。 |
+| [qa/tokentests.cs](../../qa/tokentests.cs) | 覆盖额度周期匹配、跨账号合计、去重、压缩归档、长上下文和标准价。 |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | 比对共享索引、项目归属和手动置顶位置。 |
 | [qa/projecttests.cs](../../qa/projecttests.cs) | 验证同名项目、同目录项目、往返切换、配置保护和原生项目列表。 |
 
@@ -82,6 +91,7 @@
 | [docs/overview.png](../overview.png) | 首页使用的账号列表截图，包含模拟额度和重置时间。 |
 | [docs/cards.png](../cards.png) | 同一组信息在卡片视图中的展示示例。 |
 | [docs/detail.png](../detail.png) | 查看单个账号额度和订阅信息的详情弹窗。 |
+| [docs/token-usage.png](../token-usage.png) | 使用模拟账号展示多账号 Token 合计和 API 估价。 |
 
 ## 多语言文档
 

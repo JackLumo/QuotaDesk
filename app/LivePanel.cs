@@ -32,9 +32,9 @@ internal sealed partial class Desk {
             SyncLocal();
         };
         localCheck.Tick+=delegate{
-            if(!localEnabled||closing||busy)return;
-            if(localWatch==null)RecheckWindow();
-            else localWatch.Rescan();
+            if(closing||busy)return;
+            RecheckWindow();
+            if(localEnabled&&localWatch!=null)localWatch.Rescan();
         };
         localCheck.Start();
         Win.Closed+=delegate{localCheck.Stop();StopLocal();};
@@ -87,7 +87,7 @@ internal sealed partial class Desk {
                 since=proc.StartTime.ToUniversalTime();
             }
             owner=new QuotaWatch(Path.Combine(LocalProfiles.Default,"sessions"),evt=>{
-                bool valid=VerifiedWindow(home);
+                bool valid=VerifiedWindow(home,false);
                 if(valid)evt.WindowOpened=since;
                 post(()=>{
                     if(closing||owner!=localWatch||watchedHome!=home)return;
@@ -142,6 +142,7 @@ internal sealed partial class Desk {
         }
         bool changed=Different(row.Short,evt.Short)||Different(row.Long,evt.Long);
         bool first=row.LiveUtc==DateTime.MinValue;
+        if(changed)row.Windows=UsageWindow.Remember(null,row);
         row.LiveUtc=evt.Utc;
         if(evt.Short!=null)row.Short=evt.Short;
         if(evt.Long!=null)row.Long=evt.Long;

@@ -8,25 +8,25 @@
 
 <p align="center">See how much Codex usage you have left across your accounts and when each limit resets.</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.6/QuotaDesk-1.9.6-Windows.zip">Download for Windows · 1.9.6 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./GUIDE.md">User guide</a> · <a href="./FILES.md">File guide</a> · <a href="#contact-and-feedback">Contact</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.10.0/QuotaDesk-1.10.0-Windows.zip">Download for Windows · 1.10.0 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./GUIDE.md">User guide</a> · <a href="./FILES.md">File guide</a> · <a href="#contact-and-feedback">Contact</a></p>
 
 **Requirements**　Windows, Codex from the Microsoft Store, the officially signed Codex CLI and .NET Framework 4.8. Sharing history requires NTFS. The app interface is in Simplified Chinese. The English guide includes the labels you will see.
 
-QuotaDesk is an independent community project unaffiliated with OpenAI. **The 1.9.6 EXE is unsigned.** Check the ZIP's SHA-256 against the [release page](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.6) or build from source.
+QuotaDesk is an independent community project unaffiliated with OpenAI. **The 1.10.0 EXE is unsigned.** Check the ZIP's SHA-256 against the [release page](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.10.0) or build from source.
 
 ![Account list with sample data showing usage windows, reset times and subscription dates](../overview.png)
 
 [Card view](../cards.png) · [Account details](../detail.png) · [Security and privacy](./SECURITY.md)
 
-**New in 1.9.6**　Fixes missing local projects in some profiles and missed usage updates after the first request. Switching preserves pins and sections. Quota changes also appear while account details are open. [Upgrade and removal](./GUIDE.md#upgrade-and-removal)
+**New in 1.10.0**　Switching reuses your local projects and sessions without creating projects or copying chats. Search compressed history under **本机任务** and select several accounts under [Token 统计](../token-usage.png) to estimate API costs in USD. [Upgrade and removal](./GUIDE.md#upgrade-and-removal)
 
 ## Get started
 
-1. Exit any older copy of QuotaDesk, extract the ZIP and launch `QuotaDesk（额度管家）.exe`.
+1. Exit any older copy of QuotaDesk, extract the ZIP and launch `QuotaDesk-1.10.0.exe`.
 2. Select **添加账号** (Add account) and authorize your account on the official OpenAI website. QuotaDesk checks it once after authorization.
 3. Click an avatar, email address or usage bar for the remaining percentages and reset times in the **5-hour and 7-day windows**. Times use your Windows time zone. Press **Ctrl + K** to search.
 
-> **Save your work before switching.** 切换并重启 (Switch and restart) closes Codex immediately. If it remains open after three seconds, QuotaDesk checks the process identity again and may force it to exit. Profiles can share local chats. Continuing a conversation can send earlier context to the service under the new account. Only switch between accounts allowed to share that history. Check the email and workspace in Codex after switching.
+> **Save your work and let tasks finish before switching.** If prompted, use Ctrl+Q in ChatGPT or quit from the system tray. A timeout cancels the switch. Continuing a chat can send earlier context under the new account. Only use accounts that may share history, and verify the email and workspace afterwards.
 
 ## When does QuotaDesk go online?
 
@@ -57,6 +57,8 @@ Plus dates and reset credits require an online check. QuotaDesk distinguishes a 
 ## Build and test
 
 Run these commands from the repository root in Windows PowerShell. The build uses the .NET Framework C# compiler.
+
+The build verifies pinned NuGet packages with SHA-256 and embeds the libraries in the EXE. The release’s **QuotaDesk-1.10.0-source.zip** includes the packages for offline builds.
 
 ```powershell
 powershell.exe -NoProfile -File .\app\build.ps1

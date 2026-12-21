@@ -91,7 +91,7 @@ internal sealed class Bridge:IDisposable {
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardOutputEncoding=new UTF8Encoding(false),StandardErrorEncoding=new UTF8Encoding(false)};
         foreach(string key in si.EnvironmentVariables.Keys.Cast<string>().ToArray())
-            if(new[]{"CODEX_","OPENAI_","CHATGPT_","OTEL_","RUST_LOG","SENTRY_","MCP_"}.Any(x=>key.StartsWith(x,StringComparison.OrdinalIgnoreCase)))
+            if(new[]{"CODEX_","OPENAI_","CHATGPT_","QD_","ELECTRON_","NODE_OPTIONS","OTEL_","RUST_LOG","SENTRY_","MCP_"}.Any(x=>key.StartsWith(x,StringComparison.OrdinalIgnoreCase)))
                 si.EnvironmentVariables.Remove(key);
         si.EnvironmentVariables["CODEX_HOME"]=home;
         return si;
@@ -106,7 +106,7 @@ internal sealed class Bridge:IDisposable {
         try {
             proc.ErrorDataReceived+=InspectRefresh;
             proc.Start(); proc.BeginErrorReadLine();
-            var clientInfo=new{name="quota_desk",version="1.9.6",title="Quota Desk"};
+            var clientInfo=new{name="quota_desk",version=typeof(Bridge).Assembly.GetName().Version.ToString(3),title="Quota Desk"};
             object init=experimental?(object)new{clientInfo,capabilities=new{experimentalApi=true}}:new{clientInfo};
             Map info=Call("initialize",init,18);
             string actual=Json.Str(info,"codexHome");
@@ -121,6 +121,8 @@ internal sealed class Bridge:IDisposable {
         proc.StandardInput.BaseStream.Write(data,0,data.Length);proc.StandardInput.BaseStream.Flush();
     }
     Map Next(DateTime limit) {
+        stop.ThrowIfCancellationRequested();
+        if(DateTime.UtcNow>=limit)throw Diagnosis.Timeout();
         var line=proc.StandardOutput.ReadLineAsync();
         while(!line.Wait(150,stop)) if(DateTime.UtcNow>=limit) throw Diagnosis.Timeout();
         if(line.Result==null) throw new Problem("Codex 已退出，请检查版本与密钥环。");

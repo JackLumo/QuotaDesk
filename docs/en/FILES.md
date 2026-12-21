@@ -33,6 +33,9 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [app/Resets.cs](../../app/Resets.cs) | Reads reset credit counts and expiration dates. |
 | [app/LiveUsage.cs](../../app/LiveUsage.cs) | Watches local session changes and matches usage events. |
 | [app/LivePanel.cs](../../app/LivePanel.cs) | Controls local sync and applies events to the display. |
+| [app/TokenReader.cs](../../app/TokenReader.cs) | Reads and deduplicates usage events. |
+| [app/TokenUsage.cs](../../app/TokenUsage.cs) | Groups usage and estimates API prices. |
+| [app/TokenPanel.cs](../../app/TokenPanel.cs) | Selects accounts, dates and models. |
 | [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Stores the interval and schedules timed and post-switch refreshes. |
 
 ## Account switching and history
@@ -42,11 +45,14 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [app/Desktop.cs](../../app/Desktop.cs) | Checks process IDs, start times and signatures against launch records. |
 | [app/Switch.cs](../../app/Switch.cs) | Validates the target and coordinates the switch and recovery. |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Finds the installed Windows client, checks windows and manages launches. |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | Checks process identity again before forcing a timed-out client to exit. |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | Checks focus and requests a normal exit, with cancellation and a timeout. |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | Checks history paths and creates or detaches junctions. |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Opens the shared index read-only and validates session paths and headers. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | Lists recent tasks and checks for missing files and previews. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Lists local tasks on request and produces a diagnostic summary without account or task details. |
+| [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | Reads local project membership and cached text. |
+| [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | Searches local tasks and displays cached text. |
+| [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | Reads compressed sessions in memory. |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Checks project IDs, folders and chat membership before and after startup. |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Updates project settings with backups and conflict checks. |
 | [app/Sidebar.cs](../../app/Sidebar.cs) | Checks local records and protects directory junctions still in use. |
@@ -56,6 +62,8 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | File | Purpose |
 | --- | --- |
 | [app/build.ps1](../../app/build.ps1) | Compiles the app and embeds icons, images and layout files. |
+| [app/dependencies.ps1](../../app/dependencies.ps1) | Verifies and embeds pinned dependencies. |
+| [app/THIRD-PARTY-NOTICES.txt](../../app/THIRD-PARTY-NOTICES.txt) | Third-party licenses and notices. |
 | [app/MakeIcon.cs](../../app/MakeIcon.cs) | Produces a multi-size Windows icon from the source PNG. |
 | [app/QuotaDesk.png](../../app/QuotaDesk.png) | Source artwork for the application icon. |
 | [app/Icons.svg](../../app/Icons.svg) | Vector icons for actions and status indicators. |
@@ -68,6 +76,7 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | --- | --- |
 | [qa/check.ps1](../../qa/check.ps1) | Builds and runs the test program. |
 | [qa/test.cs](../../qa/test.cs) | Test entry point covering usage, caches, dates and diagnostics. |
+| [qa/tokentests.cs](../../qa/tokentests.cs) | Checks totals, account attribution, compression and pricing. |
 | [qa/uitests.cs](../../qa/uitests.cs) | Tests dialogs, controls, window markers and refresh behavior. |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | Simulates identity checks, cancellation and recovery. |
 | [qa/closetests.cs](../../qa/closetests.cs) | Uses temporary processes to check close behavior and safeguards. |
@@ -82,6 +91,7 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [docs/overview.png](../overview.png) | Account list with sample data. |
 | [docs/cards.png](../cards.png) | Card view with sample data. |
 | [docs/detail.png](../detail.png) | Account details dialog. |
+| [docs/token-usage.png](../token-usage.png) | Token totals with simulated accounts. |
 
 ## Documentation by language
 

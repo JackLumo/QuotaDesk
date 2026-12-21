@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,41 +11,21 @@ using Windows.System;
 
 namespace QuotaDesk {
 internal static partial class SessionIndex {
+#if QA
     internal static List<LocalTask> PanelTasks(string original,string home){
-        var tasks=Recent(original,true,32);
-        if(String.IsNullOrEmpty(home))return tasks;
-        try{
-            ProjectStore(home,store=>{
-                var catalog=store.Object(ProjectList);
-                var links=store.Object(Memberships);
-                var hosts=store.Object(MemberHosts);
-                var ids=store.Aliases();
-                foreach(var task in tasks){
-                    var link=Json.Obj(links,task.Id);
-                    if(store.Excluded.Contains(task.Id)||Json.Str(link,"projectKind")!="local"||Json.Str(hosts,task.Id)!="local")continue;
-                    var key=Json.Str(link,"projectId");
-                    var entry=Json.Obj(catalog,key);
-                    var id=Json.Str(ids,key);
-                    if(String.IsNullOrEmpty(id))id=key;
-                    if(store.Excluded.Contains(id)||store.Excluded.Contains(key)||ExternalProject(entry)||Json.Str(entry,"id")!=key||
-                        !ValidKey(id)||!String.IsNullOrEmpty(task.Project)&&task.Project!=id)continue;
-                    task.Project=id;
-                    string name=Json.Str(entry,"name").Replace('\r',' ').Replace('\n',' ').Trim();
-                    if(name!=""&&name.Length<=512)task.ProjectName=name;
-                }
-            });
-        }catch{}
-        return tasks;
+        return Library(original,home==null?null:new Entry{Home=home},null,System.Threading.CancellationToken.None).Tasks;
     }
+#endif
     internal static bool CanOpen(string original,string home,LocalTask task){
-        if(task==null||String.IsNullOrEmpty(task.Id))return false;
+        if(task==null||task.Archived||String.IsNullOrEmpty(task.Id))return false;
         try{
             var valid=false;
             WithIndex(original,db=>{
                 var cols=Columns(db);
                 Sql(db,"SELECT rollout_path FROM threads WHERE id=?1 AND "+UserRows(cols),row=>{
-                    var file=VerifiedFile(original,home,task.Id,Text(row,0));
-                    valid=file!=null&&SamePath(original,home,file,task.Path);
+                    bool user=false;
+                    var file=VerifiedFile(original,home,task.Id,Text(row,0),false,m=>user=Interactive(m));
+                    valid=user&&file!=null&&SamePath(original,home,file,task.Path);
                 },task.Id);
             });
             return valid;
@@ -67,6 +47,7 @@ internal sealed partial class Desk {
     internal void SimulateHistory(HistoryCheck report){ShowHistoryStatus(report);}
 #endif
     void InitTasks(){
+        InitLibrary();
         var projects=Get<CheckBox>("KeepProjects");
         string file=null;
 #if !QA
@@ -87,8 +68,10 @@ internal sealed partial class Desk {
         Btn("CloseTasks").Click+=delegate{HideTasks();};
         Btn("CopyCheck").Content=Label("copy","复制排查结果",Blue,12,15);
         Btn("CopyCheck").Click+=delegate{
-            if(lastHistory==null||!activeProfiles.Contains(lastHistory.Home))return;
-            try{toClipboard(lastHistory.Diagnostic);Notify("已复制核对状态和数量，不含任务标题、编号或账号");}
+            if(library==null)return;
+            var report=CurrentReport();
+            string diagnostic=report==null?"QuotaDesk "+typeof(Desk).Assembly.GetName().Version.ToString(3):report.Diagnostic;
+            try{toClipboard(diagnostic+library.Diagnostic);Notify("已复制核对状态和数量，不含任务标题、编号或账号");}
             catch{Notify("无法写入剪贴板，请重试",true);}
         };
         Get<Border>("TasksShade").MouseLeftButtonDown+=(s,a)=>{a.Handled=true;HideTasks();};
@@ -100,35 +83,21 @@ internal sealed partial class Desk {
         Btn("RecentTasks").Content=Label(hint,"本机任务",warn?"#A65C10":Blue,12,15);
         Btn("RecentTasks").ToolTip=report.Summary+"\n可查看本机共享目录中其他账号的任务标题。";
     }
-    async void ShowTasks(){
-        if(tasksOpen||closing||busy||detailAccount!=null)return;
-        var n=++taskGeneration;
-        tasksOpen=true;
-        var main=Get<Grid>("MainPanel");
-        main.IsEnabled=false;
-        Txt("TasksHint").Text="正在核对本机任务…";
-        Btn("CopyCheck").Visibility=lastHistory!=null&&activeProfiles.Contains(lastHistory.Home)?Visibility.Visible:Visibility.Collapsed;
+    void ShowTasks(){
+        if(tasksOpen||tokensOpen||closing||busy||detailAccount!=null)return;
+        DismissNotice();tasksOpen=true;
+        Get<Grid>("MainPanel").IsEnabled=false;
         Get<Grid>("TasksPanel").Visibility=Visibility.Visible;
         Btn("CloseTasks").Focus();
-        try{
-#if QA
-            var list=await Task.FromResult(TaskFixture??new List<LocalTask>());
-#else
-            var home=activeProfiles.Count==1?activeProfiles.First():null;
-            var list=await Task.Run(()=>SessionIndex.PanelTasks(LocalProfiles.Default,home));
-#endif
-            if(closing||!tasksOpen||taskGeneration!=n)return;
-            FillTasks(list);
-        }catch{
-            if(!closing&&tasksOpen&&taskGeneration==n)
-                Txt("TasksHint").Text="暂时无法读取共享索引。请确认 Codex 已创建本机任务，稍后重试。";
-        }
+        LoadLibrary();
     }
     void HideTasks(){
         if(!tasksOpen||openingTask)return;
+        if(Get<Grid>("CachedView").Visibility==Visibility.Visible){CloseText();return;}
+        if(reading!=null)reading.Cancel();
         taskGeneration++;tasksOpen=false;
         Get<Grid>("TasksPanel").Visibility=Visibility.Collapsed;
-        Get<StackPanel>("TasksList").Children.Clear();
+        ClearLibrary();
         Get<Grid>("MainPanel").IsEnabled=true;
         Btn("RecentTasks").Focus();
     }
@@ -136,10 +105,6 @@ internal sealed partial class Desk {
         var list=Get<StackPanel>("TasksList");
         list.Children.Clear();
         var report=lastHistory!=null&&activeProfiles.Contains(lastHistory.Home)?lastHistory:null;
-        const string hint="分组内按最近活动时间排列。";
-        Txt("TasksHint").Text=rows.Count==0?"共享索引里还没有本机任务。":
-            "最近 "+rows.Count+" 个未归档任务，可能包含其他账号的记录。"+hint;
-        if(report!=null&&report.Projects.Summary!="")Txt("TasksHint").Text=report.Projects.Summary+"\n"+Txt("TasksHint").Text;
         int index=0;
         foreach(var group in rows.GroupBy(t=>t.Project??"")){
             var block=new StackPanel{Margin=new Thickness(0,index++==0?0:12,8,0)};
@@ -149,7 +114,7 @@ internal sealed partial class Desk {
             var glyph=Glyph(group.Key==""?"clock":"folder",Blue,16);
             glyph.Margin=new Thickness(0,0,7,0);
             DockPanel.SetDock(glyph,Dock.Left);head.Children.Add(glyph);
-            var count=Text(group.Count()+" 个任务",12,Sub);
+            var count=Text(group.Count()+" 条会话",12,Sub);
             count.Margin=new Thickness(10,0,0,0);
             DockPanel.SetDock(count,Dock.Right);head.Children.Add(count);
             head.Children.Add(Text(label,13,"#204E86",true));
@@ -171,19 +136,32 @@ internal sealed partial class Desk {
             if(task.Id==report.Before)info+="    切换前最近";
             gap=gap||report.Missing.Contains(task.Id);
         }
-        if(gap)info+="    索引待核对";
+        if(task.Archived)info+="    已归档";
+        if(task.CheckedFile&&!task.FileVerified){info+="    文件待核对";gap=true;}
+        else if(gap)info+="    索引待核对";
+        else if(task.Scoped)info+=task.Own?"    当前账号":"    账号限定";
+        if(task.UnsafeProject)info+="    归属待核对";
         var note=Text(info,12,gap?"#A65C10":Sub);note.Margin=new Thickness(0,4,0,0);
         left.Children.Add(note);Cell(row,left,0);
+        var actions=Line();
+        var cache=new Button{Content="只读查看",Height=34,Foreground=Ink("#466084"),Margin=new Thickness(0,0,8,0),
+            Style=(Style)Win.FindResource("icon"),Padding=new Thickness(9,2,9,2),ToolTip="只读打开本机文字缓存，可能不完整"};
+        cache.Click+=delegate{ReadCache(task);};actions.Children.Add(cache);
         var open=new Button{Content=Label("right","在 Codex 打开",Blue,12,14),Height=34,
             Padding=new Thickness(10,2,10,2),VerticalAlignment=VerticalAlignment.Center,
             BorderBrush=Ink("#D4E5FF"),Background=Ink("#F3F8FF")};
         Accessible(open,"在 Codex 打开 "+task.DateLabel+" 的任务");
+        open.IsEnabled=!task.Archived&&(!task.CheckedFile||task.FileVerified);
+        if(!open.IsEnabled){
+            open.ToolTip=task.Archived?"归档会话可只读查看，恢复请使用官方客户端。":"原文件未核实，可尝试查看文字缓存。";
+            ToolTipService.SetShowOnDisabled(open,true);
+        }
         open.Click+=delegate{OpenTask(task);};
-        Cell(row,open,1);
+        actions.Children.Add(open);Cell(row,actions,1);
         return new Border{Child=row,BorderBrush=Ink("#EAF0F7"),BorderThickness=new Thickness(0,0,0,1)};
     }
     async void OpenTask(LocalTask task){
-        if(openingTask||!tasksOpen||closing||busy)return;
+        if(openingTask||!tasksOpen||closing||busy||task.Archived)return;
         openingTask=true;
         var panel=Get<Grid>("TasksPanel");
         panel.IsEnabled=false;

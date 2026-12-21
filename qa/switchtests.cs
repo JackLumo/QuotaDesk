@@ -33,7 +33,7 @@ internal static class SwitchTests {
         internal readonly List<string> Calls=new List<string>();
         internal readonly List<string> Notes=new List<string>();
         internal bool Live=true,Owner,RejectCommit,BadProfile,MountFailure,NoExit,CloseError,Ambiguous,OwnerMismatch;
-        internal bool CancelOnRead,CheckFailure,ReportFailure,DefaultFailure;
+        internal bool CancelOnRead,CancelOnClose,CheckFailure,ReportFailure,DefaultFailure;
         internal readonly CancellationTokenSource Stop=new CancellationTokenSource();
         public Map Read(string home,CancellationToken token){
             if(home!=Home||token!=Stop.Token)throw new Exception("Unexpected profile lookup.");
@@ -52,6 +52,7 @@ internal static class SwitchTests {
         }
         public void Close(){
             Calls.Add("close");
+            if(CancelOnClose)Stop.Cancel();
             if(!Live)throw new Exception("Tried to close a stopped client.");
             if(CloseError)throw new Problem("blocked close");
             if(!NoExit){Live=false;Owner=false;}
@@ -155,6 +156,15 @@ internal static class SwitchTests {
         f=new Fixture{Current=new Map()};
         Fails(()=>f.Switch());
         Assert(f.Untouched&&!f.Calls.Contains("commit"),"malformed identity response leaves client running");
+        f=new Fixture();
+        f.Row.AccountId="account-A";f.Row.RoutingBound=true;
+        f.Current["workspaceRouting"]=new Map{{"chatgptAccountId","account-B"}};
+        Fails(()=>f.Switch());
+        Assert(f.Untouched,"same display name and user ID cannot authorize switching to a different stable workspace ID");
+        f.Current.Remove("workspaceRouting");Fails(()=>f.Switch());
+        Assert(f.Untouched,"a previously verified workspace ID cannot silently disappear");
+        f.Current["workspaceRouting"]=new Map{{"chatgptAccountId","account-A"}};
+        f.Switch();Assert(f.Owner,"same stable workspace ID allows a switch");
         foreach(var mode in new[]{"no-row","unauthorized","needs-login","closed","email","user"}){
             f=new Fixture();
             if(mode=="no-row")f.Row=null;
@@ -176,6 +186,10 @@ internal static class SwitchTests {
         Assert(f.Calls.Count==0&&f.Untouched,"pre-cancelled operation performs no lookup");
         f=new Fixture{CancelOnRead=true};Cancelled(()=>f.Switch());
         Assert(f.Trace=="validate,identity"&&f.Untouched,"cancellation after identity check blocks commit");
+        f=new Fixture{CancelOnClose=true};Cancelled(()=>f.Switch());
+        Assert(!f.Calls.Contains("launch"),"cancelling while waiting at the tray prevents a launch");
+        f=new Fixture{CancelOnClose=true};Cancelled(()=>f.Restore());
+        Assert(!f.Calls.Contains("default"),"a cancelled exit never launches the default client");
         f=new Fixture{RejectCommit=true};Cancelled(()=>f.Switch());
         Assert(f.Trace.EndsWith("commit")&&f.Untouched,"cancelled commit leaves original process untouched");
         f=new Fixture{MountFailure=true};Fails(()=>f.Switch());

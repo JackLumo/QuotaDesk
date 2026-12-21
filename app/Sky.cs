@@ -28,24 +28,25 @@ internal sealed partial class Desk {
     readonly HashSet<string> activeProfiles=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     bool IsCurrent(Entry e){return e.Home!=null&&activeProfiles.Contains(e.Home);}
     int markerGeneration;
-    static bool VerifiedWindow(string home){
+    static bool VerifiedWindow(string home){return VerifiedWindow(home,true);}
+    static bool VerifiedWindow(string home,bool visible){
         try{
             if(string.IsNullOrEmpty(home))return false;
             var stamp=new FileInfo(LocalProfiles.Marker(home));
             if(!stamp.Exists||stamp.Length>100||(stamp.Attributes&FileAttributes.ReparsePoint)!=0)return false;
             using(var proc=Desktop.Existing(Path.GetFileName(home),File.ReadAllText(stamp.FullName)))
-                return proc!=null&&!proc.HasExited&&proc.MainWindowHandle!=IntPtr.Zero;
+                return proc!=null&&!proc.HasExited&&(!visible||proc.MainWindowHandle!=IntPtr.Zero);
         }catch{return false;}
     }
     void ReadLocalMarkers(){
         markerGeneration++;
         activeProfiles.Clear();
-        foreach(var row in real)if(VerifiedWindow(row.Home))activeProfiles.Add(row.Home);
+        foreach(var row in real)if(VerifiedWindow(row.Home,false))activeProfiles.Add(row.Home);
     }
     async void RecheckWindow(){
         int generation=++markerGeneration;
         var homes=real.Select(x=>x.Home).ToArray();
-        var found=await Task.Run(()=>homes.Where(VerifiedWindow).ToArray());
+        var found=await Task.Run(()=>homes.Where(home=>VerifiedWindow(home,false)).ToArray());
         if(generation!=markerGeneration||busy||closing)return;
         if(!activeProfiles.SetEquals(found)){activeProfiles.Clear();activeProfiles.UnionWith(found);Draw();}
         SyncLocal();

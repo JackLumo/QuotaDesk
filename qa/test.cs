@@ -74,6 +74,9 @@ class Test {
         Assert(Subscription.Read(null,new Map{{"accountId",Guid.NewGuid().ToString()}},CancellationToken.None).Note.Contains("无法核对"),"no subscription request without verified account");
     }
     static void Mock(){
+        // 真实 CLI 的 JSON-RPC 管道是 UTF-8，测试进程不能依赖 Windows 控制台的默认代码页。
+        Console.SetIn(new StreamReader(Console.OpenStandardInput(),new System.Text.UTF8Encoding(false)));
+        Console.SetOut(new StreamWriter(Console.OpenStandardOutput(),new System.Text.UTF8Encoding(false)){AutoFlush=true});
         string dir=Environment.GetEnvironmentVariable("CODEX_HOME");string line;
         while((line=Console.ReadLine())!=null){
             var req=Json.Parse(line);var id=Json.Val(req,"id");var name=Json.Str(req,"method");

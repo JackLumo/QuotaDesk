@@ -31,6 +31,9 @@
 | [app/Resets.cs](../../app/Resets.cs) | リセットカードの枚数と期限 |
 | [app/LiveUsage.cs](../../app/LiveUsage.cs) | ローカル使用量イベントの監視と照合 |
 | [app/LivePanel.cs](../../app/LivePanel.cs) | ローカル同期の画面反映 |
+| [app/TokenReader.cs](../../app/TokenReader.cs) | 使用量の読み取りと重複排除。 |
+| [app/TokenUsage.cs](../../app/TokenUsage.cs) | 使用量の集計と API 料金の概算。 |
+| [app/TokenPanel.cs](../../app/TokenPanel.cs) | アカウント、期間、モデルの選択。 |
 | [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | 定期更新と切り替え後の更新 |
 
 ## 切り替えと履歴
@@ -40,11 +43,14 @@
 | [app/Desktop.cs](../../app/Desktop.cs) | プロセスの身元と起動時刻の確認 |
 | [app/Switch.cs](../../app/Switch.cs) | 切り替え処理と失敗時の復旧 |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Windows クライアントの検出と起動 |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | 強制終了前のプロセス再確認 |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | 最前面のウィンドウを確認して通常終了を要求し、キャンセルや時間切れに対応します。 |
 | [app/SharedHistory.cs](../../app/SharedHistory.cs) | 履歴フォルダーの接続と解除 |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 共有索引を読み取り専用で開き、パスとヘッダーを確認します。 |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | 最近のタスクと不足しているファイルやプレビューを確認します。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 要求時にローカルタスクを表示し、アカウントや会話内容を含まない診断情報を作成します。 |
+| [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | ローカルプロジェクトとテキストキャッシュの読み取り。 |
+| [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | タスク検索とキャッシュの表示。 |
+| [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | 圧縮した会話をメモリ内で展開。 |
 | [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | 起動前後にプロジェクト ID、フォルダー、所属情報を確認します。 |
 | [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | 競合を検出し、変更項目をバックアップして設定を補います。 |
 | [app/Sidebar.cs](../../app/Sidebar.cs) | ローカル記録を確認し、参照中のジャンクションを保護します。 |
@@ -54,6 +60,8 @@
 | ファイル | 役割 |
 | --- | --- |
 | [app/build.ps1](../../app/build.ps1) | コンパイルとリソースの埋め込み |
+| [app/dependencies.ps1](../../app/dependencies.ps1) | 依存パッケージの検証と埋め込み。 |
+| [app/THIRD-PARTY-NOTICES.txt](../../app/THIRD-PARTY-NOTICES.txt) | 第三者のライセンス表記。 |
 | [app/MakeIcon.cs](../../app/MakeIcon.cs) | 複数サイズのアイコン生成 |
 | [app/QuotaDesk.png](../../app/QuotaDesk.png) | アプリアイコンの元画像 |
 | [app/Icons.svg](../../app/Icons.svg) | 操作と状態のアイコン |
@@ -66,6 +74,7 @@
 | --- | --- |
 | [qa/check.ps1](../../qa/check.ps1) | テストのビルドと実行 |
 | [qa/test.cs](../../qa/test.cs) | 利用枠、キャッシュ、診断のテスト |
+| [qa/tokentests.cs](../../qa/tokentests.cs) | 集計、帰属、圧縮、料金の検証。 |
 | [qa/uitests.cs](../../qa/uitests.cs) | 画面、同期、タイマーのテスト |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | 切り替えと復旧のテスト |
 | [qa/closetests.cs](../../qa/closetests.cs) | プロセス終了の検証 |
@@ -80,6 +89,7 @@
 | [docs/overview.png](../overview.png) | アカウント一覧の例 |
 | [docs/cards.png](../cards.png) | カードの例 |
 | [docs/detail.png](../detail.png) | 詳細画面の例 |
+| [docs/token-usage.png](../token-usage.png) | 模擬アカウントでのトークン集計。 |
 
 ## 言語別ドキュメント
 

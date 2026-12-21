@@ -96,6 +96,9 @@ internal sealed partial class Desk {
     static void Fade(UIElement panel){
         if(SystemParameters.ClientAreaAnimation)panel.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0.45,1,TimeSpan.FromMilliseconds(140)));
     }
+    void DismissNotice(){
+        toastId++;Get<Border>("Toast").Visibility=Visibility.Collapsed;Txt("ToastText").Text="";
+    }
     async void Notify(string msg,bool error=false){
         var n=++toastId;
         var toast=Get<Border>("Toast");toast.Background=Ink(error?"#963A42":"#192C48");
@@ -318,7 +321,7 @@ internal sealed partial class Desk {
             var swap=new Button{Content=Label(icon,title,login?"#D23E54":"#335679",12,16),
                 Height=34,Width=107,Margin=new Thickness(4,0,4,0),Padding=new Thickness(4),Name="RowSwitch",
                 Background=Ink(login?"#FFF9F9":"#FFFFFF"),BorderBrush=Ink(login?"#FFDCE0":"#DAE5F5"),
-                ToolTip=login?"通过官网重新授权":"单击直接重启，不再确认。3 秒后会强制结束驻留进程，请先保存工作。"};
+                ToolTip=login?"通过官网重新授权":"请先保存，并等任务完成。切换时会尝试让 ChatGPT 通过 Ctrl+Q 正常退出。若仍驻留，请从托盘退出。"};
             swap.IsEnabled=!busy&&(login||(e.Authorized&&!e.AccountClosed&&CanCopy(e)&&!String.IsNullOrEmpty(e.UserId)));
             if(!swap.IsEnabled&&!busy)swap.ToolTip="请刷新或登录以确认账号身份";
             swap.Click+=(s,a)=>{if(login)Login(e);else SwitchRow(e);};
@@ -422,7 +425,7 @@ internal sealed partial class Desk {
         ((Grid)detailSync.Parent).Visibility=Visibility.Visible;
     }
     void Details(Entry e,Button trigger,bool? weekly=null){
-        if(busy||detailAccount!=null||!real.Contains(e))return;
+        if(busy||tokensOpen||tasksOpen||detailAccount!=null||!real.Contains(e))return;
         detailAccount=e;detailTrigger=trigger;selectedDetail=weekly;
         var mask=Get<CheckBox>("Mask").IsChecked==true;
         var box=Get<StackPanel>("DetailItems");box.Children.Clear();
@@ -480,6 +483,12 @@ internal sealed partial class Desk {
         Btn("Clear").Click+=delegate{Get<TextBox>("Search").Clear();Get<TextBox>("Search").Focus();};
         Btn("Reset").Click+=delegate{ResetFilter();};
         Win.PreviewKeyDown+=(s,e)=>{
+            if(tokensOpen){
+                if(e.Key==Key.Escape&&!Get<ComboBox>("TokenMode").IsDropDownOpen&&!Get<ComboBox>("TokenRange").IsDropDownOpen){
+                    HideTokens();e.Handled=true;
+                }
+                return;
+            }
             if(tasksOpen){
                 if(e.Key==Key.Escape){HideTasks();e.Handled=true;}return;
             }

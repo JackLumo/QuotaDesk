@@ -33,7 +33,9 @@ internal sealed class Entry {
     public string Home,Email="",Plan="",Workspace="",Credits="—",Error="";
     public int Index;
     public bool Restricted,Busy,NeedsLogin,Authorized,Cached,Unqueried,LegacyCache,BillingPending;
-    public string UserId="",Finding="",Evidence="";
+    public string UserId="",AccountId="",Finding="",Evidence="";
+    public bool RoutingBound;
+    public UsageWindow[] Windows;
     public bool AccountClosed;
     public ResetInfo Cards;
     public Subscription Billing;
@@ -70,7 +72,13 @@ internal sealed class Entry {
     public bool SameIdentity(Map response) {
         var a=Diagnosis.Identity(response);
         if(UserId!=""&&Json.Str(response,"userId")!=UserId)return false;
+        string account=WorkspaceId(response);
+        if(!String.IsNullOrEmpty(AccountId)&&(RoutingBound||account!="")&&
+           !String.Equals(account,AccountId,StringComparison.OrdinalIgnoreCase))return false;
         return (UserId!=""||Email!="")&&Json.Str(a,"email")==Email&&Json.Str(a,"workspaceName")==Workspace;
+    }
+    internal static string WorkspaceId(Map response){
+        return Json.Str(Json.Obj(response,"workspaceRouting"),"chatgptAccountId");
     }
     public Meter Short,Long;
     public DateTime? Checked;
@@ -110,6 +118,14 @@ internal sealed class Entry {
     public void Read(Map data){
         var main=Json.Obj(data,"rateLimits");
         if(main==null)throw new Diagnosis("未返回额度","缺少 rateLimits","未收到额度数据，请稍后手动刷新。");
+        string account=Json.Str(data,"accountId");
+        if(account!=""){
+            if(!String.IsNullOrEmpty(AccountId)&&!String.Equals(account,AccountId,StringComparison.OrdinalIgnoreCase)){
+                Authorized=false;
+                throw new Problem("额度与登录工作区不一致，请重新核对账号。");
+            }
+            AccountId=account;
+        }
         Cards=ResetInfo.Read(Json.Obj(data,"rateLimitResetCredits"));
         UsageAllowed=Json.Val(data,"ordinaryUsageAllowed") as bool?;
         bool spend=object.Equals(Json.Val(main,"spendControlReached"),true);
@@ -143,17 +159,19 @@ internal sealed class Entry {
                 var response=c.ReadIdentity(25);
                 var a=Json.Obj(response,"account");
                 e.UserId=Json.Str(response,"userId");
+                e.AccountId=WorkspaceId(response);e.RoutingBound=e.AccountId!="";
                 e.Email=Json.Str(a,"email");e.Plan=Json.Str(a,"planType").ToUpperInvariant();e.Workspace=Json.Str(a,"workspaceName");
                 e.Authorized=e.Email!=""||e.UserId!="";
                 if(!e.Authorized)throw new Problem("无法核对账号身份，请检查 Codex 版本。");
                 token.ThrowIfCancellationRequested();
                 var usage=c.Call("account/rateLimits/read",new{excludeResetCreditDetails=false},24);
                 e.Read(usage);
+                e.Windows=UsageWindow.Remember(original,e);
                 e.Attempted=e.Checked;
                 if(publish!=null&&!token.IsCancellationRequested){
                     var early=(Entry)e.MemberwiseClone();
                     early.BillingPending=e.Plan=="PLUS";
-                    if(early.BillingPending&&original.UserId!=""&&original.UserId==e.UserId&&original.Email==e.Email&&original.Workspace==e.Workspace)
+                    if(early.BillingPending&&original.UserId!=""&&original.UserId==e.UserId&&original.Email==e.Email&&original.Workspace==e.Workspace&&original.AccountId==e.AccountId)
                         early.Billing=original.Billing;
                     publish(early);
                 }
@@ -183,9 +201,10 @@ internal static class Snapshot {
         lock(Gate){
             var saved=Load(row.Home,row.Index);
             if(!saved.Authorized||!saved.Checked.HasValue||saved.Error!=""||saved.UserId!=row.UserId||
-               saved.Email!=row.Email||saved.Workspace!=row.Workspace||saved.Plan!=row.Plan||
+               saved.Email!=row.Email||saved.Workspace!=row.Workspace||saved.AccountId!=row.AccountId||saved.Plan!=row.Plan||
                Math.Abs((saved.Checked.Value.ToUniversalTime()-row.Checked.Value.ToUniversalTime()).TotalMilliseconds)>=1||
                saved.LiveUtc>=row.LiveUtc)return false;
+            saved.Windows=UsageWindow.Remember(row,saved);
             saved.Short=row.Short;saved.Long=row.Long;saved.LiveUtc=row.LiveUtc;
             return Write(saved);
         }
@@ -196,7 +215,7 @@ internal static class Snapshot {
             string path=FileName(row.Home);
             if((File.GetAttributes(row.Home)&FileAttributes.ReparsePoint)!=0)return false;
             if(File.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)return false;
-            var view=new{Format=13,row.Email,row.Workspace,row.Plan,row.UserId,row.Credits,row.Short,row.Long,row.LocalUsageTime,
+            var view=new{Format=13,row.Email,row.Workspace,row.Plan,row.UserId,row.AccountId,row.RoutingBound,row.Credits,row.Short,row.Long,row.Windows,row.LocalUsageTime,
                 row.Restricted,row.UsageAllowed,row.Checked,row.Attempted,row.NeedsLogin,row.Unqueried,row.Authorized,row.Error,row.AccountClosed,row.Finding,row.Evidence,row.Cards,row.Billing};
             var bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(view));
             byte[] encrypted=ProtectedData.Protect(bytes,Salt(row.Home),DataProtectionScope.CurrentUser);
@@ -264,9 +283,15 @@ internal static class Profiles {
         if(!String.Equals(Path.GetDirectoryName(e.Home),Root,StringComparison.OrdinalIgnoreCase)
             ||(File.GetAttributes(e.Home)&FileAttributes.ReparsePoint)!=0)throw new Problem("无法确认目录归属。");
         if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home))throw new Problem("仍在使用此账号，请先退出桌面客户端。");
-        bool detached=LocalProfiles.TryDetachHistory(e.Home,LocalProfiles.Default);
+        bool detached;
         using(var c=new Bridge(cli,e.Home,stop)){
-            var a=Json.Obj(c.Call("account/read",new{refreshToken=false},20),"account");
+            var response=c.Call("account/read",new{refreshToken=false},20);
+            var a=Json.Obj(response,"account");
+            if(response==null||!response.ContainsKey("account")||(Json.Val(response,"account")!=null&&(a==null||!e.SameIdentity(response))))
+                throw new Problem("当前登录与选中行不一致，请先刷新并核对账号。");
+            stop.ThrowIfCancellationRequested();
+            if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home))throw new Problem("该账号已重新启动，请先退出桌面客户端。");
+            detached=LocalProfiles.TryDetachHistory(e.Home,LocalProfiles.Default);
             if(a!=null)c.Call("account/logout",new{},25);
         }
         // 配置目录可能联接到原始会话，禁止递归删除。

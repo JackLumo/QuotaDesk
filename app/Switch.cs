@@ -55,7 +55,7 @@ internal static class LocalProfiles {
         if(!Regex.IsMatch(content,@"(?m)^[ \t]*cli_auth_credentials_store[ \t]*=[ \t]*[""']keyring[""'][ \t]*(?:\#[^\n]*)?\r?$"))
             throw new Problem("未确认账号原有的密钥环设置。已停止切换。");
         var sqlite=Environment.GetEnvironmentVariable("CODEX_SQLITE_HOME");
-        if(!Directory.Exists(Default)||(!String.IsNullOrEmpty(sqlite)&&!String.Equals(sqlite,Default,StringComparison.OrdinalIgnoreCase)))
+        if(!String.IsNullOrEmpty(sqlite)&&!String.Equals(sqlite.TrimEnd('\\','/'),Default,StringComparison.OrdinalIgnoreCase))
             throw new Problem("默认会话索引使用了自定义位置，已停止切换。");
     }
     internal static string Marker(string home){return Path.Combine(home,"desktop-session.pid");}
@@ -73,9 +73,12 @@ internal static class LocalProfiles {
         if(!TryDetachHistory(home,Default))throw new Problem("仍有任务引用此目录，或索引暂时不可读。已保留联接，请勿直接删除配置目录。");
     }
     internal static bool TryDetachHistory(string home,string original){
-        bool linked=new[]{"sessions","archived_sessions"}.Select(folder=>Path.Combine(home,folder))
-            .Any(path=>Directory.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0);
-        if(linked&&File.Exists(Path.Combine(original,"state_5.sqlite"))&&!SessionIndex.ReadyToDetach(original,home)){
+        if(!SharedHistory.HasLinks(home)){
+            return SharedHistory.EmptyOrMissing(Path.Combine(home,"sessions"))&&
+                SharedHistory.EmptyOrMissing(Path.Combine(home,"archived_sessions"))&&
+                (!Directory.Exists(original)||SessionIndex.EmptyHistory(original)||SessionIndex.ReadyToDetach(original,home));
+        }
+        if(!SessionIndex.ReadyToDetach(original,home)){
             SharedHistory.Check(home,original);
             return false;
         }
@@ -105,21 +108,24 @@ internal sealed class ProfileSwitch {
             throw;
         }
         stop.ThrowIfCancellationRequested();
-        if(client.OwnsWindow(row.Home))return "当前窗口已由这个账号配置启动，请核对头像。";
+        if(client.OwnsWindow(row.Home))return "此账号已在运行，窗口可能在托盘中。请核对头像。";
         bool wasRunning=client.Running();
         stop.ThrowIfCancellationRequested();
         if(!commit())throw new OperationCanceledException();
         report("正在连接原本机会话目录…");
-        prepare(row.Home);
         try{
+            prepare(row.Home);
+            stop.ThrowIfCancellationRequested();
             if(wasRunning){
-                report("正在关闭 Codex，若 3 秒后仍在运行将自动结束原进程…");
+                report("正在等待 ChatGPT 正常退出…");
                 client.Close();
             }
+            stop.ThrowIfCancellationRequested();
             if(client.Running())throw new Problem("检测到 Codex 仍在运行或已由其他程序启动，已阻止重复启动。");
             if(afterClose!=null){
                 report("正在只读核对本机任务…");
                 afterClose(row.Home);
+                stop.ThrowIfCancellationRequested();
                 if(client.Running())throw new Problem("Codex 已由其他进程启动，已阻止重复启动。");
             }
         }catch{
@@ -134,8 +140,9 @@ internal sealed class ProfileSwitch {
     internal static string Restore(IProfileHost client,CancellationToken stop,Action<string> report,Func<bool> commit){
         bool running=client.Running();stop.ThrowIfCancellationRequested();
         if(!commit())throw new OperationCanceledException();
-        report(running?"正在关闭当前客户端，若 3 秒后仍在运行将自动结束原进程…":"正在返回原来的默认配置…");
+        report(running?"正在等待 ChatGPT 正常退出…":"正在返回原来的默认配置…");
         if(running)client.Close();
+        stop.ThrowIfCancellationRequested();
         if(client.Running())throw new Problem("检测到另一个客户端主进程，已阻止重复启动。");
         report("正在从 Windows 默认入口重新打开 Codex…");
         client.Start();return "已按 Windows 默认入口重新启动，请核对头像。";
@@ -164,7 +171,7 @@ internal static class PackagedLaunch {
                 var home=LocalProfiles.Resolve(args[1]);
                 var exe=WindowsHost.RegisteredExe();
                 if(new WindowsHost().Running())return 4;
-                SharedHistory.Check(home,LocalProfiles.Default);
+                SharedHistory.RequireLinks(home,LocalProfiles.Default);
                 string marker=LocalProfiles.Marker(home);
                 if(File.Exists(marker)){
                     if((File.GetAttributes(marker)&FileAttributes.ReparsePoint)!=0)return 5;

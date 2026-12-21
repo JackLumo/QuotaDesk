@@ -22,8 +22,10 @@ internal sealed class UsageEvent {
     }
     internal static UsageEvent Parse(string line){
         if(line==null||line.Length>16384)return null;
+        try{return ParseEnvelope(Json.Parse(line));}catch{return null;}
+    }
+    internal static UsageEvent ParseEnvelope(Map envelope){
         try{
-            var envelope=Json.Parse(line);
             var payload=Json.Obj(envelope,"payload");
             if(Json.Str(envelope,"type")!="event_msg"||Json.Str(payload,"type")!="token_count")return null;
             var limits=Json.Obj(payload,"rate_limits");

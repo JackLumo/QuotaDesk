@@ -18,8 +18,10 @@ internal sealed class WindowsHost : IProfileHost {
     const string Unconfirmed="已请求启动默认 Codex，尚未确认启动结果。请检查任务栏，避免重复启动。";
     readonly Action<string> notice;
     string selected;
-    internal bool Forced {get;private set;}
-    public WindowsHost(Action<string> report=null) {notice=report??delegate{};}
+    readonly CancellationToken stop;
+    public WindowsHost(Action<string> report=null,CancellationToken token=default(CancellationToken)) {
+        notice=report??delegate{};stop=token;
+    }
 
     [DllImport("kernel32.dll",ExactSpelling=true,CharSet=CharSet.Unicode)]
     static extern int GetPackagesByPackageFamily(string family,ref int count,IntPtr names,ref int size,IntPtr text);
@@ -146,7 +148,7 @@ internal sealed class WindowsHost : IProfileHost {
         var stamp=File.ReadAllText(LocalProfiles.Marker(home));
         using(var current=FindMain(RegisteredExe()))
         using(var owner=Desktop.Existing(Path.GetFileName(home),stamp))
-            return owner!=null&&current!=null&&current.Id==owner.Id&&owner.MainWindowHandle!=IntPtr.Zero;
+            return owner!=null&&current!=null&&current.Id==owner.Id&&!owner.HasExited;
     }
     public void StartProfile(string home){
         if(Running())throw new Problem("Codex 仍在运行，停止重复启动。");
@@ -158,15 +160,14 @@ internal sealed class WindowsHost : IProfileHost {
             using(var main=FindMain(exe,directory)){
                 if(main==null)return;
                 if(Stamp(main)!=expected)throw new Problem(Changed);
-                bool forced=AutoClose.Stop(main,delegate{
+                AutoClose.Stop(main,delegate{
                     using(var current=FindMain(exe,directory))
                         return current!=null&&!current.HasExited&&Stamp(current)==expected;
-                },notice);
-                Forced=Forced||forced;
+                },notice,DesktopQuit.Request,stop);
             }
             Thread.Sleep(450);
             using(var again=FindMain(exe,directory))if(again!=null)throw new Problem(Changed);
-        } catch(Problem){throw;}catch{throw new Problem(Unknown);}
+        } catch(OperationCanceledException){throw;}catch(Problem){throw;}catch{throw new Problem(Unknown);}
     }
     public void Close(){StopMatching(selected,null);}
     internal void CloseLegacy(string home){

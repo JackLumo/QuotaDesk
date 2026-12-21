@@ -19,6 +19,81 @@ internal static partial class SessionIndex {
         }finally{if(db!=IntPtr.Zero)sqlite3_close(db);}
     }
     static string TestDir(string root,string name){return Directory.CreateDirectory(Path.Combine(root,name)).FullName;}
+    internal static void CheckOtherHomes(string root,Action<bool,string> verify){
+        string area=TestDir(root,"Z 乙"),original=TestDir(area,".codex"),profiles=TestDir(area,"Profiles");
+        var a=TestDir(profiles,Guid.NewGuid().ToString("N"));
+        var b=TestDir(profiles,Guid.NewGuid().ToString("N"));
+        verify(LocalProfiles.TryDetachHistory(a,Path.Combine(area,"notcreated")),
+            "an unused account can be removed before the desktop creates its first home");
+        string index=Path.Combine(original,"state_5.sqlite");
+        ProjectDb(index,db=>{
+            Sql(db,"CREATE TABLE threads(id TEXT PRIMARY KEY,rollout_path TEXT,archived INTEGER,thread_source TEXT,name TEXT,title TEXT,project_id TEXT)",null);
+            Sql(db,"CREATE TABLE projects(id TEXT PRIMARY KEY,name TEXT,metadata TEXT,position INTEGER,created_at_ms INTEGER,updated_at_ms INTEGER)",null);
+            Sql(db,"CREATE TABLE project_roots(project_id TEXT,position INTEGER,path TEXT)",null);
+        });
+        var archive=TestDir(original,"archived_sessions");
+        var old=TestDir(a,"archived_sessions");
+        verify(SharedHistory.FirstUse(b,original),"a real empty index plus an empty archive is safe for first use");
+        string title="My Project",project=Guid.NewGuid().ToString(),second=Guid.NewGuid().ToString(),id=Guid.NewGuid().ToString();
+        string folder=TestDir(area,"工作"),name="rollout-2026-10-22T00-10-01-"+ArchivedZ+".jsonl";
+        string stored=Path.Combine(old,name),canonical=Path.Combine(archive,name);
+        File.WriteAllBytes(canonical+".zst",Convert.FromBase64String(ArchivedData));
+        verify(VerifiedFile(original,null,ArchivedZ,stored,false,null,true,profiles)==canonical&&
+            VerifiedFile(original,null,ArchivedZ,stored,true,null,true,profiles)==null&&
+            VerifiedFile(original,null,ArchivedZ,stored,false,null,false,profiles)==null,
+            "only read-only archived data resolves a detached profile with an exact matching compressed original");
+        string other=TestDir(profiles,Guid.NewGuid().ToString("N"));
+        File.WriteAllText(Path.Combine(TestDir(other,"archived_sessions"),"independent.txt"),"keep");
+        verify(VerifiedFile(original,null,ArchivedZ,Path.Combine(other,"archived_sessions",name),false,null,true,profiles)==null,
+            "a nonempty account archive is never redirected to shared storage");
+        var sessions=TestDir(original,@"sessions\2026\10\23");
+        string file=Path.Combine(sessions,"rollout-2026-10-23T13-10-03-"+id+".jsonl");
+        File.WriteAllText(file,TokenHeader(id));
+        WithDatabase(original,"state_5.sqlite",true,db=>{
+            foreach(string p in new[]{project,second}){
+                Sql(db,"INSERT INTO projects VALUES(?1,?2,'{}',0,100,200)",null,p,title);
+                Sql(db,"INSERT INTO project_roots VALUES(?1,0,?2)",null,p,folder);
+            }
+            Sql(db,"INSERT INTO threads VALUES(?1,?2,0,'user','','fallback title',NULL)",null,id,file);
+            Sql(db,"INSERT INTO threads VALUES(?1,?2,1,'user','archive','old',NULL)",null,ArchivedZ,canonical);
+        });
+        verify(!EmptyHistory(original),"an existing indexed conversation is never treated as a blank installation");
+        Func<string,Map> member=p=>new Map{
+           {ProjectList,new Map{{p,new{id=p,name=title,rootPaths=new[]{folder}}}}},
+           {Memberships,new Map{{id,new{projectId=p,projectKind="local"}}}},{MemberHosts,new Map{{id,"local"}}}
+        };
+        DesktopFixture(a,member(project));
+        var active=new Entry{Home=b,UserId="Bob",AccountId="wsB",Authorized=true};
+        var library=Library(original,active,new[]{a,b},CancellationToken.None);
+        var item=library.Tasks.Single(x=>x.Id==id);
+        verify(library.Tasks.Count==2&&library.Projects.Count==2&&item.Project==project&&item.Name=="fallback title"&&
+            item.Scoped&&!item.Own&&library.Tasks.Single(x=>x.Archived).Own&&library.Tasks.All(x=>x.FileVerified),
+            "read-only library preserves explicit memberships from other profiles, title fallback and creator scope");
+        verify(library.Filter("fallback",false).Count==1&&library.Filter("archive",false).Count==0&&
+            library.Filter("archive",true).Count==1&&!CanOpen(original,b,library.Tasks.Single(x=>x.Archived)),
+            "archived items remain inspectable but cannot be resumed from the task list");
+        DesktopFixture(b,member(second));
+        var conflict=Library(original,active,new[]{b,a},CancellationToken.None);
+        verify(conflict.Conflicts==1&&conflict.Tasks.Single(x=>x.Id==id).UnsafeProject,
+            "conflicting same-name same-directory memberships are not guessed across profiles");
+        ProjectDb(Path.Combine(original,"thread_history_1.sqlite"),db=>{
+            Sql(db,"CREATE TABLE thread_items(thread_id TEXT,rollout_ordinal INTEGER,item_type TEXT,item_json TEXT)",null);
+            Sql(db,"INSERT INTO thread_items VALUES(?1,1,'userMessage',?2)",null,id,
+                SampleRecord(new{type="userMessage",content=new[]{new{type="text",text="visible user"},new{type="image",text="hidden image"}}}));
+            Sql(db,"INSERT INTO thread_items VALUES(?1,2,'commandExecution',?2)",null,id,SampleRecord(new{type="commandExecution",text="hidden tool"}));
+            Sql(db,"INSERT INTO thread_items VALUES(?1,3,'agentMessage',?2)",null,id,SampleRecord(new{type="agentMessage",text="visible reply"}));
+            Sql(db,"INSERT INTO thread_items VALUES(?1,4,'agentMessage',?2)",null,ArchivedZ,SampleRecord(new{type="agentMessage",text="other conversation"}));
+        });
+        var cache=CachedText(original,item);
+        verify(cache.Contains("visible user")&&cache.Contains("visible reply")&&!cache.Contains("hidden")&&!cache.Contains("other conversation"),
+            "local text reader only includes the selected user's and assistant's text, with no tools or images");
+        var changed=new LocalTask{Id=id,Path=canonical};
+        bool rejected=false;
+        try{CachedText(original,changed);}catch(InvalidDataException){rejected=true;}
+        verify(rejected,"changing the indexed path invalidates a pending read-only view");
+        verify(!File.Exists(Path.Combine(a,"quotadesk-projects.bak"))&&!File.Exists(Path.Combine(b,"quotadesk-projects.bak")),
+            "search and local viewing never write project metadata");
+    }
     static void DesktopFixture(string home,Map values){
         ProjectDb(Path.Combine(home,DesktopState),db=>{
             Sql(db,"PRAGMA user_version=1",null);

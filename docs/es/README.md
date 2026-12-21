@@ -8,15 +8,15 @@
 
 Gestor de cuotas de Codex para Windows. Consulta el saldo de varias cuentas en ventanas de 5 horas y 7 días, la hora de cada reinicio, las fechas de Plus y los créditos de restablecimiento.
 
-**[Descargar para Windows · 1.9.6 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.9.6/QuotaDesk-1.9.6-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.9.6)
+**[Descargar para Windows · 1.10.0 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.10.0/QuotaDesk-1.10.0-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.10.0)
 
 [Guía de uso](./GUIDE.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md) · [Contacto](#contacto-y-comentarios)
 
 Necesitas Codex de Microsoft Store, la CLI de Codex con firma oficial y .NET Framework 4.8. Compartir el historial requiere NTFS. La interfaz está en chino simplificado. La guía incluye los nombres de los botones y su función en español. Proyecto comunitario independiente de OpenAI.
 
-**El ejecutable no tiene firma digital.** Comprueba el SHA-256 del ZIP en la página de la versión. Cierra cualquier versión anterior de QuotaDesk, descomprime el archivo y ejecuta `QuotaDesk（额度管家）.exe`. Pulsa **添加账号** para autorizar tu cuenta en el sitio oficial.
+**El ejecutable no tiene firma digital.** Comprueba el SHA-256 del ZIP en la página de la versión. Cierra cualquier versión anterior de QuotaDesk, descomprime el archivo y ejecuta `QuotaDesk-1.10.0.exe`. Pulsa **添加账号** para autorizar tu cuenta en el sitio oficial.
 
-> **Guarda tu trabajo antes de cambiar de cuenta.** 切换并重启 cierra y vuelve a abrir Codex sin pedir confirmación. Puede forzar el cierre. Continuar una conversación puede enviar el contexto anterior desde la nueva cuenta. Usa esta función solo si las cuentas pueden compartir el historial.
+> **Guarda el trabajo y espera a que terminen las tareas.** Si se solicita, pulsa Ctrl+Q en ChatGPT o sal desde la bandeja del sistema. Si se agota el tiempo, se cancela el cambio. Continuar un chat puede enviar el contexto anterior con la nueva cuenta. Usa solo cuentas que puedan compartir el historial.
 
 La sincronización local viene activada y actualiza la cuenta identificada sin tráfico adicional. La actualización automática por internet está desactivada inicialmente. Al añadir una cuenta o cambiar a ella correctamente, se consulta esa cuenta una vez.
 
@@ -24,11 +24,13 @@ La sincronización local viene activada y actualiza la cuenta identificada sin t
 
 [Vista de tarjetas](../cards.png) · [Detalles de la cuenta](../detail.png)
 
-**Novedades de 1.9.6**　Se corrigen los proyectos locales que faltaban en algunos perfiles y la pérdida de la primera actualización de consumo. Se conservan los grupos y los chats fijados. Las cuotas también se actualizan con los detalles abiertos. [Actualizar o desinstalar](./GUIDE.md#actualizar-o-desinstalar)
+**Novedades de 1.10.0**　El cambio de cuenta conserva los proyectos y las sesiones locales sin crear proyectos ni copiar chats. Busca en el historial comprimido con **本机任务** y selecciona varias cuentas en [Token 统计](../token-usage.png) para estimar el coste de la API en dólares. [Actualizar o desinstalar](./GUIDE.md#actualizar-o-desinstalar)
 
 ## Compilación y pruebas
 
 En la raíz del repositorio, ejecuta estos comandos en Windows PowerShell. El resultado se guarda en `app\QuotaDesk（额度管家）.exe`. Las pruebas usan perfiles simulados y no cubren el cambio completo entre cuentas reales.
+
+La compilación comprueba los paquetes de NuGet con SHA-256 e integra las bibliotecas en el EXE. **QuotaDesk-1.10.0-source.zip** incluye los paquetes para compilar sin conexión.
 
 ```powershell
 powershell.exe -NoProfile -File .\app\build.ps1
