@@ -55,6 +55,10 @@ class Test {
         }
         Assert(Diagnosis.Analyze(new Map{{"message","You do not have an account because it has been deleted or deactivated."}}).Label=="删除或停用","ambiguous official message");
         Assert(Diagnosis.Analyze(new Map{{"message","ChatGPT authentication required to read rate limits"}}).RequiresLogin,"explicit sign-in prompt");
+        Assert(ErrCode("ETIMEDOUT",0).TimedOut&&Diagnosis.Analyze(new Map{{"message","request timed out"}}).TimedOut,
+            "explicit client timeouts trigger the read-only retry path");
+        Assert(!ErrCode("request_timeout",401).TimedOut&&!Diagnosis.Analyze(new Map{{"message","private text timed out"}}).TimedOut,
+            "authentication errors and arbitrary text never trigger a timeout retry");
         var conflict=Diagnosis.Analyze(new Map{{"code","account_deleted"},{"data",new Map{{"error",new Map{{"code","token_invalidated"}}}}}});
         Assert(!conflict.AccountClosed&&!conflict.RequiresLogin,"conflicting structured signals");
     }
@@ -80,6 +84,7 @@ class Test {
         string dir=Environment.GetEnvironmentVariable("CODEX_HOME");string line;
         while((line=Console.ReadLine())!=null){
             var req=Json.Parse(line);var id=Json.Val(req,"id");var name=Json.Str(req,"method");
+            if(UiTests.SimulateTimeout(dir,name,req,result=>Write(new{id,result}),error=>Write(new{id,error})))continue;
             if(name=="initialize")Write(new{id,result=new{codexHome=dir}});
             if(name=="account/login/start"){
                 Write(new{id,result=new{loginId="123",authUrl="https://auth.openai.com/mock"}});
@@ -268,6 +273,7 @@ class Test {
             }
             UiTests.Run(d);
             UiTests.Removal();
+            UiTests.Offline();
             UiTests.Tray();
             d.Win.Close();return 0;
         }catch(Exception ex){Console.WriteLine(ex);return 1;}

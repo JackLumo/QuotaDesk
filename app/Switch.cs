@@ -7,7 +7,6 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Runtime.InteropServices;
 using System.Text;
-using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace QuotaDesk {
 internal interface IDesktopHost {
@@ -18,21 +17,6 @@ internal interface IDesktopHost {
 internal interface IProfileHost:IDesktopHost {
     void StartProfile(string home);
     bool OwnsWindow(string home);
-}
-internal interface IProfileReader {
-    Map Read(string home,CancellationToken stop);
-}
-internal sealed class ProfileReader:IProfileReader {
-    readonly string cli;
-    internal ProfileReader(string verifiedCli){cli=verifiedCli;}
-    public Map Read(string home,CancellationToken stop){
-        using(var client=new Bridge(cli,home,stop,HomeMode.Existing)){
-            var cfg=Json.Obj(client.Call("config/read",new{includeLayers=false},12),"config");
-            if(Json.Str(cfg,"cli_auth_credentials_store")!="keyring")
-                throw new Problem("该配置未使用原密钥环，已停止切换。");
-            return client.ReadIdentity(18);
-        }
-    }
 }
 internal static class LocalProfiles {
 #if QA
@@ -94,25 +78,17 @@ internal static class LocalProfiles {
 }
 internal sealed class ProfileSwitch {
     readonly IProfileHost client;
-    readonly IProfileReader identity;
     readonly Action<string> check,closeLegacy;
-    internal ProfileSwitch(IProfileHost app,IProfileReader reader,Action<string> precheck,Action<string> closeOld){
-        client=app;identity=reader;check=precheck;closeLegacy=closeOld;
-    }
-    static void CheckAccount(Entry row,Map current){
-        if(!row.SameIdentity(current))throw new Problem("已授权的邮箱、用户或工作区与这行记录不一致。请刷新核对。");
+    internal ProfileSwitch(IProfileHost app,Action<string> precheck,Action<string> closeOld){
+        client=app;check=precheck;closeLegacy=closeOld;
     }
     internal string Run(Entry row,CancellationToken stop,Action<string> report,Func<bool> commit){
         stop.ThrowIfCancellationRequested();
-        if(row==null||!row.Authorized||row.NeedsLogin||row.AccountClosed||String.IsNullOrEmpty(row.Email)||String.IsNullOrEmpty(row.UserId))
-            throw new Problem("没有可确认的登录，请核对该账号的状态。");
-        report("正在核对本机授权，不查询额度…");
+        if(row==null||!row.CanSwitchLocally)
+            throw new Problem("未找到可识别的本机账号。请从「•••」重新授权。");
+        // 只校验用户选中的本机配置。切换不运行额度 CLI，也不读任务、会话或项目。
+        report("正在检查本机配置…");
         check(row.Home);
-        try{CheckAccount(row,identity.Read(row.Home,stop));}
-        catch(Diagnosis d){
-            if(d.RequiresLogin)throw new Problem("该配置的登录不可用。未关闭 Codex，也未打开网页登录。请从该行「•••」重新授权。");
-            throw;
-        }
         stop.ThrowIfCancellationRequested();
         if(client.OwnsWindow(row.Home))return "此账号已在运行，窗口可能在托盘中。请核对头像。";
         bool wasRunning=client.Running();
@@ -130,7 +106,7 @@ internal sealed class ProfileSwitch {
         report("正在用已有授权启动原客户端…");
         client.StartProfile(row.Home);
         if(!client.OwnsWindow(row.Home))throw new Problem("未确认新进程属于所选配置。请核对任务栏和头像。");
-        return "已使用所选配置重启。请在桌面头像处核对实际邮箱。";
+        return "已按本机配置重启 Codex。请在头像处确认账号和工作区。";
     }
     internal static string Restore(IProfileHost client,CancellationToken stop,Action<string> report,Func<bool> commit){
         bool running=client.Running();stop.ThrowIfCancellationRequested();

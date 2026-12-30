@@ -4,7 +4,7 @@
 
 [User guide](./GUIDE.md)
 
-Save your work and let tasks finish. QuotaDesk asks Codex to quit normally. After six seconds it may force the same verified main process to exit, interrupting unfinished work. You can cancel during the wait.
+Save your work. Switching starts Codex with the selected local profile without waiting for tasks or quota checks. If Codex is still running after two seconds, QuotaDesk may force the verified main process to exit. This can interrupt work and discard unsaved changes.
 
 Usage statistics stream local plain and Zstandard-compressed sessions on demand. No billing request is sent. The Windows DPAPI-protected cache stores up to 160 reset windows per account to estimate usage. The read-only viewer can show user messages and assistant replies from other accounts on this Windows profile. Treat this text as private.
 
@@ -25,7 +25,7 @@ For older versions, quit QuotaDesk and delete the old EXE. Never recursively del
 
 ## Refresh behavior
 
-After a successful addition or switch, the target account is checked once. Scheduled refresh is off by default. When enabled, it checks every account at the chosen interval. QuotaDesk stores the interval in `refresh-minutes.txt` under the current user's QuotaDesk directory. Disabling it prevents future scheduled checks.
+Adding an account triggers one check. Switching interrupts any active quota refresh and never starts one. The timer restarts after a successful switch or full manual refresh. Scheduled refresh is off by default. When enabled, it checks every account at the chosen interval.
 
 ## Local sync
 

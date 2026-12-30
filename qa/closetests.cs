@@ -61,7 +61,7 @@ internal static class CloseTests {
             p.WaitForExit(800);
         }finally{p.Dispose();}
     }
-    sealed class TestHost:IProfileHost,IProfileReader,IDisposable {
+    sealed class TestHost:IProfileHost,IDisposable {
         internal Process Client;
         internal bool Ready,Released,SimulateStall;
         internal int QuitRequests;
@@ -83,9 +83,6 @@ internal static class CloseTests {
             LaunchCount++;Release(Client);Client=CloseTests.Start("hold");Ready=true;
         }
         public void Start(){throw new Exception("unexpected fallback");}
-        public Map Read(string home,CancellationToken token){
-            return new Map{{"userId","fixture-id"},{"account",new Map{{"type","chatgpt"},{"email","fixture@example.invalid"}}}};
-        }
         public void Dispose(){Release(Client);}
     }
     public static void Run(){
@@ -137,14 +134,14 @@ internal static class CloseTests {
         using(var host=new TestHost()){
             var row=new Entry{Home="fixture",UserId="fixture-id",Email="fixture@example.invalid",Authorized=true};
             host.SimulateStall=true;
-            new ProfileSwitch(host,host,x=>{},x=>{}).Run(row,CancellationToken.None,x=>{},()=>true);
+            new ProfileSwitch(host,x=>{},x=>{}).Run(row,CancellationToken.None,x=>{},()=>true);
             Assert(host.Released&&host.LaunchCount==1&&host.OwnsWindow("fixture")&&host.QuitRequests==1,
                 "a tray timeout automatically closes only the old process before one verified launch");
         }
         using(var host=new TestHost()){
             var row=new Entry{Home="fixture",UserId="fixture-id",Email="fixture@example.invalid",Authorized=true};
             host.SimulateStall=false;
-            new ProfileSwitch(host,host,x=>{},x=>{}).Run(row,CancellationToken.None,x=>{},()=>true);
+            new ProfileSwitch(host,x=>{},x=>{}).Run(row,CancellationToken.None,x=>{},()=>true);
             Assert(host.Released&&host.LaunchCount==1&&host.OwnsWindow("fixture")&&host.QuitRequests==1,
                 "a cooperative exit allows exactly one verified replacement");
         }

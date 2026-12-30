@@ -1,10 +1,10 @@
-# QuotaDesk 1.11.0 · Guía de uso
+# QuotaDesk 1.11.1 · Guía de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <strong>Español</strong> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [QuotaDesk](./README.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md)
 
-Guarda tu trabajo y espera a que terminen las tareas. QuotaDesk solicita el cierre normal de Codex. Pasados seis segundos, puede volver a comprobar la identidad del proceso principal y forzar su cierre. Podrías perder cambios sin guardar. Puedes cancelar durante la espera.
+Guarda tu trabajo. El cambio reinicia Codex con el perfil local seleccionado sin esperar a que terminen las tareas o las consultas de cuota. Tras dos segundos, QuotaDesk puede verificar de nuevo el proceso principal y forzar su cierre. Podrías perder cambios sin guardar.
 
 ## Proyectos locales y chats recientes tras cambiar de cuenta
 
@@ -47,10 +47,12 @@ Cierra la copia anterior de QuotaDesk y ejecuta el programa descomprimido. No re
 | Control | Comportamiento |
 | --- | --- |
 | 本地同步 | Activo de forma predeterminada. Lee eventos locales sin tráfico adicional y actualiza solo las cuotas y horas de la ventana identificada. Pasa el cursor sobre 等待 para conocer el motivo de la espera. |
-| 刷新筛选结果 / 刷新全部 | Consulta en línea las filas filtradas o todas las cuentas. También puedes actualizar una fila. Se comprueban hasta seis cuotas en paralelo y las fechas de Plus se consultan por separado. |
+| 刷新筛选结果 / 刷新全部 | Consulta en línea las filas filtradas o todas las cuentas. También puedes actualizar una fila. Se comprueban hasta tres cuotas en paralelo y las fechas de Plus se consultan por separado. |
 | 自动刷新 | Desactivado al instalar. Elige 1, 5, 10, 20, 30 o 60 minutos. Espera un intervalo y consulta todas las cuentas, incluso las ocultas. Omite la ronda durante una consulta, un cambio de cuenta o mientras se muestran los detalles. |
 
-Al abrir, se cargan los datos guardados. Tras añadir una cuenta o cambiar a ella correctamente, se consulta una vez. Un cambio correcto o una actualización completa reinician el temporizador. Cancelar no detiene las solicitudes ya enviadas.
+Al añadir una cuenta se consulta una vez. El cambio interrumpe la actualización en curso y no inicia otra. Una actualización completa o un cambio correcto reinicia el temporizador.
+
+Las actualizaciones manuales y programadas se reintentan una vez si se agota el tiempo. Si existe un resultado anterior para la misma cuenta, se muestra su hora. Actualiza una sola fila para consultar las fechas de caducidad de las tarjetas de reinicio.
 
 La sincronización local viene activada. Cuando Codex registra un consumo que se puede asociar a la cuenta actual, la lista, las tarjetas y los detalles abiertos muestran los saldos y los reinicios de 5 horas y 7 días. El saldo de 5 horas puede bajar aunque el semanal siga al 100 %. El resto de cuentas, las suscripciones y los créditos requieren consultas en línea.
 
@@ -58,7 +60,7 @@ La sincronización local no envía solicitudes de red. Vigila los cambios, revis
 
 ## Cambiar de cuenta
 
-**切换并重启**　Guarda tu trabajo y espera a que terminen las tareas. QuotaDesk solicita el cierre normal de Codex. Pasados seis segundos, puede volver a comprobar la identidad del proceso principal y forzar su cierre. Podrías perder cambios sin guardar. Puedes cancelar durante la espera. Comprueba la cuenta de destino y, al reiniciarse Codex, verifica el correo y el espacio de trabajo.
+**切换并重启**　Guarda tu trabajo. El cambio reinicia Codex con el perfil local seleccionado sin esperar a que terminen las tareas o las consultas de cuota. Tras dos segundos, QuotaDesk puede verificar de nuevo el proceso principal y forzar su cierre. Podrías perder cambios sin guardar.
 
 ## Interpretar estados y fechas
 

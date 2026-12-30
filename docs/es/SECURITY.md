@@ -4,7 +4,7 @@
 
 [QuotaDesk](./README.md) · [Guía de uso](./GUIDE.md) · [Guía de archivos](./FILES.md)
 
-Guarda tu trabajo y espera a que terminen las tareas. QuotaDesk solicita el cierre normal de Codex. Pasados seis segundos, puede volver a comprobar la identidad del proceso principal y forzar su cierre. Podrías perder cambios sin guardar. Puedes cancelar durante la espera.
+Guarda tu trabajo. El cambio reinicia Codex con el perfil local seleccionado sin esperar a que terminen las tareas o las consultas de cuota. Tras dos segundos, QuotaDesk puede verificar de nuevo el proceso principal y forzar su cierre. Podrías perder cambios sin guardar.
 
 Las estadísticas leen bajo demanda las sesiones locales normales y comprimidas con Zstandard sin consultar la facturación. La caché protegida por DPAPI de Windows guarda hasta 160 ciclos de cuota por cuenta para estimar el consumo. El visor de solo lectura puede mostrar mensajes y respuestas privados de otras cuentas del mismo usuario de Windows.
 

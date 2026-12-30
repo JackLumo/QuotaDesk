@@ -6,6 +6,7 @@ using Map = System.Collections.Generic.Dictionary<string,object>;
 namespace QuotaDesk {
 internal sealed class ResetInfo {
     public int Count;
+    public bool SummaryOnly;
     public int WithoutExpiry;
     public long[] Expiries=new long[0];
     static readonly DateTime Epoch=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc);
@@ -28,6 +29,7 @@ internal sealed class ResetInfo {
     }
     public string ShortText(){
         if(Count==0)return "无可用卡";
+        if(SummaryOnly&&Expiries.Length==0)return "单行刷新看有效期";
         if(Expiries.Length==0)return WithoutExpiry==Count?"无到期日":"未返回日期";
         var dt=Epoch.AddSeconds(Expiries[0]).ToLocalTime();
         if(dt<=DateTime.Now)return "请刷新核对";
@@ -39,6 +41,7 @@ internal sealed class ResetInfo {
         if(WithoutExpiry>0)text+="\n明确无到期日  "+WithoutExpiry+" 张";
         int other=Count-Expiries.Length-WithoutExpiry;
         if(other>0)text+="\n未提供到期日  "+other+" 张";
+        if(SummaryOnly)text+="\n单独刷新此账号可查询到期明细。";
         return text;
     }
 }

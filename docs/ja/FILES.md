@@ -37,7 +37,7 @@
 | [app/TokenReader.cs](../../app/TokenReader.cs) | 使用量の読み取りと重複排除。 |
 | [app/TokenUsage.cs](../../app/TokenUsage.cs) | 使用量の集計と API 料金の概算。 |
 | [app/TokenPanel.cs](../../app/TokenPanel.cs) | アカウント、期間、モデルの選択。 |
-| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | 定期更新と切り替え後の更新 |
+| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | 更新間隔の設定と切り替え後のタイマー再設定。 |
 
 ## 切り替えと履歴
 
@@ -79,7 +79,8 @@
 | [qa/test.cs](../../qa/test.cs) | 利用枠、キャッシュ、診断のテスト |
 | [qa/tokentests.cs](../../qa/tokentests.cs) | 集計、帰属、圧縮、料金の検証。 |
 | [qa/uitests.cs](../../qa/uitests.cs) | 画面、同期、タイマーのテスト |
-| [qa/switchtests.cs](../../qa/switchtests.cs) | 切り替えと復旧のテスト |
+| [qa/switchtests.cs](../../qa/switchtests.cs) | ローカル切り替え、キャンセル、復旧をテスト。 |
+| [qa/offlinetests.cs](../../qa/offlinetests.cs) | タイムアウト、再試行、更新中のアカウント切り替えをテスト。 |
 | [qa/removaltests.cs](../../qa/removaltests.cs) | オフライン削除、本人確認、データ保護を検証。 |
 | [qa/traytests.cs](../../qa/traytests.cs) | 通知アイコンとテスト用 EXE の自己削除を検証。 |
 | [qa/closetests.cs](../../qa/closetests.cs) | プロセス終了の検証 |

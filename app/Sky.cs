@@ -207,6 +207,10 @@ internal sealed partial class Desk {
         if(e!=null&&e.Plan!=""){
             var badge=Chip(e.Plan=="PLUS"?"Plus":e.Plan,Blue,"#EEFFFFFF");badge.Margin=new Thickness(10,0,0,0);title.Children.Add(badge);
         }
+        if(e!=null&&e.Stale){
+            var last=Chip("上次记录","#98540B","#FFF4DE");last.Margin=new Thickness(8,0,0,0);
+            last.ToolTip=e.RefreshWarning;title.Children.Add(last);
+        }
         box.Children.Add(title);
         var name=new DockPanel{HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,8,0,11)};
         if(e!=null){

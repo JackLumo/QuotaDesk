@@ -27,20 +27,14 @@ internal static class SwitchTests {
     static Map Identity(){
         return new Map{{"userId",User},{"account",new Map{{"type","chatgpt"},{"email",Address},{"workspaceName",Group}}}};
     }
-    sealed class Fixture:IProfileHost,IProfileReader {
+    sealed class Fixture:IProfileHost {
         public Entry Row=new Entry{Home=Home,Email=Address,UserId=User,Workspace=Group,Authorized=true,Cached=true};
         public Map Current=Identity();
         internal readonly List<string> Calls=new List<string>();
         internal readonly List<string> Notes=new List<string>();
         internal bool Live=true,Owner,RejectCommit,BadProfile,LegacyFailure,NoExit,CloseError,Ambiguous,OwnerMismatch;
-        internal bool CancelOnRead,CancelOnClose,CheckFailure,ReportFailure,DefaultFailure;
+        internal bool CancelOnCheck,CancelOnClose,CheckFailure,ReportFailure,DefaultFailure;
         internal readonly CancellationTokenSource Stop=new CancellationTokenSource();
-        public Map Read(string home,CancellationToken token){
-            if(home!=Home||token!=Stop.Token)throw new Exception("Unexpected profile lookup.");
-            Calls.Add("identity");
-            if(CancelOnRead)Stop.Cancel();
-            return Current;
-        }
         public bool Running(){
             Calls.Add("running");
             if(CheckFailure)throw new Problem("cannot check desktop");
@@ -70,6 +64,7 @@ internal static class SwitchTests {
         void Check(string home){
             if(home!=Home)throw new Exception("Unexpected profile validation.");
             Calls.Add("validate");
+            if(CancelOnCheck)Stop.Cancel();
             if(BadProfile)throw new Problem("invalid profile");
         }
         void CloseLegacy(string home){
@@ -83,7 +78,7 @@ internal static class SwitchTests {
         }
         bool Commit(){Calls.Add("commit");return !RejectCommit;}
         internal string Switch(){
-            return new ProfileSwitch(this,this,Check,CloseLegacy).Run(Row,Stop.Token,Report,Commit);
+            return new ProfileSwitch(this,Check,CloseLegacy).Run(Row,Stop.Token,Report,Commit);
         }
         internal string Restore(){return ProfileSwitch.Restore(this,Stop.Token,Report,Commit);}
         internal string Trace {get{return String.Join(",",Calls);}}
@@ -130,50 +125,51 @@ internal static class SwitchTests {
         Arguments();
         var f=new Fixture();
         f.Switch();
-        Assert(f.Trace=="validate,identity,owner,running,commit,legacy,close,running,launch,owner"&&f.Live&&f.Owner,
-            "cached authorization checked once, no browser redirect, single graceful restart");
-        Assert(typeof(IProfileReader).GetMethods().Length==1&&typeof(IProfileReader).GetMethods()[0].Name=="Read"&&
-            typeof(IProfileReader).GetMethods()[0].GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[]{typeof(string),typeof(CancellationToken)}),
-            "profile reader accepts no login flag, URL or credentials");
+        Assert(f.Trace=="validate,owner,running,commit,legacy,close,running,launch,owner"&&f.Live&&f.Owner,
+            "local profile only, no CLI identity request, usage read or browser, one restart");
+        Assert(typeof(ProfileSwitch).Assembly.GetType("QuotaDesk.ProfileReader")==null&&
+            typeof(ProfileSwitch).Assembly.GetType("QuotaDesk.IProfileReader")==null,
+            "switch coordinator has no online reader");
         Assert(f.Notes.Count>0&&f.Notes.All(s=>!s.Contains(Address)&&!s.Contains(Home)&&!s.Contains(User)),"progress messages keep synthetic identity private");
         Assert(!f.Notes.Any(s=>s.Contains("项目")||s.Contains("会话目录")||s.Contains("本机任务")),
             "switch has no project, session or reconciliation stage");
         f.Calls.Clear();f.Switch();
-        Assert(f.Trace=="validate,identity,owner"&&f.Untouched,"same selected process does not restart");
+        Assert(f.Trace=="validate,owner"&&f.Untouched,"same selected process does not restart");
         f=new Fixture{Live=false};f.Switch();
         Assert(f.Live&&f.Owner&&!f.Calls.Contains("close")&&f.Calls.Count(x=>x=="launch")==1,"already stopped client starts once");
         foreach(var field in new[]{"email","userId","workspaceName","type"}){
             f=new Fixture();
             if(field=="userId")f.Current[field]="different";
             else Json.Obj(f.Current,"account")[field]="different";
-            Fails(()=>f.Switch());
-            Assert(f.Trace=="validate,identity"&&f.Untouched,"wrong "+field+" stops before closing");
+            bool matches=false;
+            try{matches=f.Row.SameIdentity(f.Current);}catch(Diagnosis){}
+            Assert(!matches,"changed "+field+" still rejected by logout identity checks");
         }
-        f=new Fixture{Current=new Map{{"account",null}}};
-        var missing=Fails(()=>f.Switch());
-        Assert(f.Trace=="validate,identity"&&f.Untouched&&missing.Contains("重新授权"),"missing login requests manual action without interactive retry");
-        f=new Fixture{Current=new Map()};
-        Fails(()=>f.Switch());
-        Assert(f.Untouched&&!f.Calls.Contains("commit"),"malformed identity response leaves client running");
         f=new Fixture();
         f.Row.AccountId="account-A";f.Row.RoutingBound=true;
         f.Current["workspaceRouting"]=new Map{{"chatgptAccountId","account-B"}};
-        Fails(()=>f.Switch());
-        Assert(f.Untouched,"same display name and user ID cannot authorize switching to a different stable workspace ID");
-        f.Current.Remove("workspaceRouting");Fails(()=>f.Switch());
-        Assert(f.Untouched,"a previously verified workspace ID cannot silently disappear");
+        Assert(!f.Row.SameIdentity(f.Current),"different stable workspace ID rejected for logout");
+        f.Current.Remove("workspaceRouting");
+        Assert(!f.Row.SameIdentity(f.Current),"missing stable workspace ID rejected for logout");
         f.Current["workspaceRouting"]=new Map{{"chatgptAccountId","account-A"}};
-        f.Switch();Assert(f.Owner,"same stable workspace ID allows a switch");
-        foreach(var mode in new[]{"no-row","unauthorized","needs-login","closed","email","user"}){
+        Assert(f.Row.SameIdentity(f.Current),"unchanged workspace ID accepted for logout");
+        foreach(var mode in new[]{"timeout","no-id","no-email","old-cache"}){
+            f=new Fixture();
+            f.Row.Authorized=false;f.Row.Error="timeout";f.Row.Finding="请求超时";
+            if(mode=="no-id"||mode=="old-cache")f.Row.UserId="";
+            if(mode=="no-email")f.Row.Email="";
+            f.Switch();
+            Assert(f.Owner&&f.Calls.Count(x=>x=="launch")==1,"named profile switches without CLI after "+mode);
+        }
+        foreach(var mode in new[]{"no-row","unknown","needs-login","closed","no-home"}){
             f=new Fixture();
             if(mode=="no-row")f.Row=null;
-            if(mode=="unauthorized")f.Row.Authorized=false;
+            if(mode=="unknown"){f.Row.Email="";f.Row.UserId="";}
             if(mode=="needs-login")f.Row.NeedsLogin=true;
             if(mode=="closed")f.Row.AccountClosed=true;
-            if(mode=="email")f.Row.Email="";
-            if(mode=="user")f.Row.UserId="";
+            if(mode=="no-home")f.Row.Home="";
             Fails(()=>f.Switch());
-            Assert(f.Calls.Count==0&&f.Untouched,"blocked account before lookup: "+mode);
+            Assert(f.Calls.Count==0&&f.Untouched,"unusable account does not terminate client: "+mode);
         }
         f=new Fixture{BadProfile=true};Fails(()=>f.Switch());
         Assert(f.Trace=="validate"&&f.Untouched,"failed profile check blocks lookup");
@@ -183,8 +179,8 @@ internal static class SwitchTests {
         Assert(f.Untouched,"blocked progress does not close client");
         f=new Fixture();f.Stop.Cancel();Cancelled(()=>f.Switch());
         Assert(f.Calls.Count==0&&f.Untouched,"pre-cancelled operation performs no lookup");
-        f=new Fixture{CancelOnRead=true};Cancelled(()=>f.Switch());
-        Assert(f.Trace=="validate,identity"&&f.Untouched,"cancellation after identity check blocks commit");
+        f=new Fixture{CancelOnCheck=true};Cancelled(()=>f.Switch());
+        Assert(f.Trace=="validate"&&f.Untouched,"cancellation after local check blocks commit");
         f=new Fixture{CancelOnClose=true};Cancelled(()=>f.Switch());
         Assert(!f.Calls.Contains("launch"),"cancelling while waiting at the tray prevents a launch");
         f=new Fixture{CancelOnClose=true};Cancelled(()=>f.Restore());

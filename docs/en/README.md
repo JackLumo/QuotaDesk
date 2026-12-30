@@ -8,25 +8,25 @@
 
 <p align="center">See how much Codex usage you have left across your accounts and when each limit resets.</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0-Windows.zip">Download for Windows · 1.11.0 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./GUIDE.md">User guide</a> · <a href="./FILES.md">File guide</a> · <a href="#contact-and-feedback">Contact</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.1/QuotaDesk-1.11.1-Windows.zip">Download for Windows · 1.11.1 (ZIP)</a></strong> · <a href="https://github.com/JackLumo/QuotaDesk/releases/latest">Latest release</a> · <a href="./GUIDE.md">User guide</a> · <a href="./FILES.md">File guide</a> · <a href="#contact-and-feedback">Contact</a></p>
 
 **Requirements**　Windows, Codex from the Microsoft Store, the officially signed Codex CLI and .NET Framework 4.8. Sharing history requires NTFS. The app interface is in Simplified Chinese. The English guide includes the labels you will see.
 
-QuotaDesk is an independent community project unaffiliated with OpenAI. **The 1.11.0 EXE is unsigned.** Check the ZIP's SHA-256 against the [release page](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.11.0) or build from source.
+QuotaDesk is an independent community project unaffiliated with OpenAI. **The 1.11.1 EXE is unsigned.** Check the ZIP's SHA-256 against the [release page](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.11.1) or build from source.
 
 ![Account list with sample data showing usage windows, reset times and subscription dates](../overview.png)
 
 [Card view](../cards.png) · [Account details](../detail.png) · [Security and privacy](./SECURITY.md)
 
-**1.11.0**　Remove offline accounts from the list, keep QuotaDesk in the notification area and uninstall just the running EXE. Switching keeps existing project, history and pin settings intact.
+**1.11.1**　Remove offline accounts from the list, keep QuotaDesk in the notification area and uninstall just the running EXE. Switching keeps existing project, history and pin settings intact.
 
 ## Get started
 
-1. Exit any older copy of QuotaDesk, extract the ZIP and launch `QuotaDesk-1.11.0.exe`.
+1. Exit any older copy of QuotaDesk, extract the ZIP and launch `QuotaDesk-1.11.1.exe`.
 2. Select **添加账号** (Add account) and authorize your account on the official OpenAI website. QuotaDesk checks it once after authorization.
 3. Click an avatar, email address or usage bar for the remaining percentages and reset times in the **5-hour and 7-day windows**. Times use your Windows time zone. Press **Ctrl + K** to search.
 
-> **Save your work and let tasks finish. QuotaDesk asks Codex to quit normally. After six seconds it may force the same verified main process to exit, interrupting unfinished work. You can cancel during the wait.**
+> **Save your work. Switching starts Codex with the selected local profile without waiting for tasks or quota checks. If Codex is still running after two seconds, QuotaDesk may force the verified main process to exit. This can interrupt work and discard unsaved changes.**
 
 **X** hides QuotaDesk in the notification area. Click its icon or run the EXE again to restore it. Right-click the icon or select the top-left logo and choose **退出额度管家** to quit.
 
@@ -38,7 +38,8 @@ Choose **仅卸载此 EXE…** in the tray or logo menu and verify the full path
 | --- | --- | --- |
 | Launch | Loads the last saved results | No |
 | Local sync, on by default | Updates usage and reset times for the matched window | No |
-| Successful addition or switch | Checks the target account once | Yes |
+| Add an account | Checks the account once | Yes |
+| Switch accounts | Restarts Codex with the selected local profile | No |
 | Manual refresh | Checks one account, filtered results or all accounts | Yes |
 | Auto-refresh, off by default | Checks all accounts, including hidden rows | Yes |
 
@@ -62,7 +63,7 @@ Plus dates and reset credits require an online check. QuotaDesk distinguishes a 
 
 Run these commands from the repository root in Windows PowerShell. The build uses the .NET Framework C# compiler.
 
-The build verifies pinned NuGet packages with SHA-256 and embeds the libraries in the EXE. The release’s **QuotaDesk-1.11.0-source.zip** includes the packages for offline builds.
+The build verifies pinned NuGet packages with SHA-256 and embeds the libraries in the EXE. The release’s **QuotaDesk-1.11.1-source.zip** includes the packages for offline builds.
 
 ```powershell
 powershell.exe -NoProfile -File .\app\build.ps1

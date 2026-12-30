@@ -39,7 +39,7 @@
 | [app/TokenReader.cs](../../app/TokenReader.cs) | 逐条读取用量，核对同一会话的历史片段，跳过重复请求。 |
 | [app/TokenUsage.cs](../../app/TokenUsage.cs) | 核对重置周期、按账号和模型汇总，并按标准文本价估算费用。 |
 | [app/TokenPanel.cs](../../app/TokenPanel.cs) | 提供多账号勾选、日期范围、子任务开关与分模型明细。 |
-| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | 保存刷新间隔，控制定时查询和切换成功后的单次刷新。 |
+| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | 管理定时刷新，切换后只重新计时。 |
 
 ## 账号切换与本机历史
 
@@ -79,10 +79,11 @@
 | --- | --- |
 | [qa/check.ps1](../../qa/check.ps1) | 编译并运行测试程序，检查编译和测试退出状态。 |
 | [qa/test.cs](../../qa/test.cs) | 测试入口，检查额度解析、旧版缓存、订阅日期和错误判断。 |
+| [qa/offlinetests.cs](../../qa/offlinetests.cs) | 模拟 CLI 和额度服务超时，检查重试、缓存与刷新期间切换。 |
 | [qa/removaltests.cs](../../qa/removaltests.cs) | 测试离线移除、授权不符、取消及保留历史。 |
 | [qa/traytests.cs](../../qa/traytests.cs) | 测试真实托盘图标、收起和恢复、测试副本自卸载。 |
 | [qa/uitests.cs](../../qa/uitests.cs) | 检查弹窗、额度点击区域、窗口标记、本地事件和定时刷新。 |
-| [qa/switchtests.cs](../../qa/switchtests.cs) | 模拟账号切换，检查身份核对、取消和失败恢复。 |
+| [qa/switchtests.cs](../../qa/switchtests.cs) | 模拟本机配置切换、取消及进程保护。 |
 | [qa/closetests.cs](../../qa/closetests.cs) | 用临时进程验证客户端关闭、等待和进程身份保护。 |
 | [qa/historytests.cs](../../qa/historytests.cs) | 在临时目录验证历史共享联接及异常路径处理。 |
 | [qa/tokentests.cs](../../qa/tokentests.cs) | 覆盖额度周期匹配、跨账号合计、去重、压缩归档、长上下文和标准价。 |

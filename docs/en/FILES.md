@@ -39,7 +39,7 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [app/TokenReader.cs](../../app/TokenReader.cs) | Reads and deduplicates usage events. |
 | [app/TokenUsage.cs](../../app/TokenUsage.cs) | Groups usage and estimates API prices. |
 | [app/TokenPanel.cs](../../app/TokenPanel.cs) | Selects accounts, dates and models. |
-| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Stores the interval and schedules timed and post-switch refreshes. |
+| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Sets the refresh timer and restarts the interval after a switch. |
 
 ## Account switching and history
 
@@ -81,7 +81,8 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [qa/test.cs](../../qa/test.cs) | Test entry point covering usage, caches, dates and diagnostics. |
 | [qa/tokentests.cs](../../qa/tokentests.cs) | Checks totals, account attribution, compression and pricing. |
 | [qa/uitests.cs](../../qa/uitests.cs) | Tests dialogs, controls, window markers and refresh behavior. |
-| [qa/switchtests.cs](../../qa/switchtests.cs) | Simulates identity checks, cancellation and recovery. |
+| [qa/switchtests.cs](../../qa/switchtests.cs) | Tests local switching, cancellation and recovery. |
+| [qa/offlinetests.cs](../../qa/offlinetests.cs) | Tests timeouts, retries and switching during a stalled refresh. |
 | [qa/removaltests.cs](../../qa/removaltests.cs) | Checks offline removal, identity mismatches and preserved data. |
 | [qa/traytests.cs](../../qa/traytests.cs) | Tests tray behavior and self-removal of a disposable EXE. |
 | [qa/closetests.cs](../../qa/closetests.cs) | Uses temporary processes to check close behavior and safeguards. |

@@ -7,13 +7,13 @@
 
 <p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0-Windows.zip">下载 Windows 版 1.11.0（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.11.0">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a>　·　<a href="#联系与反馈">联系与反馈</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.1/QuotaDesk-1.11.1-Windows.zip">下载 Windows 版 1.11.1（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.1/QuotaDesk-1.11.1.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.11.1">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a>　·　<a href="#联系与反馈">联系与反馈</a></p>
 
-**1.11.0** 支持托盘常驻、离线移除账号和仅卸载当前 EXE。切换时自动关闭并重启 Codex，沿用每个配置已有的历史路径，不改写项目、聊天或置顶。支持搜索压缩会话、归档和多账号 Token 统计。
+**1.11.1** 点击「切换并重启」直接使用本机已保存的配置。即使正在刷新、网络超时或额度服务没有响应，也能切换已有账号。已有的项目、聊天、置顶和目录联接保持原样。
 
 **运行环境**　Windows、Microsoft Store 版 Codex、经官方签名的 Codex CLI 和 .NET Framework 4.8。共享历史需要 NTFS 支持。
 
-本项目由社区独立开发，与 OpenAI 无隶属关系。1.11.0 的 EXE 未签名。请对照 [SHA-256 清单](https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/SHA256SUMS.txt) 核验下载文件，或自行构建。
+本项目由社区独立开发，与 OpenAI 无隶属关系。1.11.1 的 EXE 未签名。请对照 [SHA-256 清单](https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.1/SHA256SUMS.txt) 核验下载文件，或自行构建。
 
 ![列表视图，使用模拟账号展示 5 小时与 7 天额度、重置时间和订阅信息](./docs/overview.png)
 
@@ -21,11 +21,11 @@
 
 ## 第一次使用
 
-1. 解压 Windows 包后双击 `QuotaDesk-1.11.0.exe`，也可以直接使用独立 EXE。左上角显示运行版本。
+1. 解压 Windows 包后双击 `QuotaDesk-1.11.1.exe`，也可以直接使用独立 EXE。左上角显示运行版本。
 2. 点击「添加账号」，在 OpenAI 官方网页授权。添加成功后，程序会查询一次该账号。
 3. 点击头像、邮箱或额度条，查看 **5 小时和 7 天**的剩余比例及重置时间。所有时间采用电脑本地时区。按 **Ctrl + K** 搜索账号。
 
-> **切换前请保存工作并等任务结束。** 点击「切换并重启」后，程序核对目标账号，优先请求 Codex 正常退出。等候 6 秒仍未退出时，将再次核验并强制结束原主进程。期间可点「取消」。强制退出可能中断任务或丢失未保存的内容。
+> **请先保存工作。** 切换会取消额度刷新并重启 Codex，不等待正在运行的任务。请求正常退出后，若 2 秒内仍未退出，程序会复核身份并强制结束原主进程。等待期间可点「取消」。强制退出可能中断任务或丢失未保存的内容。启动后请在 Codex 头像处确认账号和工作区。
 
 ### 托盘与账号移除
 
@@ -55,11 +55,14 @@
 | 启动额度管家 | 载入上次保存的额度，核对当前窗口的本地记录 | 否 |
 | 本地同步，默认开启 | 只更新能匹配到当前窗口的额度和重置时间 | 否 |
 | 本机任务和 Token 统计 | 按需读取本机索引、会话元数据、用量或文字缓存 | 否 |
-| 添加或切换成功 | 查询目标账号一次 | 是 |
+| 添加或重新授权成功 | 查询该账号一次 | 是 |
+| 切换已有账号 | 直接使用目标配置启动 Codex，不查额度 | 否 |
 | 手动刷新 | 单个账号、筛选结果或全部账号 | 是 |
 | 自动刷新，默认关闭 | 查询全部账号，包括筛选后隐藏的账号 | 是 |
 
-定时刷新可选 1、5、10、20、30 或 60 分钟。看到「本地同步 · 等待」时，可悬停查看原因，或手动刷新当前行。绿色电脑图标表示已匹配到窗口，登录状态仍需在 Codex 内确认。
+**刷新超时怎么办？**　可以直接点「切换并重启」。额度管家会区分 CLI 启动、读取登录和额度查询超时。手动或定时刷新遇到超时会自动重试一次。若仍未成功，之前核对过的同账号额度会标明记录时间。批量刷新最多同时查 3 个账号，重置卡只取数量，单独刷新一行可查到期明细。
+
+定时刷新可选 1、5、10、20、30 或 60 分钟。绿色电脑图标表示已匹配到窗口。实际登录和服务可用性仍需在 Codex 内确认。
 
 Plus 订阅日期、重置卡数量和有效期以联网查询为准。服务可能只返回续费日或下次账单日，缺失的日期不会推算。程序不会使用重置卡。查询订阅日期时会在内存中使用访问令牌向 `chatgpt.com` 发出请求。详见[数据处理说明](./SECURITY.md)。
 
@@ -77,7 +80,7 @@ Plus 订阅日期、重置卡数量和有效期以联网查询为准。服务可
 
 ## 从源码构建
 
-在仓库根目录打开 Windows PowerShell。构建脚本使用 .NET Framework 自带的 C# 编译器。首次构建从 NuGet 获取固定版本的 ZstdSharp.Port 及其依赖，按 SHA-256 核验后嵌入 EXE。如需离线构建，可下载已附带 6 个依赖包的 [源码压缩包](https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0-source.zip)。运行时无需另装解压库。若本机脚本策略限制执行，按设备管理要求使用获准的 PowerShell 环境。
+在仓库根目录打开 Windows PowerShell。构建脚本使用 .NET Framework 自带的 C# 编译器。首次构建从 NuGet 获取固定版本的 ZstdSharp.Port 及其依赖，按 SHA-256 核验后嵌入 EXE。如需离线构建，可下载已附带 6 个依赖包的 [源码压缩包](https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.1/QuotaDesk-1.11.1-source.zip)。运行时无需另装解压库。若本机脚本策略限制执行，按设备管理要求使用获准的 PowerShell 环境。
 
 ```powershell
 powershell.exe -NoProfile -File .\app\build.ps1

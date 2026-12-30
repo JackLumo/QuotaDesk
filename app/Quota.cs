@@ -33,7 +33,8 @@ internal sealed class Entry {
     public string Home,Email="",Plan="",Workspace="",Credits="—",Error="";
     public int Index;
     public bool Restricted,Busy,NeedsLogin,Authorized,Cached,Unqueried,LegacyCache,BillingPending;
-    public string UserId="",AccountId="",Finding="",Evidence="";
+    public string UserId="",AccountId="",Finding="",Evidence="",RefreshWarning="";
+    internal bool Stale {get{return !String.IsNullOrEmpty(RefreshWarning);}}
     public bool RoutingBound;
     public UsageWindow[] Windows;
     public bool AccountClosed;
@@ -69,6 +70,11 @@ internal sealed class Entry {
         }
     }
     public bool CanOpen {get{return (Authorized||Unqueried)&&!NeedsLogin&&!AccountClosed&&!Busy;}}
+    // 旧版刷新超时时可能只剩邮箱。允许选择已知本机配置，但不把缓存标记成登录成功。
+    internal bool CanSwitchLocally {
+        get{return !NeedsLogin&&!AccountClosed&&!String.IsNullOrWhiteSpace(Home)&&
+            (!String.IsNullOrWhiteSpace(Email)||!String.IsNullOrWhiteSpace(UserId));}
+    }
     public bool SameIdentity(Map response) {
         var a=Diagnosis.Identity(response);
         if(UserId!=""&&Json.Str(response,"userId")!=UserId)return false;
@@ -84,7 +90,7 @@ internal sealed class Entry {
     public DateTime? Checked;
     public int State {
         get {
-            if(Error!=""||Restricted||(Short==null&&Long==null))return 3;
+            if(Stale||Error!=""||Restricted||(Short==null&&Long==null))return 3;
             if((Short!=null&&Short.Left<=20)||(Long!=null&&Long.Left<=20))return 2;
             return 1;
         }
@@ -98,6 +104,7 @@ internal sealed class Entry {
     public string Explanation {
         get {
             if(Busy)return "正在查询。";
+            if(Stale)return RefreshWarning;
             if(Error!="")return Error;
             if(Unqueried)return "尚未查询额度，请手动刷新。";
             if(Restricted)return "服务端报告用量限制，请核对额度、重置时间和工作区设置。";
@@ -150,8 +157,43 @@ internal sealed class Entry {
 #else
     static readonly Func<Bridge,Map,CancellationToken,Task<Subscription>> Lookup=Subscription.ReadAsync;
 #endif
-    public static Entry Query(Entry original,string exe,bool login,Action<Uri> open,CancellationToken token,Action<Entry> publish=null,Action<Task<Subscription>> defer=null) {
-        Entry e=original.Fresh();
+    static Entry OnTimeout(Entry original,Entry attempt,Diagnosis failure,bool login,bool same){
+        // 只沿用同一配置最后一次确认的数据，授权中的账号及已变更身份绝不继承旧值。
+        if(!login&&same&&original.Authorized&&!original.NeedsLogin&&!original.AccountClosed&&
+           original.Error==""&&original.Checked.HasValue&&(original.Short!=null||original.Long!=null)){
+            var last=original.UsageCopy();
+            last.Busy=false;last.BillingPending=false;last.Cached=true;last.Attempted=DateTime.Now;
+            last.Finding=failure.Label;last.Evidence=failure.Evidence;
+            last.RefreshWarning=failure.Message+" 显示上次记录，非最新联网结果。";
+            return last;
+        }
+        attempt.Apply(failure);
+        if(!login&&same&&String.IsNullOrEmpty(attempt.UserId)&&!attempt.Authorized){
+            attempt.UserId=original.UserId;attempt.AccountId=original.AccountId;attempt.RoutingBound=original.RoutingBound;
+            attempt.Authorized=original.Authorized;
+            attempt.NeedsLogin=original.NeedsLogin;attempt.AccountClosed=original.AccountClosed;
+        }
+        return attempt;
+    }
+    public static Entry Query(Entry original,string exe,bool login,Action<Uri> open,CancellationToken token,Action<Entry> publish=null,Action<Task<Subscription>> defer=null,bool basic=false) {
+        bool same=true;
+        for(int n=0;;n++){
+            Entry result=same?original.Fresh():new Entry{Home=original.Home,Index=original.Index};
+            try{
+                return ReadOnce(original,result,exe,login,open,token,publish,defer,basic||n>0,ref same);
+            }catch(Diagnosis p){
+                // 一次新的只读查询，绝不重放登录、退出或被明确拒绝的请求。
+                if(p.TimedOut&&n==0&&!login&&!token.IsCancellationRequested){
+                    if(!token.WaitHandle.WaitOne(250))continue;
+                }
+                if(token.IsCancellationRequested){result.Error="已取消，可重新刷新。";return result;}
+                if(p.TimedOut)return OnTimeout(original,result,p,login,same);
+                result.Apply(p);return result;
+            }
+        }
+    }
+    static Entry ReadOnce(Entry original,Entry e,string exe,bool login,Action<Uri> open,CancellationToken token,
+        Action<Entry> publish,Action<Task<Subscription>> defer,bool basic,ref bool same) {
         Task<Subscription> billing=null;
         try {
             using(var c=new Bridge(exe,e.Home,token)){
@@ -162,10 +204,14 @@ internal sealed class Entry {
                 e.AccountId=WorkspaceId(response);e.RoutingBound=e.AccountId!="";
                 e.Email=Json.Str(a,"email");e.Plan=Json.Str(a,"planType").ToUpperInvariant();e.Workspace=Json.Str(a,"workspaceName");
                 e.Authorized=e.Email!=""||e.UserId!="";
+                same=same&&e.UserId!=""&&e.UserId==original.UserId&&e.Email==original.Email&&e.Workspace==original.Workspace&&
+                    (!original.RoutingBound||String.Equals(original.AccountId,e.AccountId,StringComparison.OrdinalIgnoreCase))&&
+                    (e.AccountId==""||original.AccountId==""||String.Equals(original.AccountId,e.AccountId,StringComparison.OrdinalIgnoreCase));
                 if(!e.Authorized)throw new Problem("无法核对账号身份，请检查 Codex 版本。");
                 token.ThrowIfCancellationRequested();
-                var usage=c.Call("account/rateLimits/read",new{excludeResetCreditDetails=false},24);
+                var usage=c.Call("account/rateLimits/read",new{excludeResetCreditDetails=basic},basic?24:18);
                 e.Read(usage);
+                if(e.Cards!=null&&e.Cards.Count>0&&basic)e.Cards.SummaryOnly=true;
                 e.Windows=UsageWindow.Remember(original,e);
                 e.Attempted=e.Checked;
                 if(publish!=null&&!token.IsCancellationRequested){
@@ -182,9 +228,9 @@ internal sealed class Entry {
                 else e.Billing=billing.GetAwaiter().GetResult();
             }
         }catch(OperationCanceledException){e.Error="已取消，可重新刷新。";}
-        catch(Diagnosis p){e.Apply(p);}
+        catch(Diagnosis){throw;}
         catch(Problem p){e.Error=p.Message;}
-        catch(Exception){e.Error="读取失败，请检查网络和 Codex 版本。";}
+        catch(Exception){e.Error="读取失败，请核对 Codex 版本和配置。已有账号可直接切换。";}
         if(!e.Attempted.HasValue)e.Attempted=DateTime.Now;
         return e;
     }
@@ -193,8 +239,8 @@ internal static class Snapshot {
     static readonly object Gate=new object();
     static string FileName(string dir){return Path.Combine(dir,"quota-view-v13.dat");}
     static byte[] Salt(string dir){return Encoding.UTF8.GetBytes("QuotaDesk/1/"+Path.GetFileName(dir));}
-    internal static bool Save(Entry row){
-        lock(Gate)return Write(row);
+    internal static bool Save(Entry row,CancellationToken stop=default(CancellationToken)){
+        lock(Gate)return !stop.IsCancellationRequested&&Write(row);
     }
     internal static bool SaveUsage(Entry row){
         if(row==null||!row.Checked.HasValue||!row.Authorized||row.Error!=""||row.LiveUtc==DateTime.MinValue)return false;
@@ -217,7 +263,7 @@ internal static class Snapshot {
             if((File.GetAttributes(row.Home)&FileAttributes.ReparsePoint)!=0)return false;
             if(File.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)return false;
             var view=new{Format=13,row.Email,row.Workspace,row.Plan,row.UserId,row.AccountId,row.RoutingBound,row.Credits,row.Short,row.Long,row.Windows,row.LocalUsageTime,
-                row.Restricted,row.UsageAllowed,row.Checked,row.Attempted,row.NeedsLogin,row.Unqueried,row.Authorized,row.Error,row.AccountClosed,row.Finding,row.Evidence,row.Cards,row.Billing};
+                row.Restricted,row.UsageAllowed,row.Checked,row.Attempted,row.NeedsLogin,row.Unqueried,row.Authorized,row.Error,row.AccountClosed,row.Finding,row.Evidence,row.RefreshWarning,row.Cards,row.Billing};
             var bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(view));
             byte[] encrypted=ProtectedData.Protect(bytes,Salt(row.Home),DataProtectionScope.CurrentUser);
             string candidate=path+"."+Guid.NewGuid().ToString("N")+".tmp";

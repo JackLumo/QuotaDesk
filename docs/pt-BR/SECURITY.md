@@ -4,7 +4,7 @@
 
 [QuotaDesk](./README.md) · [Guia de uso](./GUIDE.md) · [Guia de arquivos](./FILES.md)
 
-Salve seu trabalho e aguarde a conclusão das tarefas. O QuotaDesk solicita o encerramento normal do Codex. Após seis segundos, pode confirmar novamente a identidade do processo principal e forçar seu encerramento. Alterações não salvas podem ser perdidas. Você pode cancelar durante a espera.
+Salve o trabalho. A troca reinicia o Codex com o perfil local escolhido sem esperar pelas tarefas ou consultas de cota. Após dois segundos, o QuotaDesk pode verificar de novo o processo principal e forçar o encerramento. Alterações não salvas podem ser perdidas.
 
 As estatísticas leem sob demanda as sessões locais comuns e compactadas com Zstandard sem consultar a cobrança. O cache protegido pela DPAPI do Windows guarda até 160 ciclos de cota por conta para estimar o uso. A visualização somente leitura pode exibir mensagens e respostas privadas de outras contas do mesmo usuário do Windows.
 

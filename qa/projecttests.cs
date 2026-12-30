@@ -102,20 +102,17 @@ internal static partial class SessionIndex {
                 Sql(db,"INSERT INTO settings VALUES('global',?1,?2)",null,pair.Key,ProjectJson().Serialize(pair.Value));
         });
     }
-    // Run the actual switching coordinator, replacing only the signed desktop and identity service.
-    sealed class ReadOnlyDesktop:IProfileHost,IProfileReader {
+    // Run the actual switching coordinator, replacing only the signed desktop.
+    sealed class ReadOnlyDesktop:IProfileHost {
         internal string Active;
         public bool Running(){return Active!=null;}
         public void Close(){Active=null;}
         public void Start(){throw new Exception("unexpected fallback");}
         public bool OwnsWindow(string home){return home==Active;}
         public void StartProfile(string home){if(Active!=null)throw new InvalidOperationException(); Active=home;}
-        public Map Read(string home,CancellationToken token){
-            return new Map{{"userId","sample"},{"account",new Map{{"type","chatgpt"},{"email","qa@example.invalid"}}}};
-        }
         internal void Switch(string home,string original,string expected){
             var row=new Entry{Home=home,Email="qa@example.invalid",UserId="sample",Authorized=true};
-            new ProfileSwitch(this,this,h=>{
+            new ProfileSwitch(this,h=>{
                 if(SharedHistory.IndexRoot(h,original)!=expected)throw new Exception("changed layout");
             },h=>{}).Run(row,CancellationToken.None,s=>{},()=>true);
         }

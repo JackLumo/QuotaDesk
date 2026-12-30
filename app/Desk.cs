@@ -15,8 +15,8 @@ using System.Globalization;
 
 [assembly:AssemblyTitle("QuotaDesk（额度管家）")]
 [assembly:AssemblyProduct("QuotaDesk（额度管家）")]
-[assembly:AssemblyVersion("1.11.0.0")]
-[assembly:AssemblyFileVersion("1.11.0.0")]
+[assembly:AssemblyVersion("1.11.1.0")]
+[assembly:AssemblyFileVersion("1.11.1.0")]
 
 namespace QuotaDesk {
 internal sealed partial class Desk {
@@ -26,7 +26,12 @@ internal sealed partial class Desk {
     bool closing,chain,committing;
     bool busy {get{return active!=null;}}
     readonly Dictionary<Entry,Border> rendered=new Dictionary<Entry,Border>();
-    internal const int ParallelChecks=6;
+    internal const int ParallelChecks=3;
+    CancellationTokenSource refresh;
+    bool refreshing {get{return refresh!=null&&active==refresh;}}
+#if QA
+    internal Func<Entry,CancellationToken,Action<string>,Func<bool>,string> TestSwitch;
+#endif
     T Get<T>(string id) where T:class {return Win.FindName(id) as T;}
     Button Btn(string name){return Get<Button>(name);}
     TextBlock Txt(string name){return Get<TextBlock>(name);}
@@ -106,8 +111,15 @@ internal sealed partial class Desk {
     }
     internal void LoadRows(IEnumerable<Entry> rows){real.Clear();real.AddRange(rows);ReadLocalMarkers();Draw();}
     void SwitchRow(Entry row){
-        if(busy||closing||!real.Contains(row))return;
-        SwitchTo(row);
+        if(closing||uninstalling||!real.Contains(row)||!row.CanSwitchLocally||IsCurrent(row))return;
+        if(refreshing){
+            // 让切换直接接管界面。旧查询自行收尾，任何回调都不能覆盖新操作。
+            var abandoned=refresh;
+            refresh=null;active=null;
+            foreach(var e in real){e.Busy=false;e.BillingPending=false;}
+            abandoned.Cancel();
+        }
+        if(!busy)SwitchTo(row);
     }
     static void Precheck(string home) {
         LocalProfiles.Validate(home);
@@ -137,11 +149,15 @@ internal sealed partial class Desk {
                 committing=true;Btn("Cancel").Visibility=Visibility.Collapsed;return true;
             }));
             var report=await Task.Run(()=>{
+#if QA
+                if(TestSwitch==null)throw new Problem("测试未指定模拟客户端。");
+                return TestSwitch(target,token,progress,commit);
+#else
                 var host=new WindowsHost(progress,token);
-                var reader=new ProfileReader(Official.Find());
-                return new ProfileSwitch(host,reader,Precheck,host.CloseLegacy).Run(target,token,progress,commit);
+                return new ProfileSwitch(host,Precheck,host.CloseLegacy).Run(target,token,progress,commit);
+#endif
             });
-            // 当前窗口无需切换，只有实际重启成功才追加刷新。
+            // 仅记录是否发生重启。额度服务的状态不参与切换。
             switched=committing&&!token.IsCancellationRequested;
             notice=label+"   ·   "+report;
             if(switched){
@@ -156,7 +172,7 @@ internal sealed partial class Desk {
             string msg=err is Problem?err.Message:"未能确认切换结果，请检查任务栏及客户端头像。";
             Say(msg);Notify(msg,true);
         }finally{committing=false;ReadLocalMarkers();Finish();}
-        AfterSwitch(target,switched,notice);
+        AfterSwitch(switched);
     }
     void Login(Entry existing,bool multiple=false,bool again=false) {
         if(busy)return;
@@ -227,37 +243,41 @@ internal sealed partial class Desk {
         Draw();SyncLocal();
     }
     async Task<Tuple<Entry,Entry>> CheckOne(Entry item,string cli,bool login,CancellationToken token,
-        SemaphoreSlim slots,Action<Entry,Entry> stage,Action cacheFailed){
+        SemaphoreSlim slots,Action<Entry,Entry> stage,Action cacheFailed,bool basic){
         Task<Subscription> billing=null;
         Entry read;
-        await slots.WaitAsync().ConfigureAwait(false);
+        try{await slots.WaitAsync(token).ConfigureAwait(false);}
+        catch(OperationCanceledException){return Tuple.Create(item,item);}
         try{
             // 订阅查询仍在进行时先释放 CLI 并发名额。
             read=await Task.Factory.StartNew(()=>Entry.Query(item,cli,login,
                 u=>{token.ThrowIfCancellationRequested();Process.Start(new ProcessStartInfo(u.AbsoluteUri){UseShellExecute=true});},token,
                 partial=>Win.Dispatcher.BeginInvoke(DispatcherPriority.Normal,new Action(()=>stage(item,partial))),
-                task=>billing=task),CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default).ConfigureAwait(false);
+                task=>billing=task,basic),CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default).ConfigureAwait(false);
         }finally{slots.Release();}
         if(billing!=null)read.Billing=await billing.ConfigureAwait(false);
-        if((!token.IsCancellationRequested||read.Error=="")&&!Snapshot.Save(read))cacheFailed();
+        if(!token.IsCancellationRequested&&!Snapshot.Save(read,token))cacheFailed();
         return Tuple.Create(item,read);
     }
-    async void Run(List<Entry> list,bool login,string reason="",string switchReport="") {
+    async void Run(List<Entry> list,bool login,string reason="") {
         if(busy||list.Count==0||closing||uninstalling)return;
-        if(reason=="切换后刷新"||(!login&&list.Count==real.Count&&reason==""))ArmTimer();
+        if(!login&&list.Count==real.Count&&reason=="")ArmTimer();
         string prefix=reason==""?"":reason+" · ";
-        active=new CancellationTokenSource();var token=active.Token;
+        var operation=new CancellationTokenSource();
+        active=operation;if(!login)refresh=operation;
+        var token=operation.Token;
         bool more=false;var elapsed=Stopwatch.StartNew();int cacheErrors=0;
         Draw();
         Say(login?"请在浏览器中完成 OpenAI 授权，随后会检查一次额度和订阅。":prefix+"正在查询额度、重置卡和 Plus 订阅…");
         try{
             string cli=await Task.Run(()=>AccountCli());
-            int done=0,failed=0,ready=0;
+            if(active!=operation)return;
+            int done=0,failed=0,ready=0,timeouts=0;
             var bar=Get<ProgressBar>("Progress");bar.IsIndeterminate=false;bar.Maximum=list.Count;bar.Value=0;
             var live=new Dictionary<Entry,Entry>();
             Action<Entry,Entry> stage=(source,partial)=>{
                 Entry shown;
-                if(closing||token.IsCancellationRequested||!live.TryGetValue(source,out shown)||shown!=source)return;
+                if(active!=operation||closing||token.IsCancellationRequested||!live.TryGetValue(source,out shown)||shown!=source)return;
                 int position=real.IndexOf(source);if(position<0)return;
                 live[source]=partial;real[position]=partial;UpdateOne(source,partial);
                 bar.Value=++ready;
@@ -267,14 +287,15 @@ internal sealed partial class Desk {
             var pending=new List<Task<Tuple<Entry,Entry>>>();
             var slots=new SemaphoreSlim(ParallelChecks,ParallelChecks);
             while(pending.Count!=0||queue.Count!=0){
-                while(queue.Count>0&&pending.Count<ParallelChecks*2&&!token.IsCancellationRequested){
+                while(queue.Count>0&&pending.Count<ParallelChecks*4&&!token.IsCancellationRequested){
                     var item=queue.Dequeue();item.Busy=true;UpdateOne(item,item);
                     live[item]=item;
-                    pending.Add(CheckOne(item,cli,login,token,slots,stage,()=>Interlocked.Increment(ref cacheErrors)));
+                    pending.Add(CheckOne(item,cli,login,token,slots,stage,()=>Interlocked.Increment(ref cacheErrors),!login&&(list.Count>1||reason=="定时刷新")));
                 }
                 if(pending.Count==0)break;
                 var task=await Task.WhenAny(pending); pending.Remove(task);
                 var pair=await task; var current=pair.Item2;
+                if(active!=operation)continue;
                 var previous=live[pair.Item1];live.Remove(pair.Item1);
                 int slot=real.IndexOf(previous);
                 if(token.IsCancellationRequested&&current.Error!=""){
@@ -282,20 +303,23 @@ internal sealed partial class Desk {
                 }
                 if(previous==pair.Item1)bar.Value=++ready;
                 if(slot>=0)real[slot]=current;
-                done++;if(current.Error!="")failed++;
+                done++;if(current.Error!=""||current.Stale)failed++;
+                if(current.Stale||(!String.IsNullOrEmpty(current.Finding)&&current.Finding.EndsWith("超时")))timeouts++;
                 Say(prefix+"已返回 "+ready+" / "+list.Count+" 个结果，完成 "+done+" 个账号");UpdateOne(previous,current);
             }
             slots.Dispose();
-            if(switchReport!=""){
-                string result=token.IsCancellationRequested?"已取消额度刷新":failed>0?"额度刷新失败，请手动重试":"已刷新当前账号";
-                Say(result+" · "+switchReport+(cacheErrors>0?" 本地缓存未能写入。":""));
-            }
-            else if(token.IsCancellationRequested)Say(login?"已取消。若刚刚完成授权，请刷新确认登录状态。":prefix+"已取消查询。");
+            if(active!=operation)return;
+            if(token.IsCancellationRequested)Say(login?"已取消。若刚刚完成授权，请刷新确认登录状态。":prefix+"已取消查询。");
             else if(login&&real.Any(x=>x.Home==list[0].Home&&x.Authorized)){more=chain;Say(failed==0?"授权成功，已完成首次检查。":"已登录，首次查询未成功。请查看该行原因。");}
+            else if(timeouts>0)Say(prefix+"已处理 "+done+" 个账号，"+timeouts+" 个超时。已有账号可直接切换。"+(failed>timeouts?"另有 "+(failed-timeouts)+" 个未成功。":"")+(cacheErrors==0?"":"部分缓存未保存。"));
             else Say(prefix+"已处理 "+done+" 个账号，耗时 "+elapsed.Elapsed.TotalSeconds.ToString("0.0")+" 秒，"+failed+" 个未成功。"+(cacheErrors==0?"":"部分本地缓存未能写入。"));
-        }catch(Problem p){Say(prefix+p.Message+(switchReport==""?"":" "+switchReport));}
-        catch{Say(prefix+"查询未完成，请检查 Codex 客户端及系统设置。"+switchReport);}
-        finally {chain=false;Finish();}
+        }catch(Problem p){if(active==operation)Say(prefix+p.Message);}
+        catch{if(active==operation)Say(prefix+"未完成额度查询。已有账号仍可使用本机配置切换。");}
+        finally {
+            if(refresh==operation)refresh=null;
+            if(active==operation){chain=false;Finish();}
+            else operation.Dispose();
+        }
         if(more&&!closing&&Confirm("已完成授权。是否继续在官网添加下一个账号？","连续授权",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
             Login(null,true,true);
     }
@@ -332,11 +356,11 @@ internal sealed partial class Desk {
         };
         Win.Activated+=delegate{if(!busy&&!closing)RecheckWindow();};
         InitTray();
-        Draw();Say("添加账号或切换成功后，会自动查询该账号一次。");
+        Draw();Say("添加账号后会查询一次额度。切换使用本机配置，无需刷新。");
     }
     internal void Start(){
         LoadRows(Profiles.Load());InitLocal();
-        if(real.Count>0)Say(real.Any(x=>x.LegacyCache)?"已载入旧版记录。请点「刷新全部」查看重置卡和 Plus 日期。":"请先保存工作。切换时 Codex 将自动重启，6 秒未退出会强制关闭。");
+        if(real.Count>0)Say(real.Any(x=>x.LegacyCache)?"已载入旧版记录。请点「刷新全部」查看重置卡和 Plus 日期。":"切换直接重启 Codex，不等待任务或刷新。未保存的内容可能丢失。");
         RunWindow(new Application());
     }
 }

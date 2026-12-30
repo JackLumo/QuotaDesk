@@ -174,7 +174,7 @@ internal static partial class UiTests {
         d.LoadRows(items);
         ((Border)d.Win.FindName("Toast")).Visibility=Visibility.Collapsed;
         var st=(TextBlock)d.Win.FindName("Status");
-        st.Text="请先保存工作。切换时 Codex 将自动重启，6 秒未退出会强制关闭。";
+        st.Text="切换直接重启 Codex，不等待任务或刷新。未保存的内容可能丢失。";
         d.Win.Width=1440;d.Win.Height=934;
         Assert(!HasText(rows,"当前窗口"),"no current marker when no running window was verified");
         d.SimulateWindow(items[0]);
@@ -478,19 +478,17 @@ internal static partial class UiTests {
             Assert(d.ArmedMinutes==intervals[i]&&Desk.ReadMinutes(pref)==intervals[i],"timer and saved preference for "+intervals[i]+" min");
         }
         menu.SelectedIndex=0;
-        d.TickForTest();d.AfterSwitchForTest(rows[0],false);
+        d.TickForTest();d.AfterSwitchForTest(false);
         Assert(d.ArmedMinutes==0&&Desk.ReadMinutes(pref)==0&&button.IsEnabled&&reads(0)==""&&reads(1)=="","off, canceled and no-op switches issue no queries");
-        d.AfterSwitchForTest(rows[1],true);
-        d.AfterSwitchForTest(rows[1],true);wait();
-        Assert(button.IsEnabled&&reads(0)==""&&reads(1)=="1"&&d.ArmedMinutes==0,"successful switch reads only target once even when schedule is off");
-        d.AfterSwitchForTest(rows[1],true);
-        Assert(button.IsEnabled,"stale switch row ignored");
+        d.AfterSwitchForTest(true);d.AfterSwitchForTest(true);Pump(100);
+        Assert(button.IsEnabled&&reads(0)==""&&reads(1)==""&&d.ArmedMinutes==0,"successful switches never start a quota request");
+        rows[1].Email="acct1@example.invalid";d.Draw();
         menu.SelectedIndex=1;
         var search=(TextBox)d.Win.FindName("Search");search.Text="acct1";
         var view=(StackPanel)d.Win.FindName("Rows");
         Click(Find<Button>((FrameworkElement)view.Children[0],"AvatarButton"));
         d.TickForTest();
-        Assert(((Grid)d.Win.FindName("DetailsPanel")).Visibility==Visibility.Visible&&reads(0)==""&&reads(1)=="1","no refresh while details are being read");
+        Assert(((Grid)d.Win.FindName("DetailsPanel")).Visibility==Visibility.Visible&&reads(0)==""&&reads(1)=="","no refresh while details are being read");
         Click((Button)d.Win.FindName("CloseDetails"));
         if(Environment.GetEnvironmentVariable("QD_QA_MINUTE")=="1"){
             var elapsed=Stopwatch.StartNew();
@@ -499,9 +497,9 @@ internal static partial class UiTests {
             Console.WriteLine("Timer actual ms="+elapsed.ElapsedMilliseconds);
         }else d.TickForTest();
         d.TickForTest();wait();
-        Assert(reads(0)=="1"&&reads(1)=="11"&&button.IsEnabled,"timer queries every account despite filter and skips overlapping ticks");
+        Assert(reads(0)=="1"&&reads(1)=="1"&&button.IsEnabled,"timer queries every account despite filter and skips overlapping ticks");
         menu.SelectedIndex=0;d.TickForTest();search.Clear();
-        Assert(button.IsEnabled&&reads(1)=="11"&&d.ArmedMinutes==0,"switching off disarms the timer");
+        Assert(button.IsEnabled&&reads(1)=="1"&&d.ArmedMinutes==0,"switching off disarms the timer");
     }
     static void TestBatch(Desk d){
         var root=Directory.CreateDirectory(Path.GetFullPath("ui-batch-"+Guid.NewGuid().ToString("N"))).FullName;
@@ -515,7 +513,7 @@ internal static partial class UiTests {
             var count=d.Showing().Count(e=>e.Checked.HasValue);
             if(first<0&&count>0)first=clock.ElapsedMilliseconds;
             if(rendered<0&&count==5)rendered=clock.ElapsedMilliseconds;
-            if(d.Showing().All(e=>e.BillingPending&&e.Short!=null))pending=true;
+            if(d.Showing().Any(e=>e.BillingPending&&e.Short!=null))pending=true;
         }
         Console.WriteLine("BENCH first="+first+"ms all_quotas="+rendered+"ms complete="+clock.ElapsedMilliseconds+"ms");
         Assert(refresh.IsEnabled&&d.Showing().All(x=>x.Short!=null&&x.Short.Left==77&&!x.BillingPending&&!x.Busy),"all five results and final state");
@@ -536,7 +534,7 @@ internal static partial class UiTests {
             var elapsed=Stopwatch.StartNew();Click(refresh);
             while(!refresh.IsEnabled&&elapsed.ElapsedMilliseconds<10000&&d.Showing().Any(x=>!x.BillingPending))Pump(15);
             Console.WriteLine("BENCH 12 quotas while subscription is blocked: "+elapsed.ElapsedMilliseconds+"ms");
-            Assert(!gate.Task.IsCompleted&&d.Showing().Count(x=>x.BillingPending&&x.Short!=null)==12,"second group of six runs before first subscription completes");
+            Assert(!gate.Task.IsCompleted&&d.Showing().Count(x=>x.BillingPending&&x.Short!=null)==12,"all four groups run before first subscription completes");
             Assert(panel.Children.Count==12&&panel.Children.Cast<FrameworkElement>().All(x=>HasText(x,"77%")&&HasText(x,"查询订阅中…")),"twelve visible quota rows with pending billing labels");
             gate.SetResult(new Subscription{Kind="续费日",Date="2030-01-10"});
             while(!refresh.IsEnabled&&elapsed.ElapsedMilliseconds<12000)Pump(15);

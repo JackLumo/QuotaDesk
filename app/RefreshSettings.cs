@@ -70,7 +70,7 @@ internal sealed partial class Desk {
     void ArmTimer(){
         autoTimer.Stop();
         var menu=Get<ComboBox>("AutoRefresh");
-        menu.ToolTip=interval==0?"定时联网刷新已关闭。添加或切换成功后仍会查询该账号一次。":
+        menu.ToolTip=interval==0?"定时联网刷新已关闭。新账号授权后查询一次，切换不触发查询。":
            "程序运行时，每 "+IntervalText(interval)+" 联网刷新全部账号。查询、切换或查看详情时跳过当轮。";
         if(interval==0||closing)return;
         autoTimer.Interval=TimeSpan.FromMinutes(interval);
@@ -93,13 +93,13 @@ internal sealed partial class Desk {
         try{return MessageBox.Show(Win,message,title,buttons,image,initial);}
         finally{confirming=false;}
     }
-    void AfterSwitch(Entry target,bool restarted,string notice){
-        if(!restarted||closing||busy||target==null||!real.Contains(target))return;
-        Run(new List<Entry>{target},false,"切换后刷新",notice);
+    void AfterSwitch(bool restarted){
+        // 重新计时，避免刚完成本机切换就撞上定时刷新。
+        if(restarted&&!closing)ArmTimer();
     }
 #if QA
     internal void TickForTest(){OnRefreshTick();}
-    internal void AfterSwitchForTest(Entry row,bool success){AfterSwitch(row,success,"");}
+    internal void AfterSwitchForTest(bool success){AfterSwitch(success);}
     internal double ArmedMinutes {get{return autoTimer.IsEnabled?autoTimer.Interval.TotalMinutes:0;}}
     internal bool LocalDefault {get{return localEnabled;}}
     internal void TestPreferences(string path){refreshFile=path;}

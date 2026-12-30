@@ -37,7 +37,7 @@
 | [app/TokenReader.cs](../../app/TokenReader.cs) | Lectura de eventos de uso sin duplicados. |
 | [app/TokenUsage.cs](../../app/TokenUsage.cs) | Totales y estimación del coste de la API. |
 | [app/TokenPanel.cs](../../app/TokenPanel.cs) | Selección de cuentas, fechas y modelos. |
-| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Intervalos y actualización tras el cambio |
+| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Configura el intervalo y reinicia el temporizador tras el cambio. |
 
 ## Cuentas e historial
 
@@ -79,7 +79,8 @@
 | [qa/test.cs](../../qa/test.cs) | Cuotas, caché y diagnóstico |
 | [qa/tokentests.cs](../../qa/tokentests.cs) | Pruebas de totales, atribución, compresión y tarifas. |
 | [qa/uitests.cs](../../qa/uitests.cs) | Interfaz, eventos y temporizador |
-| [qa/switchtests.cs](../../qa/switchtests.cs) | Simulación de cambios y recuperación |
+| [qa/switchtests.cs](../../qa/switchtests.cs) | Prueba el cambio local, la cancelación y la recuperación. |
+| [qa/offlinetests.cs](../../qa/offlinetests.cs) | Prueba las esperas agotadas, los reintentos y el cambio durante una consulta bloqueada. |
 | [qa/removaltests.cs](../../qa/removaltests.cs) | Prueba la eliminación sin conexión, la identidad y la conservación de datos. |
 | [qa/traytests.cs](../../qa/traytests.cs) | Prueba la bandeja y la eliminación de un EXE temporal. |
 | [qa/closetests.cs](../../qa/closetests.cs) | Pruebas del cierre de procesos |

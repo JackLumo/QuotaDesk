@@ -124,7 +124,7 @@ internal static class DesktopQuit {
 
 internal static class AutoClose {
     const string Changed="客户端身份或进程已改变。已停止切换，未启动第二个窗口。";
-    internal const string WaitHint="Codex 尚未退出，稍后将强制关闭。若有未保存的工作，请立即点「取消」。";
+    internal const string WaitHint="正在重启 Codex，若未退出将强制关闭。可点「取消」。";
     internal const string ForceHint="正在结束已核验的 Codex 主进程…";
     const string Denied="Windows 拒绝结束此 Codex 进程。请检查权限，未启动第二个窗口。";
 
@@ -133,7 +133,7 @@ internal static class AutoClose {
     static extern bool TerminateProcess(IntPtr process,uint exitCode);
 
     internal static void Stop(Process target,Func<bool> stillVerified,Action<string> report,
-        Func<Process,Func<bool>,bool> request,CancellationToken stop,int timeoutMs=6000){
+        Func<Process,Func<bool>,bool> request,CancellationToken stop,int timeoutMs=2000){
         if(target==null||stillVerified==null||request==null||timeoutMs<=0)throw new Problem(Changed);
         using(var self=Process.GetCurrentProcess())if(target.Id==self.Id)throw new Problem(Changed);
         try{

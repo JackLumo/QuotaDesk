@@ -258,7 +258,7 @@ internal sealed partial class Desk {
     FrameworkElement State(Entry e){
         bool red=e.AccountClosed||e.NeedsLogin,low=e.State==2;
         string color=e.Busy||e.Unqueried?Sub:red?"#D23E54":e.State==3||low?"#C46D11":"#008966";
-        string label=!e.Busy&&!e.Unqueried&&e.Error==""&&!e.Restricted&&e.UsageAllowed==true&&e.State!=3?(low?"额度偏低":"正常"):e.Health;
+        string label=!e.Busy&&!e.Stale&&!e.Unqueried&&e.Error==""&&!e.Restricted&&e.UsageAllowed==true&&e.State!=3?(low?"额度偏低":"正常"):e.Health;
         var line=Line();line.Children.Add(Signal(7,color));
         var t=Text(label,12,color,true);t.Margin=new Thickness(6,0,0,0);t.ToolTip=null;line.Children.Add(t);
         line.Name="AccountStatus";line.HorizontalAlignment=HorizontalAlignment.Left;line.Margin=new Thickness(2,3,2,3);
@@ -266,6 +266,12 @@ internal sealed partial class Desk {
         return line;
     }
     TextBlock When(Entry e){
+        if(!e.Busy&&e.Stale&&e.Checked.HasValue){
+            var date=e.LiveUtc==DateTime.MinValue?e.Checked.Value:e.LiveUtc.ToLocalTime();
+            var cached=Text("记录 "+date.ToString(date.Date==DateTime.Today?"HH:mm":"MM/dd HH:mm"),11.5,"#A6600D");
+            cached.ToolTip=e.RefreshWarning+"\n记录时间 "+date.ToString("yyyy-MM-dd HH:mm:ss");
+            return cached;
+        }
         if(!e.Busy&&e.LiveUtc!=DateTime.MinValue){
             var at=e.LiveUtc.ToLocalTime();
             string stamp=at.ToString(at.Date==DateTime.Today?"HH:mm:ss":"MM/dd HH:mm");
@@ -321,9 +327,9 @@ internal sealed partial class Desk {
             var swap=new Button{Content=Label(icon,title,login?"#D23E54":"#335679",12,16),
                 Height=34,Width=107,Margin=new Thickness(4,0,4,0),Padding=new Thickness(4),Name="RowSwitch",
                 Background=Ink(login?"#FFF9F9":"#FFFFFF"),BorderBrush=Ink(login?"#FFDCE0":"#DAE5F5"),
-                ToolTip=login?"通过官网重新授权":"请先保存并等任务完成。将自动重启 Codex，6 秒未退出会强制关闭，未保存的内容可能丢失。切换不改写会话和项目。"};
-            swap.IsEnabled=!busy&&(login||(e.Authorized&&!e.AccountClosed&&CanCopy(e)&&!String.IsNullOrEmpty(e.UserId)));
-            if(!swap.IsEnabled&&!busy)swap.ToolTip="请刷新或登录以确认账号身份";
+                ToolTip=login?"通过官网重新授权":"使用本机配置直接重启 Codex，不等刷新和任务完成。2 秒未退出会强制关闭，可能丢失未保存的内容。不改写会话和项目。"};
+            swap.IsEnabled=login?!busy:(!busy||refreshing)&&e.CanSwitchLocally;
+            if(!swap.IsEnabled&&!busy)swap.ToolTip=e.AccountClosed?"账号已停用，请核对服务端状态。":"未识别本机账号，请从「•••」重新授权。";
             swap.Click+=(s,a)=>{if(login)Login(e);else SwitchRow(e);};
             Accessible(swap,title);ToolTipService.SetShowOnDisabled(swap,true);tools.Children.Add(swap);
         }
@@ -444,7 +450,8 @@ internal sealed partial class Desk {
         detailSync=Fact(box,"本地同步","");
         ((Grid)detailSync.Parent).Visibility=Visibility.Collapsed;
         RefreshDetailUsage(e,true);
-        Fact(box,"账号状态",e.Explanation,e.AccountClosed||e.NeedsLogin);
+        Fact(box,"账号状态",e.Explanation,e.AccountClosed||e.NeedsLogin||e.Stale);
+        if(e.Stale&&e.Checked.HasValue)Fact(box,"上次成功",e.Checked.Value.ToString("yyyy/MM/dd HH:mm:ss"));
         Fact(box,"判断依据",e.Basis);
         if(!mask&&e.Workspace!="")Fact(box,"工作区",e.Workspace);
         if(e.Plan=="PLUS")Fact(box,"Plus 订阅",e.Billing==null?"未取得日期，请刷新或核对账单。":e.Billing.Advice());

@@ -39,7 +39,7 @@
 | [app/TokenReader.cs](../../app/TokenReader.cs) | قراءة أحداث الاستهلاك وإزالة التكرار |
 | [app/TokenUsage.cs](../../app/TokenUsage.cs) | جمع الاستهلاك وتقدير تكلفة API |
 | [app/TokenPanel.cs](../../app/TokenPanel.cs) | اختيار الحسابات والفترات والنماذج |
-| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | الفواصل الزمنية والتحديث بعد التبديل |
+| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | ضبط مؤقت التحديث وإعادة بدء الفترة بعد التبديل |
 
 ## الحسابات والسجل
 
@@ -81,7 +81,8 @@
 | [qa/test.cs](../../qa/test.cs) | الحصص والتخزين المؤقت والأخطاء |
 | [qa/tokentests.cs](../../qa/tokentests.cs) | اختبارات الإجماليات والإسناد والضغط والتسعير |
 | [qa/uitests.cs](../../qa/uitests.cs) | النوافذ والمزامنة والتحديث |
-| [qa/switchtests.cs](../../qa/switchtests.cs) | محاكاة التبديل والاستعادة |
+| [qa/switchtests.cs](../../qa/switchtests.cs) | اختبار التبديل المحلي والإلغاء والاستعادة |
+| [qa/offlinetests.cs](../../qa/offlinetests.cs) | اختبار انتهاء المهلة وإعادة المحاولة والتبديل أثناء توقف التحديث |
 | [qa/removaltests.cs](../../qa/removaltests.cs) | اختبار الإزالة دون اتصال وحماية البيانات وهوية الحساب |
 | [qa/traytests.cs](../../qa/traytests.cs) | اختبار الأيقونة والإزالة الذاتية لنسخة مؤقتة |
 | [qa/closetests.cs](../../qa/closetests.cs) | التحقق من إغلاق العمليات |

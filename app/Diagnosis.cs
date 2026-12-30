@@ -18,8 +18,21 @@ internal sealed class Diagnosis : Problem {
     internal static Diagnosis BadResponse(){
         return new Diagnosis("返回异常","未收到完整账号信息","无法核实登录状态，请检查 Codex 版本并重试。");
     }
-    internal static Diagnosis Timeout(){
-        return new Diagnosis("请求超时","未在时限内收到结果","请检查连接后重新刷新，超时无法判断账号状态。");
+    internal bool TimedOut {get;private set;}
+    internal static Diagnosis Timeout(string stage,string detail=""){
+        string label="请求超时",note="本次请求未及时返回。";
+        switch(stage){
+            case "initialize":label="启动超时";note="本机 Codex CLI 启动超时。请检查客户端版本和系统负载。";break;
+            case "config/read":
+            case "account/read":label="登录读取超时";note="读取本机登录超时。未确认登录失效。";break;
+            case "account/rateLimits/read":label="额度超时";note="额度服务未及时返回。";break;
+            case "account/login/start":
+            case "account/login/completed":label="授权超时";note="未在时限内收到网页登录确认。请核对授权结果。";break;
+            case "account/logout":label="退出超时";note="未在时限内收到退出确认。";break;
+        }
+        if(stage=="initialize"||stage=="account/read"||stage=="account/rateLimits/read")
+            note+=" 已有账号仍可直接切换。";
+        return new Diagnosis(label,stage+(detail==""?"":" · "+detail),note){TimedOut=true};
     }
     internal static Diagnosis Unsupported(){
         return new Diagnosis("登录类型不符","非 ChatGPT 登录","该配置没有使用 ChatGPT 授权，请在官网选择正确的登录方式。",true);
@@ -66,6 +79,9 @@ internal sealed class Diagnosis : Problem {
                 return new Diagnosis("访问已过期",why,"访问凭据已过期。请先刷新，仍失败再重新授权。");
             case "usage_limit_reached": case "quota_exceeded": case "insufficient_quota":
                 return new Diagnosis("用量受限",why,"已达到用量限制，请核对额度及重置时间。");
+            case "request_timeout":case "gateway_timeout":case "etimedout":
+                if(http!=0)return null;
+                return new Diagnosis("请求超时",why,"服务未在时限内响应。"){TimedOut=true};
             case "rate_limit_exceeded": case "rate_limit_error":
                 return new Diagnosis("请求受限",why,"平台限制了请求频率，请稍后再刷新。");
             case "unsupported_country_region_territory":
@@ -137,7 +153,7 @@ internal sealed class Diagnosis : Problem {
             case 403:return new Diagnosis("访问被拒",why,"没有明确的账号停用信息。请核对工作区权限和官网通知。");
             case 402:return new Diagnosis("付款相关",why,"请前往官网核对订阅或账单，无法据此判断账号停用。");
             case 404:return new Diagnosis("资源未找到",why,"查询目标未找到，请核对工作区和 Codex 版本。");
-            case 408:case 504:return new Diagnosis("请求超时",why,"连接超时，请稍后再试。");
+            case 408:case 504:return new Diagnosis("请求超时",why,"服务未在时限内响应。"){TimedOut=true};
             case 429:return new Diagnosis("请求受限",why,"请求受到限制，稍后再刷新。仅凭此状态码无法确定额度是否耗尽。");
             default:if(http>=500)return new Diagnosis("服务异常",why,"服务或网关暂时异常，请稍后重试。");
                 if(http!=0)return new Diagnosis("请求失败",why,"查询未成功，未收到足以确定账号状态的信息。");
@@ -196,6 +212,13 @@ internal sealed class Diagnosis : Problem {
             }
         }
         if(hint!=null&&(http==401||reason!=null))return hint;
+        if(reason==null&&http==0&&message.Length<2048){
+            string text=message.Trim().ToLowerInvariant();
+            if(text=="request timed out"||text=="operation timed out"||
+                (text.StartsWith("failed to fetch codex rate limits: ",StringComparison.Ordinal)&&
+                 (text.EndsWith("timed out",StringComparison.Ordinal)||text.EndsWith("deadline has elapsed",StringComparison.Ordinal))))
+                return new Diagnosis("请求超时","CLI 返回超时","服务未在时限内响应。"){TimedOut=true};
+        }
         return reason??FromHttp(http);
     }
 }

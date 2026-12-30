@@ -1,10 +1,10 @@
-# QuotaDesk 1.11.0 · User guide
+# QuotaDesk 1.11.1 · User guide
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <strong>English</strong> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/SECURITY.md)
 
-Save your work and let tasks finish. QuotaDesk asks Codex to quit normally. After six seconds it may force the same verified main process to exit, interrupting unfinished work. You can cancel during the wait.
+Save your work. Switching starts Codex with the selected local profile without waiting for tasks or quota checks. If Codex is still running after two seconds, QuotaDesk may force the verified main process to exit. This can interrupt work and discard unsaved changes.
 
 ## Find local projects and recent chats after a switch
 
@@ -32,9 +32,9 @@ Open **Token 统计**, choose **清空选择** and tick one or more accounts. **
 
 ## Install or upgrade
 
-Extract the ZIP, close any older copy of QuotaDesk, and double-click `QuotaDesk-1.11.0.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
+Extract the ZIP, close any older copy of QuotaDesk, and double-click `QuotaDesk-1.11.1.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
 
-Version 1.11.0 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
+Version 1.11.1 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
 
 ## Read the dashboard
 
@@ -51,18 +51,20 @@ Version 1.11.0 uses a light theme and Chinese labels. Select **添加账号** to
 
 Local sync makes no network requests. It watches for file changes, checks recent files every 12 seconds and checks older active sessions about once a minute. On startup it loads the encrypted cache and checks unexpired events since the current window opened, up to six hours back. Missing or ambiguous events leave existing values in place. Hover over **本地同步 · 等待** for details or refresh the row manually.
 
-**手动刷新** (Manual refresh) checks one row, **刷新筛选结果** checks filtered accounts and **刷新全部** checks all accounts. Up to six usage checks can run at once, with visible rows prioritized. Results appear as they arrive. Plus dates are retrieved separately. **取消** stops pending work, but requests already sent can still consume data.
+**手动刷新** (Manual refresh) checks one row, **刷新筛选结果** checks filtered accounts and **刷新全部** checks all accounts. Up to three usage checks can run at once, with visible rows prioritized. Results appear as they arrive. Plus dates are retrieved separately. **取消** stops pending work, but requests already sent can still consume data.
 
 **自动刷新** (Auto-refresh) is off by default. The menu remembers 1, 5, 10, 20, 30 or 60 minutes. The first check waits one interval. It covers all accounts even when filtered. If details are open or a switch or refresh is in progress, that interval is skipped. Disabling the timer does not cancel requests in flight.
 
-Adding an account or switching successfully checks the target once, even with the timer off. A successful switch or full manual refresh restarts the timer. Cancelled or failed switches and selecting the current window do not trigger an extra check.
+Adding an account triggers one check. Switching interrupts any active quota refresh and never starts one. The timer restarts after a successful switch or full manual refresh.
+
+Manual and scheduled refreshes retry once after a timeout. If the same profile has a previous result, its time is shown. Bulk and scheduled checks skip reset-credit expiry details. Refresh one row for those details.
 
 ## Switch accounts safely
 
-**Save your work and wait for running tasks to finish.** The double arrow **切换并重启** (Switch and restart) asks the desktop app to quit. Progress appears at the bottom of the window.
+Use **切换并重启** (Switch and restart). Progress appears at the bottom of the window.
 
-1. Verify the target email and account number. QuotaDesk uses the official CLI to check the profile identity and workspace before switching.
-2. Save your work and let tasks finish. QuotaDesk asks Codex to quit normally. After six seconds it may force the same verified main process to exit, interrupting unfinished work. You can cancel during the wait.
+1. Verify the destination email and account number. QuotaDesk checks local paths and the profile configuration. Switching needs no CLI identity lookup.
+2. Save your work. Switching starts Codex with the selected local profile without waiting for tasks or quota checks. If Codex is still running after two seconds, QuotaDesk may force the verified main process to exit. This can interrupt work and discard unsaved changes.
 3. QuotaDesk launches the same Microsoft Store app with the selected profile. Check the active email and workspace in Codex. Revoked authorization can require a new sign-in.
 4. To use the default Windows profile, fully exit Codex and start it from the Start menu. QuotaDesk does not overwrite the default `auth.json`.
 

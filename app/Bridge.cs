@@ -60,6 +60,10 @@ internal enum HomeMode { Quota, Existing, History }
 internal sealed class Bridge:IDisposable {
     readonly Process proc=new Process();
     readonly CancellationToken stop;
+    bool timedOut;
+#if QA
+    internal static int TestTimeoutMs;
+#endif
     readonly JavaScriptSerializer serializer=new JavaScriptSerializer();
     int serial;
     volatile Diagnosis refreshHint;
@@ -128,24 +132,33 @@ internal sealed class Bridge:IDisposable {
         var data=Encoding.UTF8.GetBytes(serializer.Serialize(message)+"\n");
         proc.StandardInput.BaseStream.Write(data,0,data.Length);proc.StandardInput.BaseStream.Flush();
     }
-    Map Next(DateTime limit) {
+    Map Next(Stopwatch clock,int milliseconds,string stage) {
         stop.ThrowIfCancellationRequested();
-        if(DateTime.UtcNow>=limit)throw Diagnosis.Timeout();
+#if QA
+        if(TestTimeoutMs>0)milliseconds=TestTimeoutMs;
+#endif
+        if(clock.ElapsedMilliseconds>=milliseconds){timedOut=true;throw Diagnosis.Timeout(stage);}
         var line=proc.StandardOutput.ReadLineAsync();
-        while(!line.Wait(150,stop)) if(DateTime.UtcNow>=limit) throw Diagnosis.Timeout();
-        if(line.Result==null) throw new Problem("Codex 已退出，请检查版本与密钥环。");
+        while(!line.Wait(100,stop))if(clock.ElapsedMilliseconds>=milliseconds){
+            timedOut=true;throw Diagnosis.Timeout(stage);
+        }
+        if(line.Result==null) throw new Problem("Codex CLI 提前退出，请检查版本和本机登录。");
         return Json.Parse(line.Result);
     }
     public Map Call(string name,object args,int seconds) {
         stop.ThrowIfCancellationRequested();
         int n=++serial; Send(new{method=name,id=n,@params=args});
-        var limit=DateTime.UtcNow.AddSeconds(seconds);
+        var clock=Stopwatch.StartNew();
         for(;;) {
-            var msg=Next(limit);
+            var msg=Next(clock,seconds*1000,name);
             if(msg.ContainsKey("method")||Json.Str(msg,"id")!=n.ToString())continue;
             var error=Json.Obj(msg,"error");
             if(error!=null) {
-                if(name=="account/rateLimits/read"||name=="account/read")throw Diagnosis.Analyze(error,refreshHint);
+                if(name=="account/rateLimits/read"||name=="account/read"){
+                    var result=Diagnosis.Analyze(error,refreshHint);
+                    if(result.TimedOut)throw Diagnosis.Timeout(name,result.Evidence);
+                    throw result;
+                }
                 if(name=="account/login/start")throw new Problem("登录未启动，请先关闭其他登录窗口。");
                 throw new Problem("Codex 操作失败，请检查授权和密钥环。");
             }
@@ -160,9 +173,9 @@ internal sealed class Bridge:IDisposable {
             throw new Problem("授权地址未通过 OpenAI 域名检查。");
         try {
             open(url);
-            var limit=DateTime.UtcNow.AddMinutes(5);
+            var clock=Stopwatch.StartNew();
             for(;;){
-                var msg=Next(limit); var arg=Json.Obj(msg,"params");
+                var msg=Next(clock,300000,"account/login/completed"); var arg=Json.Obj(msg,"params");
                 if(Json.Str(msg,"method")!="account/login/completed" || Json.Str(arg,"loginId")!=id) continue;
                 if(!object.Equals(Json.Val(arg,"success"),true)){
                     throw new Problem("本次网页授权未完成。请查看官网提示，无法据此判断原账号状态。");
@@ -175,7 +188,8 @@ internal sealed class Bridge:IDisposable {
         }
     }
     public void Dispose() {
-        try{ proc.StandardInput.Close(); if(!proc.WaitForExit(1100)) proc.Kill(); }catch{try{proc.Kill();}catch{}}
+        // 只回收这次查询自己创建的子进程，取消和超时不等待远端响应。
+        try{ proc.StandardInput.Close(); if(!proc.WaitForExit(timedOut||stop.IsCancellationRequested?120:1100)) proc.Kill(); }catch{try{proc.Kill();}catch{}}
         proc.Dispose();
     }
 }

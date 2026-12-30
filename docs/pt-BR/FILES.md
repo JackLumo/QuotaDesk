@@ -37,7 +37,7 @@
 | [app/TokenReader.cs](../../app/TokenReader.cs) | Leitura de eventos de consumo sem duplicidade. |
 | [app/TokenUsage.cs](../../app/TokenUsage.cs) | Totais e estimativa de custo da API. |
 | [app/TokenPanel.cs](../../app/TokenPanel.cs) | Seleção de contas, datas e modelos. |
-| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Intervalos e atualização após a troca |
+| [app/RefreshSettings.cs](../../app/RefreshSettings.cs) | Configura o intervalo e reinicia o temporizador após a troca. |
 
 ## Contas e histórico
 
@@ -79,7 +79,8 @@
 | [qa/test.cs](../../qa/test.cs) | Cotas, cache e diagnóstico |
 | [qa/tokentests.cs](../../qa/tokentests.cs) | Testes de totais, atribuição, compactação e preços. |
 | [qa/uitests.cs](../../qa/uitests.cs) | Interface, sincronização e temporizador |
-| [qa/switchtests.cs](../../qa/switchtests.cs) | Simulação de trocas e recuperação |
+| [qa/switchtests.cs](../../qa/switchtests.cs) | Testa a troca local, o cancelamento e a recuperação. |
+| [qa/offlinetests.cs](../../qa/offlinetests.cs) | Testa o tempo limite, a nova tentativa e a troca durante uma consulta travada. |
 | [qa/removaltests.cs](../../qa/removaltests.cs) | Testa remoção offline, identidade e preservação de dados. |
 | [qa/traytests.cs](../../qa/traytests.cs) | Testa a bandeja e a remoção de um EXE temporário. |
 | [qa/closetests.cs](../../qa/closetests.cs) | Testes de encerramento de processos |
