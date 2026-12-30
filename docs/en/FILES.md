@@ -19,6 +19,9 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | --- | --- |
 | [app/Desk.xaml](../../app/Desk.xaml) | Defines the WPF window, controls and styles. |
 | [app/Desk.cs](../../app/Desk.cs) | Starts the app and coordinates account operations and queries. |
+| [app/AppTray.cs](../../app/AppTray.cs) | Manages the tray icon, window, menus and exit. |
+| [app/Uninstall.cs](../../app/Uninstall.cs) | Verifies the running EXE and prepares removal. |
+| [app/Uninstall.ps1](../../app/Uninstall.ps1) | Embedded command to remove only the verified EXE after exit. |
 | [app/Views.cs](../../app/Views.cs) | Builds rows and cards, handles sorting, filters, copying and details. |
 | [app/Sky.cs](../../app/Sky.cs) | Loads visual assets and views and identifies the current window. |
 
@@ -45,17 +48,17 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [app/Desktop.cs](../../app/Desktop.cs) | Checks process IDs, start times and signatures against launch records. |
 | [app/Switch.cs](../../app/Switch.cs) | Validates the target and coordinates the switch and recovery. |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Finds the installed Windows client, checks windows and manages launches. |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | Checks focus and requests a normal exit, with cancellation and a timeout. |
-| [app/SharedHistory.cs](../../app/SharedHistory.cs) | Checks history paths and creates or detaches junctions. |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | Requests a normal exit and rechecks the main process before forced exit. Supports cancellation. |
+| [app/SharedHistory.cs](../../app/SharedHistory.cs) | Checks history paths and handles explicit detachment of unused legacy junctions. |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Opens the shared index read-only and validates session paths and headers. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | Lists recent tasks and checks for missing files and previews. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Lists local tasks on request and produces a diagnostic summary without account or task details. |
 | [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | Reads local project membership and cached text. |
 | [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | Searches local tasks and displays cached text. |
 | [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | Reads compressed sessions in memory. |
-| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Checks project IDs, folders and chat membership before and after startup. |
-| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Updates project settings with backups and conflict checks. |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | Checks local records and protects directory junctions still in use. |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Reads project IDs, paths and chat membership. |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Reads project settings from SQLite or legacy JSON. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | Checks history and protects referenced junctions. |
 
 ## Build and visual assets
 
@@ -79,6 +82,8 @@ Start with [Desk.xaml](../../app/Desk.xaml) for layout, [RefreshSettings.cs](../
 | [qa/tokentests.cs](../../qa/tokentests.cs) | Checks totals, account attribution, compression and pricing. |
 | [qa/uitests.cs](../../qa/uitests.cs) | Tests dialogs, controls, window markers and refresh behavior. |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | Simulates identity checks, cancellation and recovery. |
+| [qa/removaltests.cs](../../qa/removaltests.cs) | Checks offline removal, identity mismatches and preserved data. |
+| [qa/traytests.cs](../../qa/traytests.cs) | Tests tray behavior and self-removal of a disposable EXE. |
 | [qa/closetests.cs](../../qa/closetests.cs) | Uses temporary processes to check close behavior and safeguards. |
 | [qa/historytests.cs](../../qa/historytests.cs) | Tests history junctions and invalid paths in temporary folders. |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | Compares shared index contents, project membership and manual pins. |

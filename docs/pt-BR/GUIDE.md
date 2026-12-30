@@ -1,26 +1,30 @@
-# QuotaDesk 1.10.0 · Guia de uso
+# QuotaDesk 1.11.0 · Guia de uso
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <a href="../en/GUIDE.md">English</a> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <strong>Português (Brasil)</strong></p>
 
 [QuotaDesk](./README.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md)
 
-Salve o trabalho e aguarde o término das tarefas antes de trocar de conta. A versão 1.10.0 usa as sessões locais existentes e consulta o índice em modo somente leitura. Os arquivos, as prévias, os caminhos, os vínculos com projetos e as conversas fixadas são preservados.
+Salve seu trabalho e aguarde a conclusão das tarefas. O QuotaDesk solicita o encerramento normal do Codex. Após seis segundos, pode confirmar novamente a identidade do processo principal e forçar seu encerramento. Alterações não salvas podem ser perdidas. Você pode cancelar durante a espera.
 
 ## Projetos locais e conversas recentes após a troca
 
-Cada perfil salva sua própria barra lateral. A opção **本机任务 → 切换时补齐已有本机项目的侧栏记录** vem ativada. Com o Codex fechado, o QuotaDesk consulta os projetos locais registrados no índice compartilhado e completa apenas os itens de exibição ausentes no perfil de destino. Os nomes e a ordem existentes têm prioridade.
+A troca preserva projetos, conversas, prévias, itens fixados e configurações da barra lateral. As junções existentes são mantidas. Perfis sem junções continuam com histórico próprio. A opção antiga keep-projects.txt é ignorada.
 
-Desative a opção para manter intactas as configurações da barra lateral. Os grupos e as fixações são preservados. Você pode remover no Codex as fixações de versões anteriores. A troca não abre conversas nem envia mensagens.
+Em um perfil independente, abra **本机任务** ou **Token 统计** para consultar o histórico atual ou o padrão (**默认历史**). Só a exibição muda. O Codex pode filtrar a barra lateral por conta ou espaço de trabalho.
 
-O Codex controla a exibição. Confira os grupos recolhidos e os filtros de conta. Projetos remotos, na nuvem, em exclusão, sem pasta ou com conflitos são ignorados. A troca não recupera arquivos ausentes nem tarefas não salvas.
+O **X** oculta o QuotaDesk na bandeja. Clique no ícone ou execute o EXE de novo para restaurar a janela. Para sair, clique com o botão direito no ícone ou use o logotipo no canto superior esquerdo e escolha **退出额度管家**.
+
+**••• → 仅从列表移除** remove a linha e o cache de cota mesmo offline e preserva a autorização. **退出并移除** também solicita o logout pela CLI oficial após verificar a identidade. As duas opções preservam projetos e conversas.
 
 ## Atualização e remoção
 
 Para atualizar, feche o QuotaDesk, substitua o EXE e mantenha `%LOCALAPPDATA%\QuotaDesk`. Não é preciso alterar o Registro.
 
-Para remover os perfis, salve o trabalho, feche o Codex e selecione **••• → 退出并移除** em cada conta. Podem restar pastas `removed-…`. Feche o QuotaDesk e remova o programa. Só exclua os dados restantes depois de confirmar que não há arquivos de trabalho, junções de diretórios ou links simbólicos. Se houver erros, pare. Preserve `%USERPROFILE%\.codex`, as sessões vinculadas e as outras credenciais do Windows.
+Escolha **仅卸载此 EXE…** no menu da bandeja ou do logotipo e confira o caminho. Ao sair, só esse EXE será excluído. Outras cópias, downloads, atalhos, contas e conversas permanecem.
 
-Use apenas contas autorizadas a compartilhar o histórico. As junções de diretório são preservadas na troca. Se ainda houver tarefas que dependam delas ao remover a conta, o programa marca o perfil como removido na pasta original. Mantenha a pasta para poder abrir as tarefas.
+Nas versões anteriores, encerre o QuotaDesk e exclua somente o EXE antigo. Nunca exclua recursivamente %LOCALAPPDATA%\QuotaDesk ou %USERPROFILE%\.codex. As junções podem apontar para conversas originais. As credenciais do Windows são mantidas.
+
+Confira a conta de destino e, após reiniciar o Codex, verifique o e-mail e o espaço de trabalho.
 
 ## Histórico local e consumo de tokens
 
@@ -54,7 +58,7 @@ A sincronização local não envia solicitações de rede. Ela monitora alteraç
 
 ## Trocar de conta
 
-Salve o trabalho e clique em **切换并重启**. A CLI confere a conta. Depois de verificar o processo e a janela ativa, o QuotaDesk solicita o encerramento com Ctrl+Q. Se necessário, saia pela bandeja do sistema. Você pode cancelar a espera. Sem confirmação de saída após cerca de um minuto, a troca é interrompida. Confira o e-mail e o espaço de trabalho após reiniciar. Para voltar ao perfil padrão, feche o Codex completamente e abra-o pelo menu Iniciar.
+**切换并重启**　Salve seu trabalho e aguarde a conclusão das tarefas. O QuotaDesk solicita o encerramento normal do Codex. Após seis segundos, pode confirmar novamente a identidade do processo principal e forçar seu encerramento. Alterações não salvas podem ser perdidas. Você pode cancelar durante a espera. Confira a conta de destino e, após reiniciar o Codex, verifique o e-mail e o espaço de trabalho.
 
 ## Status e cobrança
 

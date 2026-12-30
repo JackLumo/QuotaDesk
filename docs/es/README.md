@@ -8,15 +8,19 @@
 
 Gestor de cuotas de Codex para Windows. Consulta el saldo de varias cuentas en ventanas de 5 horas y 7 días, la hora de cada reinicio, las fechas de Plus y los créditos de restablecimiento.
 
-**[Descargar para Windows · 1.10.0 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.10.0/QuotaDesk-1.10.0-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.10.0)
+**[Descargar para Windows · 1.11.0 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.11.0)
 
 [Guía de uso](./GUIDE.md) · [Seguridad y privacidad](./SECURITY.md) · [Guía de archivos](./FILES.md) · [Contacto](#contacto-y-comentarios)
 
 Necesitas Codex de Microsoft Store, la CLI de Codex con firma oficial y .NET Framework 4.8. Compartir el historial requiere NTFS. La interfaz está en chino simplificado. La guía incluye los nombres de los botones y su función en español. Proyecto comunitario independiente de OpenAI.
 
-**El ejecutable no tiene firma digital.** Comprueba el SHA-256 del ZIP en la página de la versión. Cierra cualquier versión anterior de QuotaDesk, descomprime el archivo y ejecuta `QuotaDesk-1.10.0.exe`. Pulsa **添加账号** para autorizar tu cuenta en el sitio oficial.
+**El ejecutable no tiene firma digital.** Comprueba el SHA-256 del ZIP en la página de la versión. Cierra cualquier versión anterior de QuotaDesk, descomprime el archivo y ejecuta `QuotaDesk-1.11.0.exe`. Pulsa **添加账号** para autorizar tu cuenta en el sitio oficial.
 
-> **Guarda el trabajo y espera a que terminen las tareas.** Si se solicita, pulsa Ctrl+Q en ChatGPT o sal desde la bandeja del sistema. Si se agota el tiempo, se cancela el cambio. Continuar un chat puede enviar el contexto anterior con la nueva cuenta. Usa solo cuentas que puedan compartir el historial.
+> **Guarda tu trabajo y espera a que terminen las tareas. QuotaDesk solicita el cierre normal de Codex. Pasados seis segundos, puede volver a comprobar la identidad del proceso principal y forzar su cierre. Podrías perder cambios sin guardar. Puedes cancelar durante la espera.**
+
+La **X** oculta QuotaDesk en la bandeja. Pulsa el icono o vuelve a ejecutar el EXE para restaurar la ventana. Para salir, haz clic derecho en el icono o pulsa el logotipo superior izquierdo y elige **退出额度管家**.
+
+Elige **仅卸载此 EXE…** en el menú de la bandeja o del logotipo y verifica la ruta. Al salir solo se elimina ese EXE. Las demás copias, descargas, accesos directos, cuentas y conversaciones permanecen.
 
 La sincronización local viene activada y actualiza la cuenta identificada sin tráfico adicional. La actualización automática por internet está desactivada inicialmente. Al añadir una cuenta o cambiar a ella correctamente, se consulta esa cuenta una vez.
 
@@ -24,13 +28,13 @@ La sincronización local viene activada y actualiza la cuenta identificada sin t
 
 [Vista de tarjetas](../cards.png) · [Detalles de la cuenta](../detail.png)
 
-**Novedades de 1.10.0**　El cambio de cuenta conserva los proyectos y las sesiones locales sin crear proyectos ni copiar chats. Busca en el historial comprimido con **本机任务** y selecciona varias cuentas en [Token 统计](../token-usage.png) para estimar el coste de la API en dólares. [Actualizar o desinstalar](./GUIDE.md#actualizar-o-desinstalar)
+**1.11.0**　Quita cuentas de la lista sin conexión, guarda QuotaDesk en la bandeja y desinstala solo el EXE en ejecución. Al cambiar de cuenta se conservan los proyectos, las conversaciones y los elementos fijados.
 
 ## Compilación y pruebas
 
 En la raíz del repositorio, ejecuta estos comandos en Windows PowerShell. El resultado se guarda en `app\QuotaDesk（额度管家）.exe`. Las pruebas usan perfiles simulados y no cubren el cambio completo entre cuentas reales.
 
-La compilación comprueba los paquetes de NuGet con SHA-256 e integra las bibliotecas en el EXE. **QuotaDesk-1.10.0-source.zip** incluye los paquetes para compilar sin conexión.
+La compilación comprueba los paquetes de NuGet con SHA-256 e integra las bibliotecas en el EXE. **QuotaDesk-1.11.0-source.zip** incluye los paquetes para compilar sin conexión.
 
 ```powershell
 powershell.exe -NoProfile -File .\app\build.ps1

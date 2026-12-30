@@ -86,7 +86,7 @@ internal sealed partial class Desk {
                 if(proc==null)throw new IOException();
                 since=proc.StartTime.ToUniversalTime();
             }
-            owner=new QuotaWatch(Path.Combine(LocalProfiles.Default,"sessions"),evt=>{
+            owner=new QuotaWatch(Path.Combine(SharedHistory.IndexRoot(home,LocalProfiles.Default),"sessions"),evt=>{
                 bool valid=VerifiedWindow(home,false);
                 if(valid)evt.WindowOpened=since;
                 post(()=>{

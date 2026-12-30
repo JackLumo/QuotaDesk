@@ -98,7 +98,11 @@ class Test {
                 if(dir.EndsWith("-empty"))Write(new{id,result=new{account=(object)null}});
                 else Write(new{id,result=new{account=new{type="chatgpt",email=Path.GetFileName(dir)+"@example.com",planType="plus"},userId="demo-user"}});
             }
-            if(name=="account/logout")Write(new{id,result=new{}});
+            if(name=="account/logout"){
+                File.WriteAllText(Path.Combine(dir,"logout-seen.txt"),"yes");
+                if(File.Exists(Path.Combine(dir,"reject-logout")))Write(new{id,error=new{code=-1}});
+                else Write(new{id,result=new{}});
+            }
             if(dir.Contains("ui-batch-")&&name=="getAuthStatus"){
                 Thread.Sleep(450);Write(new{id,result=new{authMethod="none"}});continue;
             }
@@ -132,6 +136,8 @@ class Test {
     }
     [STAThread] static int Main(string[] args){
         try{
+            if(args.Length==1&&args[0]=="--qa-uninstall")return UiTests.UninstallFixture();
+            if(args.Length==1&&args[0]=="--qa-shell"){UiTests.Tray();return 0;}
             if(args.Length>0&&args[0]=="--qa-sleeper")return CloseTests.Fixture(args);
             if(args.Length!=0){Mock();return 0;}
             TestFindings();TestDates();SwitchTests.Run();HistoryTests.Run();CloseTests.Run();
@@ -244,6 +250,9 @@ class Test {
             var checkSi=Bridge.LaunchInfo(exe,home,HomeMode.Existing);
             Assert(!checkSi.Arguments.Contains("cli_auth_credentials_store")&&checkSi.EnvironmentVariables["CODEX_HOME"]==home&&
                  checkSi.CreateNoWindow,"identity check respects original login settings");
+            Assert(checkSi.EnvironmentVariables["CODEX_SQLITE_HOME"]==Path.Combine(home,"quotadesk-cli")&&
+                p1.EnvironmentVariables["CODEX_SQLITE_HOME"]==Path.Combine(home,"quotadesk-cli"),
+                "quota queries and login verification use an isolated SQLite path");
             var blank=Directory.CreateDirectory(home+"-never-signed-in").FullName;
             bool blockedCreate=false;
             try{Bridge.LaunchInfo(exe,blank,HomeMode.Existing);}catch(Problem){blockedCreate=true;}
@@ -258,6 +267,8 @@ class Test {
                 Console.WriteLine("12 simulated accounts, 240ms service delay per account: 2 slots {0} ms, {1} slots {2} ms",Bench(home,exe,2),Desk.ParallelChecks,Bench(home,exe,Desk.ParallelChecks));
             }
             UiTests.Run(d);
+            UiTests.Removal();
+            UiTests.Tray();
             d.Win.Close();return 0;
         }catch(Exception ex){Console.WriteLine(ex);return 1;}
     }

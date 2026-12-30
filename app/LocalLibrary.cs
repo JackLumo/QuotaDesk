@@ -21,7 +21,7 @@ internal sealed class LocalLibrary {
     internal string Diagnostic {
         get{return " | 本机用户会话 "+Tasks.Count+" | 归档 "+Tasks.Count(t=>t.Archived)+
             " | 账号限定 "+Tasks.Count(t=>t.Scoped)+" | 文件待核对 "+Tasks.Count(t=>!t.FileVerified)+
-            " | 目录项目 "+Projects.Count+" | 归属冲突 "+Conflicts+" | 未读配置 "+UnreadableProfiles;}
+            " | 本机项目 "+Projects.Count+" | 归属冲突 "+Conflicts+" | 未读配置 "+UnreadableProfiles;}
     }
 }
 internal static partial class SessionIndex {
@@ -49,7 +49,7 @@ internal static partial class SessionIndex {
     // 将旧界面的明确归属合并到本机视图，绝不凭工作目录或同名项目认领会话。
     static void CollectMemberships(string original,IEnumerable<string> homes,string active,LocalLibrary library,CancellationToken stop){
         List<ProjectEntry> projects;
-        try{projects=ReadProjects(original,new ProjectCheck(),true);}
+        try{projects=ReadProjects(original);}
         catch{
             library.UnreadableProfiles++;
             foreach(var task in library.Tasks)if(!String.IsNullOrEmpty(task.Project))task.UnsafeProject=true;
@@ -67,16 +67,15 @@ internal static partial class SessionIndex {
             try{
                 if(!Directory.Exists(h)||Profiles.Retired(h))continue;
                 ProjectStore(h,store=>{
-                    var check=new ProjectCheck();
-                    ReadDesktopAssignments(store,projects,check);
+                    var verified=ReadDesktopAssignments(store,projects);
                     var names=store.Object(ProjectList);
                     var ids=store.Aliases();
                     var links=store.Object(Memberships);
                     var hosts=store.Object(MemberHosts);
                     foreach(var id in store.Excluded)standalone.Add(id);
-                    foreach(var link in links)if(!check.LegacyMembers.ContainsKey(link.Key))invalid.Add(link.Key);
+                    foreach(var link in links)if(!verified.ContainsKey(link.Key))invalid.Add(link.Key);
                     foreach(var host in hosts)if((host.Value as string)!="local")invalid.Add(host.Key);
-                    foreach(var member in check.LegacyMembers){
+                    foreach(var member in verified){
                         string before;
                         if(members.TryGetValue(member.Key,out before)&&before!=member.Value)conflict.Add(member.Key);
                         else members[member.Key]=member.Value;
@@ -156,7 +155,7 @@ internal static partial class SessionIndex {
         });
         if(!found)throw new InvalidDataException();
         var text=new StringBuilder();int count=0;bool partial=false;
-        WithDatabase(original,"thread_history_1.sqlite",false,db=>{
+        WithDatabase(original,"thread_history_1.sqlite",db=>{
             Sql(db,"SELECT item_type,CASE WHEN length(item_json)<=524288 THEN item_json END FROM thread_items "+
                 "WHERE thread_id=?1 AND item_type IN ('userMessage','agentMessage') ORDER BY rollout_ordinal LIMIT 1001",s=>{
                     if(++count>1000||text.Length>=1000000){partial=true;return;}

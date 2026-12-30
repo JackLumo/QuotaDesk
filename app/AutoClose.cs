@@ -6,8 +6,7 @@ using System.Text;
 using System.Threading;
 
 namespace QuotaDesk {
-// Ctrl+Q 走客户端自己的退出流程。关闭窗口可能仅驻留托盘，强杀会留下旧图标。
-// 只在切换按钮所在窗口或目标窗口仍在前台时尝试一次，其余情况等待用户退出。
+// 首选客户端自己的退出命令。只有目标窗口和键盘状态都合适时才发按键。
 internal static class DesktopQuit {
     [StructLayout(LayoutKind.Sequential)] struct Key {
         internal ushort vk,scan;
@@ -43,6 +42,35 @@ internal static class DesktopQuit {
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] static extern uint SendInput(uint count,Input[] inputs,int size);
 
+    delegate bool WindowVisitor(IntPtr hwnd,IntPtr state);
+    [DllImport("user32.dll")] static extern bool EnumWindows(WindowVisitor visit,IntPtr state);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr hwnd,int mode);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd,uint command);
+    [DllImport("user32.dll")] static extern int GetWindowTextLengthW(IntPtr hwnd);
+    internal static bool Reveal(Process target){
+        var window=target.MainWindowHandle;
+        if(window==IntPtr.Zero){
+            // 托盘隐藏的 Electron 窗口不在 MainWindowHandle 中。只允许唯一、带标题的顶层窗口。
+            int count=0;
+            EnumWindows((w,state)=>{
+                int pid;var name=new StringBuilder(64);
+                if(GetWindowThreadProcessId(w,out pid)!=0&&pid==target.Id&&GetWindow(w,4)==IntPtr.Zero&&
+                    IsWindowEnabled(w)&&GetWindowTextLengthW(w)>0&&GetClassName(w,name,name.Capacity)>0&&
+                    name.ToString()=="Chrome_WidgetWin_1"){count++;window=w;}
+                return true;
+            },IntPtr.Zero);
+            if(count!=1)return false;
+        }
+        int owner;
+        if(target.HasExited||GetWindowThreadProcessId(window,out owner)==0||owner!=target.Id)return false;
+        if(IsIconic(window)||!IsWindowVisible(window))ShowWindowAsync(window,IsIconic(window)?9:5);
+        SetForegroundWindow(window);
+        for(int i=0;i<15&&!target.HasExited;i++){
+            if(IsWindowVisible(window)&&!IsIconic(window))return true;
+            Thread.Sleep(40);
+        }
+        return false;
+    }
     static Input Keyboard(ushort vk,bool up){
         return new Input{type=1,data=new Payload{key=new Key{vk=vk,flags=up?2U:0U}}};
     }
@@ -62,6 +90,12 @@ internal static class DesktopQuit {
                GetWindowThreadProcessId(info.focus,out owner)!=0&&owner==pid&&Idle()&&GetForegroundWindow()==window;
     }
     internal static bool Request(Process target,Func<bool> verified){
+        if(TryShortcut(target,verified))return true;
+        // 焦点在其他程序时只向已核验窗口请求关闭，不向前台应用发键。
+        if(target.HasExited||target.MainWindowHandle==IntPtr.Zero||!verified())return false;
+        return target.CloseMainWindow();
+    }
+    static bool TryShortcut(Process target,Func<bool> verified){
         var window=target.MainWindowHandle;
         if(window==IntPtr.Zero||!Idle()||IsIconic(window)||!IsWindowEnabled(window))return false;
         int foreground;
@@ -89,44 +123,56 @@ internal static class DesktopQuit {
 }
 
 internal static class AutoClose {
-    const string Changed="客户端身份或进程已改变。已中止切换，未启动第二个窗口。";
-    internal const string WaitHint="请在 ChatGPT 按 Ctrl+Q 或右键托盘退出，随后会自动继续切换。";
-    // 仅等待最初核验过的进程。超时、取消、进程变化都不会触发强杀或第二次派发。
+    const string Changed="客户端身份或进程已改变。已停止切换，未启动第二个窗口。";
+    internal const string WaitHint="Codex 尚未退出，稍后将强制关闭。若有未保存的工作，请立即点「取消」。";
+    internal const string ForceHint="正在结束已核验的 Codex 主进程…";
+    const string Denied="Windows 拒绝结束此 Codex 进程。请检查权限，未启动第二个窗口。";
+
+    // 始终保存同一个内核句柄。等待结束后重新核对签名路径、应用包、用户、主进程及启动时间。
+    [DllImport("kernel32.dll",SetLastError=true)]
+    static extern bool TerminateProcess(IntPtr process,uint exitCode);
+
     internal static void Stop(Process target,Func<bool> stillVerified,Action<string> report,
-        Func<Process,Func<bool>,bool> request,CancellationToken stop,int timeoutMs=60000){
+        Func<Process,Func<bool>,bool> request,CancellationToken stop,int timeoutMs=6000){
         if(target==null||stillVerified==null||request==null||timeoutMs<=0)throw new Problem(Changed);
         using(var self=Process.GetCurrentProcess())if(target.Id==self.Id)throw new Problem(Changed);
         try{
             stop.ThrowIfCancellationRequested();
             if(target.HasExited)return;
             var handle=target.Handle;
-            Func<bool> verify=()=>!stop.IsCancellationRequested&&!target.HasExited&&target.Handle==handle&&stillVerified();
-            if(handle==IntPtr.Zero||!verify()){
-                if(target.HasExited)return;
+            Func<bool> verify=()=>!stop.IsCancellationRequested&&!target.HasExited&&handle!=IntPtr.Zero&&
+                target.Handle==handle&&stillVerified()&&!stop.IsCancellationRequested&&!target.HasExited;
+            if(!verify()){
                 stop.ThrowIfCancellationRequested();
+                if(target.HasExited)return;
                 throw new Problem(Changed);
             }
-            if(target.HasExited)return;
             bool sent=request(target,verify);
             var clock=Stopwatch.StartNew();
             bool prompted=false;
             while(!target.WaitForExit(100)){
                 stop.ThrowIfCancellationRequested();
-                if(!prompted&&(!sent||clock.ElapsedMilliseconds>=2000)){
-                    if(!verify()){
-                        if(target.HasExited)return;
-                        stop.ThrowIfCancellationRequested();
-                        throw new Problem(Changed);
-                    }
+                if(!prompted&&(!sent||clock.ElapsedMilliseconds>=700||clock.ElapsedMilliseconds>=timeoutMs)){
                     report(WaitHint);
                     prompted=true;
+                    stop.ThrowIfCancellationRequested();
                 }
-                if(clock.ElapsedMilliseconds>=timeoutMs)
-                    throw new Problem("ChatGPT 尚未退出，切换已停止。请按 Ctrl+Q 或从托盘退出后重试。");
+                if(clock.ElapsedMilliseconds<timeoutMs)continue;
+                // UI 同步收起取消入口，处理此前排队的取消，再做最后一次身份检查。
+                report(ForceHint);
+                if(!verify()){
+                    stop.ThrowIfCancellationRequested();
+                    if(target.HasExited)return;
+                    throw new Problem(Changed);
+                }
+                stop.ThrowIfCancellationRequested();
+                if(!TerminateProcess(handle,1)&&!target.HasExited)throw new Problem(Denied);
+                if(!target.WaitForExit(7000))throw new Problem("未确认旧 Codex 已退出，已停止切换。");
+                return;
             }
         }catch(Win32Exception){
             if(target.HasExited)return;
-            throw new Problem("Windows 拒绝关闭此客户端。请手动退出 ChatGPT 后再试。");
+            throw new Problem(Denied);
         }catch(InvalidOperationException){
             if(target.HasExited)return;
             throw new Problem(Changed);

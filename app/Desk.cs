@@ -15,8 +15,8 @@ using System.Globalization;
 
 [assembly:AssemblyTitle("QuotaDesk（额度管家）")]
 [assembly:AssemblyProduct("QuotaDesk（额度管家）")]
-[assembly:AssemblyVersion("1.10.0.0")]
-[assembly:AssemblyFileVersion("1.10.0.0")]
+[assembly:AssemblyVersion("1.11.0.0")]
+[assembly:AssemblyFileVersion("1.11.0.0")]
 
 namespace QuotaDesk {
 internal sealed partial class Desk {
@@ -111,10 +111,11 @@ internal sealed partial class Desk {
     }
     static void Precheck(string home) {
         LocalProfiles.Validate(home);
-        SharedHistory.FirstUse(home,LocalProfiles.Default);
+        SharedHistory.IndexRoot(home,LocalProfiles.Default);
     }
     void ReleaseHistory(Entry row){
         if(busy||closing||!real.Contains(row))return;
+        if(Confirm("仅当你确实要停止使用原来的共享历史时才需要此操作。断开后，该配置将使用独立历史，原侧栏内容可能不可见。\n\n确定断开？此操作不会删除聊天。","断开本机历史目录联接",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         try{
             LocalProfiles.DetachInactive(row.Home);
             Say("已断开本机历史目录联接，原聊天记录仍在。");
@@ -135,40 +136,22 @@ internal sealed partial class Desk {
                 if(closing||token.IsCancellationRequested)return false;
                 committing=true;Btn("Cancel").Visibility=Visibility.Collapsed;return true;
             }));
-            var homes=real.Select(r=>r.Home).ToArray();
-            bool keepProjects=Get<CheckBox>("KeepProjects").IsChecked==true;
-            HistoryCheck history=null;
             var report=await Task.Run(()=>{
                 var host=new WindowsHost(progress,token);
-                var cli=Official.Find();
-                string previous=null;
-                string previousHome=null;
-                int created=0;
-                var result=
-                    new ProfileSwitch(host,new ProfileReader(cli),Precheck,home=>{
-                        host.CloseLegacy(home);
-                        var opened=homes.Where(h=>VerifiedWindow(h,false)).Take(2).ToArray();
-                        previousHome=opened.Length==1?opened[0]:LocalProfiles.Default;
-                        created=SharedHistory.Mount(home,LocalProfiles.Default);
-                        previous=SessionIndex.BeforeSwitch(LocalProfiles.Default);
-                    },
-                    home=>{
-                        if(!LocalProfiles.Active(home)&&!Desktop.Running(home))SharedHistory.Undo(home,LocalProfiles.Default,created);
-                    },home=>{
-                        SharedHistory.RequireLinks(home,LocalProfiles.Default);
-                        if(keepProjects)progress("正在核对本机项目的侧栏显示…");
-                        history=SessionIndex.InspectForSwitch(home,LocalProfiles.Default,previous,previousHome,keepProjects,host.Running);
-                    }).Run(target,token,progress,commit);
-                if(history==null)return result;
-                SessionIndex.CheckProjectsAfterStart(LocalProfiles.Default,history);
-                return history.Summary+" "+result;
+                var reader=new ProfileReader(Official.Find());
+                return new ProfileSwitch(host,reader,Precheck,host.CloseLegacy).Run(target,token,progress,commit);
             });
-            if(history!=null)ShowHistoryStatus(history);
             // 当前窗口无需切换，只有实际重启成功才追加刷新。
             switched=committing&&!token.IsCancellationRequested;
             notice=label+"   ·   "+report;
+            if(switched){
+                try{
+                    if(SharedHistory.IndexRoot(target.Home,LocalProfiles.Default)==target.Home)
+                        notice="该账号使用独立历史。可在「本机任务」选择默认历史。 "+notice;
+                }catch{}
+            }
             Say(notice);
-        }catch(OperationCanceledException){Say("已取消，未更改默认登录。");}
+        }catch(OperationCanceledException){Say("已取消切换，未启动新账号。");}
         catch(Exception err){
             string msg=err is Problem?err.Message:"未能确认切换结果，请检查任务栏及客户端头像。";
             Say(msg);Notify(msg,true);
@@ -182,24 +165,60 @@ internal sealed partial class Desk {
         if(multiple)prompt="连续授权会逐个打开官方登录页，每次请核对不同的账号。";
         if(!again&&Confirm(prompt+"\n\n请在浏览器中核对账号。成功后会查一次额度、重置卡及 Plus 本期日期，订阅信息仅向 chatgpt.com 查询。添加下一个账号时，请在官网选择其他账号。\n\n请勿把 2FA 密钥或恢复码交给本工具。","授权一个账号",MessageBoxButton.OKCancel,MessageBoxImage.Information)!=MessageBoxResult.OK)return;
         try {
-            if(existing!=null)LocalProfiles.TryDetachHistory(existing.Home,LocalProfiles.Default);
             var e=existing??Profiles.Add(real.Count==0?1:real.Max(r=>r.Index)+1);
             if(existing==null)real.Add(e);chain=multiple;Get<TextBox>("Search").Clear();
             Get<ComboBox>("Filter").SelectedIndex=0;
             Run(new List<Entry>{e},true);
         }catch(Problem issue){Say(issue.Message);}catch{Say("无法准备本机账号目录。");}
     }
-    async void Remove(Entry e) {
-        if(busy||!real.Contains(e))return;
-        if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home)){Say("此账号仍在桌面使用中，请先切换至其他账号或完全退出。");return;}
-        if(Confirm("退出本工具中的 "+e.Title(Get<CheckBox>("Mask").IsChecked==true)+" 并移除这一行？\n该配置将不能用于桌面切换。保留原登录、会话文件和任务仍需使用的目录联接。","退出授权",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        active=new CancellationTokenSource();var token=active.Token;Draw();Say("正在退出该账号…");
+    static string AccountCli(){
+#if QA
+        return Assembly.GetExecutingAssembly().Location;
+#else
+        return Official.Find();
+#endif
+    }
+    async void Remove(Entry e,bool logout) {
+        if(busy||closing||!real.Contains(e))return;
+        string who=e.Title(Get<CheckBox>("Mask").IsChecked==true);
+        string title=logout?"退出并移除账号":"仅从列表移除";
+        string text=logout?"退出 "+who+" 在额度管家中的登录，并移除这条记录？":
+            "从额度管家移除 "+who+"？\n不会退出 Codex，密钥环中的授权将保留。如需退出授权，请选「退出并移除」。";
+        if(Confirm(text+"\n\n仅清除该行的额度缓存，保留项目、会话和目录联接。",title,
+                MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        active=new CancellationTokenSource();var token=active.Token;Draw();
+        Say(logout?"正在退出该账号…":"正在从列表移除…");
         try{
-            bool detached=await Task.Run(()=>Profiles.Remove(e,Official.Find(),token));
-            real.Remove(e);
-            Say(detached?"已移除该账号。":"已退出并移除账号。为保留任务访问路径，已保留原目录，请勿删除。");
-        }
-        catch(Problem issue){Say(issue.Message);}catch{Say("未能确认退出，已保留此行。请重新刷新后再试。");}finally{Finish();}
+            bool clean=false,confirmed=false;
+            if(logout){
+                string reason=null;
+                try{
+                    clean=await Task.Run(()=>Profiles.Remove(e,AccountCli(),token));
+                    confirmed=true;
+                }catch(OperationCanceledException){throw;}
+                catch(Exception err){reason=err is Problem?err.Message:"无法通过官方 CLI 确认退出。";}
+                if(!confirmed){
+                    token.ThrowIfCancellationRequested();
+                    if(closing||Confirm(reason+"\n\n无法确认退出。是否仅从列表移除 "+who+"？\n登录授权可能仍在。不会关闭 Codex 或删除项目、会话。",
+                       "仅从列表移除",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){
+                        Say(reason);return;
+                    }
+                }
+            }
+            if(!confirmed){
+                token.ThrowIfCancellationRequested();
+                Btn("Cancel").Visibility=Visibility.Collapsed;
+                clean=await Task.Run(()=>Profiles.Forget(e));
+            }
+            real.Remove(e);ReadLocalMarkers();
+            string result=confirmed?"已退出并移除账号。":logout?"已从列表移除，未确认退出授权。":"已从列表移除，登录授权仍保留。";
+            if(!clean)result+=" 部分额度缓存未清除，请检查文件权限。";
+            Say(result);Notify(result,!clean);
+        }catch(OperationCanceledException){Say("已取消移除，请刷新核对登录状态。");}
+        catch(Exception err){
+            var reason=err is Problem?err.Message:"无法保存移除标记，请检查配置目录权限。";
+            Say(reason);Notify(reason,true);
+        }finally{Finish();}
     }
     void Finish(){
         active.Dispose();active=null;
@@ -224,7 +243,7 @@ internal sealed partial class Desk {
         return Tuple.Create(item,read);
     }
     async void Run(List<Entry> list,bool login,string reason="",string switchReport="") {
-        if(busy||list.Count==0||closing)return;
+        if(busy||list.Count==0||closing||uninstalling)return;
         if(reason=="切换后刷新"||(!login&&list.Count==real.Count&&reason==""))ArmTimer();
         string prefix=reason==""?"":reason+" · ";
         active=new CancellationTokenSource();var token=active.Token;
@@ -232,11 +251,7 @@ internal sealed partial class Desk {
         Draw();
         Say(login?"请在浏览器中完成 OpenAI 授权，随后会检查一次额度和订阅。":prefix+"正在查询额度、重置卡和 Plus 订阅…");
         try{
-#if QA
-            string cli=await Task.Run(()=>Assembly.GetExecutingAssembly().Location);
-#else
-            string cli=await Task.Run(()=>Official.Find());
-#endif
+            string cli=await Task.Run(()=>AccountCli());
             int done=0,failed=0,ready=0;
             var bar=Get<ProgressBar>("Progress");bar.IsIndeterminate=false;bar.Maximum=list.Count;bar.Value=0;
             var live=new Dictionary<Entry,Entry>();
@@ -294,7 +309,7 @@ internal sealed partial class Desk {
             Win.Icon=icon.Frames.Last();Get<Image>("Logo").Source=icon.Frames.Last();
         }
         string version=typeof(Desk).Assembly.GetName().Version.ToString(3);
-        Get<Image>("Logo").ToolTip=Win.Title+" "+version;
+        Get<Image>("Logo").ToolTip=Btn("AppMenu").ToolTip="程序菜单 · 收起到托盘、仅卸载 EXE 或退出\n"+Win.Title+" "+version;
         Txt("BuildVersion").Text="v"+version;
         Win.Width=Math.Min(Win.Width,Math.Max(Win.MinWidth,SystemParameters.WorkArea.Width-24));
         Win.Height=Math.Min(Win.Height,Math.Max(Win.MinHeight,SystemParameters.WorkArea.Height-24));
@@ -316,17 +331,13 @@ internal sealed partial class Desk {
             }
         };
         Win.Activated+=delegate{if(!busy&&!closing)RecheckWindow();};
-        Win.Closing+=(s,a)=>{
-            if(committing){a.Cancel=true;Say("正在切换，请等待登录核对完成。");return;}
-            closing=true;
-            if(busy){a.Cancel=true;active.Cancel();Say("正在关闭…");}
-        };
+        InitTray();
         Draw();Say("添加账号或切换成功后，会自动查询该账号一次。");
     }
     internal void Start(){
         LoadRows(Profiles.Load());InitLocal();
-        if(real.Count>0)Say(real.Any(x=>x.LegacyCache)?"已载入旧版记录。请点「刷新全部」查看重置卡和 Plus 日期。":"请先保存工作。切换会请求 ChatGPT 正常退出，跨账号会话可在「本机任务」中查找。");
-        new Application().Run(Win);
+        if(real.Count>0)Say(real.Any(x=>x.LegacyCache)?"已载入旧版记录。请点「刷新全部」查看重置卡和 Plus 日期。":"请先保存工作。切换时 Codex 将自动重启，6 秒未退出会强制关闭。");
+        RunWindow(new Application());
     }
 }
 internal class Program {
@@ -334,7 +345,7 @@ internal class Program {
         if(args.Length>0){Environment.ExitCode=PackagedLaunch.Inside(args);return;}
         bool first;
         using(var mutex=new Mutex(true,@"Local\QuotaDesk-Local-1",out first)){
-            if(!first){MessageBox.Show("额度管家已经在运行。请先关闭旧版管理窗口，再打开新版。无需退出 Codex。");return;}
+            if(!first){if(!Desk.WakeExisting())MessageBox.Show("额度管家已在运行。如需升级，请先退出旧版额度管家，无需退出 Codex。");return;}
             try{new Desk().Start();}catch{MessageBox.Show("无法打开额度管家，请检查本机应用目录权限和 .NET Framework。");}
         }
     }

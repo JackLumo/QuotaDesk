@@ -94,6 +94,14 @@ internal sealed class Bridge:IDisposable {
             if(new[]{"CODEX_","OPENAI_","CHATGPT_","QD_","ELECTRON_","NODE_OPTIONS","OTEL_","RUST_LOG","SENTRY_","MCP_"}.Any(x=>key.StartsWith(x,StringComparison.OrdinalIgnoreCase)))
                 si.EnvironmentVariables.Remove(key);
         si.EnvironmentVariables["CODEX_HOME"]=home;
+        if(mode!=HomeMode.History){
+            // app-server 即使只查身份，也可能初始化自己的数据库。绝不让后台检查打开桌面索引。
+            var cache=Path.Combine(home,"quotadesk-cli");
+            Directory.CreateDirectory(cache);
+            if((File.GetAttributes(cache)&FileAttributes.ReparsePoint)!=0)
+                throw new Problem("额度查询的临时目录不可用。");
+            si.EnvironmentVariables["CODEX_SQLITE_HOME"]=cache;
+        }
         return si;
     }
     public Bridge(string exe,string home,CancellationToken token,HomeMode mode=HomeMode.Quota,string indexRoot=null,bool experimental=false){

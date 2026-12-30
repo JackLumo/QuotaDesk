@@ -16,28 +16,6 @@ internal sealed class LocalTask {
         }
     }
 }
-internal sealed class HistoryCheck {
-    internal string Before,Home;
-    internal readonly ProjectCheck Projects=new ProjectCheck();
-    internal int Expected,UnconfirmedFiles,Empty,Scoped;
-    internal bool Verified;
-    internal readonly HashSet<string> Missing=new HashSet<string>();
-    internal string Diagnostic {
-        get{return "QuotaDesk "+typeof(HistoryCheck).Assembly.GetName().Version.ToString(3)+
-            " | 只读核对 "+(Verified?"通过":"未完成")+" | 近期任务 "+Expected+" | 索引缺少 "+Missing.Count+
-            " | 空预览 "+Empty+" | 文件未核实 "+UnconfirmedFiles+" | 账号限定 "+Scoped+Projects.Diagnostic;}
-    }
-    internal string Summary {
-        get{
-            string message=Projects.Summary;
-            if(Scoped>0)message+="近期有 "+Scoped+" 条会话受账号筛选，可在「本机任务」查看。";
-            if(!Verified)return message+"近期任务未完全核实，原记录已保留。";
-            if(message!="")return message;
-            return "已只读核对本机任务。";
-        }
-    }
-}
-
 internal static partial class SessionIndex {
     static HashSet<string> Columns(IntPtr db){
         var cols=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -85,51 +63,6 @@ internal static partial class SessionIndex {
                 },count.ToString(System.Globalization.CultureInfo.InvariantCulture));
         });
         return tasks;
-    }
-    internal static string BeforeSwitch(string original){
-        try{return Recent(original,false,1,true).Select(t=>t.Id).FirstOrDefault();}catch{return null;}
-    }
-    // 刚创建的任务可能尚无索引行。只取近期交互任务的编号，文件选择交给官方客户端。
-    static IEnumerable<string> FreshIds(string root,DateTime today){
-        string sessions=Path.Combine(root,"sessions");
-        if(!Plain(root)||!Directory.Exists(sessions)||!Plain(sessions))yield break;
-        var files=new List<FileInfo>();
-        int budget=2048;
-        for(int offset=0;offset>=-2;offset--){
-            string day=Path.Combine(sessions,today.AddDays(offset).ToString(@"yyyy\\MM\\dd",System.Globalization.CultureInfo.InvariantCulture));
-            bool valid=true;
-            for(string d=day;d!=sessions;d=Path.GetDirectoryName(d)){
-                if(!Directory.Exists(d)||!Plain(d)){valid=false;break;}
-            }
-            if(!valid)continue;
-            foreach(var f in new DirectoryInfo(day).EnumerateFiles("rollout-*.jsonl*")){
-                if(--budget<0)break;
-                if(!f.Name.EndsWith(".jsonl",StringComparison.OrdinalIgnoreCase)&&
-                   (!f.Name.EndsWith(".jsonl.zst",StringComparison.OrdinalIgnoreCase)||File.Exists(LogicalPath(f.FullName))))continue;
-                if((f.Attributes&FileAttributes.ReparsePoint)==0)files.Add(f);
-            }
-        }
-        foreach(var f in files.OrderByDescending(x=>x.LastWriteTimeUtc).Take(12)){
-            var match=Relative.Match(LogicalPath(f.FullName).Substring(root.Length+1));
-            Guid guid;
-            if(!match.Success||!Guid.TryParseExact(match.Groups[1].Value,"D",out guid))continue;
-            var id=guid.ToString("D");
-            Map meta;
-            try{meta=Header(f.FullName,id);}catch(IOException){continue;}catch(UnauthorizedAccessException){continue;}
-            if(meta==null||object.Equals(Json.Val(meta,"attached_thread"),true))continue;
-            var source=Json.Val(meta,"source") as string;
-            var kind=Json.Str(meta,"thread_source");
-            if((source=="vscode"||source=="cli")&&(kind==""||kind=="user"))yield return id;
-        }
-    }
-    static HashSet<string> Absent(string root,IEnumerable<string> ids){
-        var missing=new HashSet<string>(ids);
-        if(missing.Count>0&&File.Exists(Path.Combine(root,"state_5.sqlite")))
-            WithIndex(root,db=>{
-                foreach(var id in missing.ToArray())
-                    Sql(db,"SELECT id FROM threads WHERE id=?1",s=>missing.Remove(Text(s,0)),id);
-            });
-        return missing;
     }
     static string VerifiedFile(string original,string home,string id,string path,bool sharedOnly=false,Action<Map> inspect=null,bool archived=false,string profiles=null){
         if(String.IsNullOrEmpty(path))return null;

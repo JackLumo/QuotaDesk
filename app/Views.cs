@@ -321,7 +321,7 @@ internal sealed partial class Desk {
             var swap=new Button{Content=Label(icon,title,login?"#D23E54":"#335679",12,16),
                 Height=34,Width=107,Margin=new Thickness(4,0,4,0),Padding=new Thickness(4),Name="RowSwitch",
                 Background=Ink(login?"#FFF9F9":"#FFFFFF"),BorderBrush=Ink(login?"#FFDCE0":"#DAE5F5"),
-                ToolTip=login?"通过官网重新授权":"请先保存，并等任务完成。切换时会尝试让 ChatGPT 通过 Ctrl+Q 正常退出。若仍驻留，请从托盘退出。"};
+                ToolTip=login?"通过官网重新授权":"请先保存并等任务完成。将自动重启 Codex，6 秒未退出会强制关闭，未保存的内容可能丢失。切换不改写会话和项目。"};
             swap.IsEnabled=!busy&&(login||(e.Authorized&&!e.AccountClosed&&CanCopy(e)&&!String.IsNullOrEmpty(e.UserId)));
             if(!swap.IsEnabled&&!busy)swap.ToolTip="请刷新或登录以确认账号身份";
             swap.Click+=(s,a)=>{if(login)Login(e);else SwitchRow(e);};
@@ -335,7 +335,9 @@ internal sealed partial class Desk {
         menu.Items.Add(new Separator());
         menu.Items.Add(Option("chain","重新授权…",()=>Login(e)));
         menu.Items.Add(Option("unlink","断开本机历史目录联接",()=>ReleaseHistory(e)));
-        menu.Items.Add(Option("remove","退出并移除…",()=>Remove(e),true));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Option("remove","仅从列表移除…",()=>Remove(e,false),true));
+        menu.Items.Add(Option("login","退出并移除…",()=>Remove(e,true),true));
         more.ContextMenu=menu;more.Click+=(s,a)=>{menu.PlacementTarget=more;menu.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;menu.IsOpen=true;};
         tools.Children.Add(more);return tools;
     }

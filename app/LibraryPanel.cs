@@ -15,7 +15,32 @@ internal sealed partial class Desk {
     LocalLibrary library;
     IEnumerable<LocalTask> filtered=new LocalTask[0];
     Entry ActiveRow(){return activeProfiles.Count==1?real.FirstOrDefault(IsCurrent):null;}
+    string taskRoot;
+    bool changingSource;
+    // 只在用户打开面板时选择数据来源。独立配置不能将另一份索引的任务交给当前窗口。
+    void InitSource(string name){
+        var box=Get<ComboBox>(name);
+        var account=ActiveRow();
+        bool separate=false;
+        try{
+            separate=account!=null&&SharedHistory.IndexRoot(account.Home,LocalProfiles.Default)==account.Home;
+        }catch{}
+        changingSource=true;
+        try{
+            box.Visibility=separate?Visibility.Visible:Visibility.Collapsed;
+            box.SelectedIndex=separate?1:0;
+        }finally{changingSource=false;}
+    }
+    string ChosenRoot(string name,Entry account){
+        if(Get<ComboBox>(name).SelectedIndex!=1)return LocalProfiles.Default;
+        if(account==null||SharedHistory.IndexRoot(account.Home,LocalProfiles.Default)!=account.Home)
+            throw new Problem("当前配置已变化，请重新打开面板。");
+        return account.Home;
+    }
     void InitLibrary(){
+        Get<ComboBox>("TaskSource").SelectionChanged+=delegate{
+            if(!changingSource&&tasksOpen)LoadLibrary();
+        };
         Btn("ReloadTasks").Content=Label("refresh","重读",Blue,12,15);
         Btn("ReloadTasks").Click+=delegate{LoadLibrary();};
         Btn("PrevTasks").Click+=delegate{pageIndex--;UpdatePage();};
@@ -49,14 +74,15 @@ internal sealed partial class Desk {
         Btn("ReloadTasks").IsEnabled=false;
         try{
             var account=ActiveRow();
+            var root=ChosenRoot("TaskSource",account);
 #if QA
             var loaded=await Task.FromResult(new LocalLibrary(TaskFixture??new List<LocalTask>()));
 #else
-            var homes=real.Select(e=>e.Home).ToArray();
-            var loaded=await Task.Run(()=>SessionIndex.Library(LocalProfiles.Default,account,homes,source.Token));
+            var homes=root==LocalProfiles.Default?real.Select(e=>e.Home).ToArray():new string[0];
+            var loaded=await Task.Run(()=>SessionIndex.Library(root,account,homes,source.Token));
 #endif
             if(closing||!tasksOpen||taskGeneration!=n||source.IsCancellationRequested)return;
-            library=loaded;
+            taskRoot=root;library=loaded;
             populating=true;
             var picker=Get<ComboBox>("TaskProject");
             picker.Items.Add(new ComboBoxItem{Content="全部项目和独立聊天",Tag="*"});
@@ -111,12 +137,7 @@ internal sealed partial class Desk {
         if(pending>0)line+="  ·  文件待核对 "+pending;
         if(library.Conflicts>0)line+="  ·  归属冲突 "+library.Conflicts;
         if(library.UnreadableProfiles>0)line+="  ·  部分项目未核实";
-        var report=CurrentReport();
-        string detail=report==null?"":report.Projects.Summary;
-        Txt("TasksHint").Text=line+(detail==""?"":"\n"+detail);
-    }
-    HistoryCheck CurrentReport(){
-        return lastHistory!=null&&activeProfiles.Contains(lastHistory.Home)?lastHistory:null;
+        Txt("TasksHint").Text=line;
     }
     async void ReadCache(LocalTask task){
         if(openingTask||!tasksOpen)return;
@@ -124,11 +145,13 @@ internal sealed partial class Desk {
         Txt("CachedTitle").Text=String.IsNullOrWhiteSpace(task.Name)?task.DateLabel:task.Name;
         var view=Get<TextBox>("CachedText");
         view.Text="正在读取本机文字缓存…";
+        Get<ComboBox>("TaskSource").IsEnabled=false;
         Get<Grid>("CachedView").Visibility=Visibility.Visible;
         Btn("ReloadTasks").IsEnabled=false;
         Btn("BackToTasks").Focus();
         string result;
-        try{result=await Task.Run(()=>SessionIndex.CachedText(LocalProfiles.Default,task));}
+        var root=taskRoot;
+        try{result=await Task.Run(()=>SessionIndex.CachedText(root,task));}
         catch{result="无法核实本机文字缓存。原文件和索引未更改。";}
         if(!closing&&tasksOpen&&taskGeneration==n){view.Text=result;view.ScrollToHome();}
     }
@@ -136,6 +159,7 @@ internal sealed partial class Desk {
         if(Get<Grid>("CachedView").Visibility!=Visibility.Visible)return;
         taskGeneration++;
         Get<Grid>("CachedView").Visibility=Visibility.Collapsed;
+        Get<ComboBox>("TaskSource").IsEnabled=true;
         Get<TextBox>("CachedText").Clear();Txt("CachedTitle").Text="";
         Btn("ReloadTasks").IsEnabled=true;
         Btn("CloseTasks").Focus();

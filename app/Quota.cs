@@ -212,6 +212,7 @@ internal static class Snapshot {
     static bool Write(Entry row){
         string temp=null;
         try {
+            if(Profiles.Retired(row.Home))return false;
             string path=FileName(row.Home);
             if((File.GetAttributes(row.Home)&FileAttributes.ReparsePoint)!=0)return false;
             if(File.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)return false;
@@ -229,6 +230,19 @@ internal static class Snapshot {
             return true;
         }catch{return false;}
         finally{if(temp!=null)try{File.Delete(temp);}catch{}}
+    }
+    internal static bool Clear(string home){
+        lock(Gate){
+            bool clean=true;
+            foreach(string path in new[]{FileName(home),Path.Combine(home,"quota-view.dat")}){
+                try{
+                    if(!File.Exists(path))continue;
+                    if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0){clean=false;continue;}
+                    File.Delete(path);
+                }catch{clean=false;}
+            }
+            return clean;
+        }
     }
     internal static Entry Load(string dir,int index){
         var empty=new Entry{Home=dir,Index=index,Unqueried=true};
@@ -257,12 +271,30 @@ internal static class Snapshot {
     }
 }
 internal static class Profiles {
-    static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QuotaDesk","Profiles");
+    static string Root {get{return LocalProfiles.Folder;}}
     const string RetiredFlag="quotadesk-removed.flag";
     internal static bool Retired(string home){return File.Exists(Path.Combine(home,RetiredFlag));}
-    internal static void Retire(string home,bool detached){
-        if(detached)Directory.Move(home,Path.Combine(Path.GetDirectoryName(home),"removed-"+Path.GetFileName(home)));
-        else using(File.Open(Path.Combine(home,RetiredFlag),FileMode.CreateNew,FileAccess.Write,FileShare.None)){}
+    // 保留目录、原始路径和所有联接。即使 CLI 离线，移除标记也能独立持久化。
+    internal static void Retire(string home){
+        var path=Path.Combine(home,RetiredFlag);
+        if(File.Exists(path)){
+            if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new Problem("移除标记路径异常。");
+            return;
+        }
+        using(var flag=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))flag.Flush(true);
+    }
+    static void CheckOwner(Entry e){
+        if(e==null||String.IsNullOrEmpty(e.Home)||!Desktop.Valid(Path.GetFileName(e.Home))||
+           !String.Equals(e.Home,Path.Combine(Root,Path.GetFileName(e.Home)),StringComparison.OrdinalIgnoreCase))
+            throw new Problem("无法确认此配置属于额度管家。");
+        for(var d=new DirectoryInfo(e.Home);d!=null;d=d.Parent)
+            if(!d.Exists||(d.Attributes&FileAttributes.ReparsePoint)!=0)
+                throw new Problem("账号目录不存在或已重定向，未执行移除。");
+    }
+    internal static bool Forget(Entry e){
+        CheckOwner(e);
+        Retire(e.Home);
+        return Snapshot.Clear(e.Home);
     }
     public static List<Entry> Load(){
         var rows=new List<Entry>();
@@ -280,10 +312,10 @@ internal static class Profiles {
         return new Entry{Home=d,Index=index};
     }
     public static bool Remove(Entry e,string cli,CancellationToken stop){
-        if(!String.Equals(Path.GetDirectoryName(e.Home),Root,StringComparison.OrdinalIgnoreCase)
-            ||(File.GetAttributes(e.Home)&FileAttributes.ReparsePoint)!=0)throw new Problem("无法确认目录归属。");
-        if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home))throw new Problem("仍在使用此账号，请先退出桌面客户端。");
-        bool detached;
+        stop.ThrowIfCancellationRequested();
+        CheckOwner(e);
+        if(Retired(e.Home))throw new Problem("此账号已经移除。");
+        if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home))throw new Problem("当前窗口仍在使用此登录。可先切换账号，或选择「仅从列表移除」。");
         using(var c=new Bridge(cli,e.Home,stop)){
             var response=c.Call("account/read",new{refreshToken=false},20);
             var a=Json.Obj(response,"account");
@@ -291,12 +323,9 @@ internal static class Profiles {
                 throw new Problem("当前登录与选中行不一致，请先刷新并核对账号。");
             stop.ThrowIfCancellationRequested();
             if(Desktop.Running(e.Home)||LocalProfiles.Active(e.Home))throw new Problem("该账号已重新启动，请先退出桌面客户端。");
-            detached=LocalProfiles.TryDetachHistory(e.Home,LocalProfiles.Default);
             if(a!=null)c.Call("account/logout",new{},25);
         }
-        // 配置目录可能联接到原始会话，禁止递归删除。
-        Retire(e.Home,detached);
-        return detached;
+        return Forget(e);
     }
 }
 }

@@ -1,24 +1,28 @@
-# QuotaDesk 1.10.0 · User guide
+# QuotaDesk 1.11.0 · User guide
 
 <p align="center" dir="ltr"><a href="../zh-CN/GUIDE.md">简体中文</a> · <strong>English</strong> · <a href="../ar/GUIDE.md">العربية</a> · <a href="../ja/GUIDE.md">日本語</a> · <a href="../es/GUIDE.md">Español</a> · <a href="../pt-BR/GUIDE.md">Português (Brasil)</a></p>
 
 [Security and privacy](https://github.com/JackLumo/QuotaDesk/blob/main/docs/en/SECURITY.md)
 
-Save your work and wait for tasks to finish before switching. QuotaDesk 1.10.0 reuses the local sessions and checks the task index in read-only mode. It leaves chat files, previews, paths, project membership and pins intact.
+Save your work and let tasks finish. QuotaDesk asks Codex to quit normally. After six seconds it may force the same verified main process to exit, interrupting unfinished work. You can cancel during the wait.
 
 ## Find local projects and recent chats after a switch
 
-Each profile has its own sidebar. The option under **本机任务 → 切换时补齐已有本机项目的侧栏记录** is on by default. With Codex stopped, QuotaDesk checks registered local projects in the shared index and adds missing display entries to the target profile. Existing names and order take priority.
+Switching leaves projects, chats, previews, pins and sidebar settings untouched. Existing history links stay in place. Profiles without links keep their own history. The old keep-projects.txt option is ignored.
 
-Turn this off to leave all project display settings untouched during a switch. Existing sections and pins stay in place. You can remove pins left by earlier versions in Codex. Switching does not open chats or send messages.
+For a separate profile, use **本机任务** or **Token 统计** to read its history or **默认历史** (default history). This changes only the view. Codex may filter the sidebar by account or workspace.
 
-Codex controls visibility. Check collapsed sections and account filters. Cloud, remote, pending removal, missing-folder and conflicting projects are skipped. Switching cannot restore missing files or unsaved tasks.
+**X** hides QuotaDesk in the notification area. Click its icon or run the EXE again to restore it. Right-click the icon or select the top-left logo and choose **退出额度管家** to quit.
+
+**••• → 仅从列表移除** removes the row and its cached quota even offline, preserving authorization. **退出并移除** also asks the official CLI to sign out after checking the identity. Neither action deletes chats or projects.
 
 ## Upgrade and removal
 
 **Upgrade** by closing QuotaDesk and replacing the EXE. Keep `%LOCALAPPDATA%\QuotaDesk` to retain accounts and settings. No registry changes are needed.
 
-**Remove local profiles** by saving work, exiting Codex and choosing **••• → 退出并移除** for each account before closing QuotaDesk. Removed profiles may leave `removed-…` folders. Delete the EXE and its extraction folder. Delete remaining app data only after checking for work files and ensuring all junctions and symbolic links are gone. Stop if removal fails. Never empty linked session folders, delete `%USERPROFILE%\.codex` or purge unrelated Windows credentials.
+Choose **仅卸载此 EXE…** in the tray or logo menu and verify the full path. Only this EXE is deleted after exit. Other copies, downloads, shortcuts, accounts and conversations remain.
+
+For older versions, quit QuotaDesk and delete the old EXE. Never recursively delete %LOCALAPPDATA%\QuotaDesk or %USERPROFILE%\.codex. Junctions can lead to original conversations. Windows credentials are kept.
 
 ## Local history and token totals
 
@@ -28,9 +32,9 @@ Open **Token 统计**, choose **清空选择** and tick one or more accounts. **
 
 ## Install or upgrade
 
-Extract the ZIP, close any older copy of QuotaDesk, and double-click `QuotaDesk-1.10.0.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
+Extract the ZIP, close any older copy of QuotaDesk, and double-click `QuotaDesk-1.11.0.exe`. Codex can stay open during the upgrade. Existing profiles and recent results normally carry over. Administrator privileges are not required. The EXE is unsigned. Use the official project release and verify the ZIP checksum before opening it.
 
-Version 1.10.0 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
+Version 1.11.0 uses a light theme and Chinese labels. Select **添加账号** to authorize an account on the official OpenAI site. **连续授权** opens the website for each account in turn. Use **••• → 重新授权** to sign in again. Never give QuotaDesk your password, two-factor secret or recovery codes.
 
 ## Read the dashboard
 
@@ -58,7 +62,7 @@ Adding an account or switching successfully checks the target once, even with th
 **Save your work and wait for running tasks to finish.** The double arrow **切换并重启** (Switch and restart) asks the desktop app to quit. Progress appears at the bottom of the window.
 
 1. Verify the target email and account number. QuotaDesk uses the official CLI to check the profile identity and workspace before switching.
-2. QuotaDesk checks the target process and foreground window before requesting a normal exit with Ctrl+Q. If prompted, quit from the system tray. Cancel at any time while waiting. Switching stops after about a minute if exit cannot be confirmed.
+2. Save your work and let tasks finish. QuotaDesk asks Codex to quit normally. After six seconds it may force the same verified main process to exit, interrupting unfinished work. You can cancel during the wait.
 3. QuotaDesk launches the same Microsoft Store app with the selected profile. Check the active email and workspace in Codex. Revoked authorization can require a new sign-in.
 4. To use the default Windows profile, fully exit Codex and start it from the Start menu. QuotaDesk does not overwrite the default `auth.json`.
 
@@ -66,7 +70,7 @@ Adding an account or switching successfully checks the target once, even with th
 
 Only use profiles that are allowed to share conversations. Directory junctions can point to the original sessions and archives. A process-specific `CODEX_SQLITE_HOME` can share the original local index. Continuing, archiving or deleting a chat can affect the original. Continuing can send earlier context under another account. Cloud access, extensions and preferences may differ. Restoration of every tab or conversation is not guaranteed.
 
-QuotaDesk stops if the target contains conflicting sessions, unexpected links or a custom database location. Only use profiles allowed to share history. Switching leaves existing session junctions in place. **断开本机历史目录联接** protects paths that tasks still reference. When removing an account, the app marks the profile as removed in place if a junction is still needed. Keep that directory so existing tasks can open. Do not recursively delete or upload a profile directory.
+Unexpected links or conflicting database locations stop the switch. A separate action, **断开本机历史目录联接**, checks for tasks that depend on an old junction before detaching it. Removing a row leaves both the profile and its links in place.
 
 ## Understand status messages
 

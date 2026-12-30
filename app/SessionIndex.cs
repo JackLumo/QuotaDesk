@@ -94,26 +94,21 @@ internal static partial class SessionIndex {
         }}catch(Exception){return null;}
     }
     static void WithIndex(string original,Action<IntPtr> action){
-        WithDatabase(original,"state_5.sqlite",false,action);
+        WithDatabase(original,"state_5.sqlite",action);
     }
-    static void WithDatabase(string original,string name,bool write,Action<IntPtr> action){
+    static void WithDatabase(string original,string name,Action<IntPtr> action){
         string file=Path.Combine(original,name);
         if(!File.Exists(file)||!Plain(original)||!Plain(file))throw new IOException();
         foreach(var suffix in new[]{"-wal","-shm","-journal"})if(File.Exists(file+suffix)&&!Plain(file+suffix))throw new IOException();
         IntPtr db;
-        int result=sqlite3_open_v2(Utf(file),out db,write?2:1,IntPtr.Zero);
+        int result=sqlite3_open_v2(Utf(file),out db,1,IntPtr.Zero);
         try{
             if(result!=0)throw new IOException();
-            sqlite3_busy_timeout(db,write?1200:500);
+            sqlite3_busy_timeout(db,500);
             Sql(db,"PRAGMA trusted_schema=OFF",null);
-            if(!write)Sql(db,"PRAGMA query_only=ON",null);
+            Sql(db,"PRAGMA query_only=ON",null);
             action(db);
         }finally{if(db!=IntPtr.Zero)sqlite3_close(db);}
-    }
-    static void Transaction(IntPtr db,Action update){
-        Sql(db,"BEGIN IMMEDIATE",null);
-        try{update();Sql(db,"COMMIT",null);}
-        catch{try{Sql(db,"ROLLBACK",null);}catch{}throw;}
     }
 }
 }

@@ -19,6 +19,9 @@
 | --- | --- |
 | [app/Desk.xaml](../../app/Desk.xaml) | تخطيط نافذة التطبيق وأنماطها |
 | [app/Desk.cs](../../app/Desk.cs) | تشغيل البرنامج وإدارة الحسابات والفحوص |
+| [app/AppTray.cs](../../app/AppTray.cs) | إدارة أيقونة البرنامج والنافذة والقوائم والخروج |
+| [app/Uninstall.cs](../../app/Uninstall.cs) | التحقق من الملف التنفيذي الحالي وتجهيز إزالته |
+| [app/Uninstall.ps1](../../app/Uninstall.ps1) | أمر مضمّن يحذف الملف المحدد وحده بعد الخروج |
 | [app/Views.cs](../../app/Views.cs) | القائمة والبطاقات والتصفية ونافذة التفاصيل |
 | [app/Sky.cs](../../app/Sky.cs) | الصور والسمات ومطابقة النافذة |
 
@@ -45,17 +48,17 @@
 | [app/Desktop.cs](../../app/Desktop.cs) | التحقق من هوية العملية وتوقيتها |
 | [app/Switch.cs](../../app/Switch.cs) | تنسيق التبديل والاستعادة عند الفشل |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | تشغيل عميل ويندوز وتحديد نوافذه |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | التحقق من النافذة وطلب الخروج العادي مع مهلة وخيار الإلغاء |
-| [app/SharedHistory.cs](../../app/SharedHistory.cs) | وصل مجلدات السجل وفصلها |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | طلب الخروج مع إمكان الإلغاء والتحقق من العملية قبل إنهائها بالقوة |
+| [app/SharedHistory.cs](../../app/SharedHistory.cs) | التحقق من مسارات السجل وفصل الوصلات القديمة غير المستخدمة عند الطلب |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | يفتح الفهرس المشترك للقراءة فقط ويتحقق من المسارات وترويسات الملفات. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | يعرض المهام الحديثة ويتحقق من ملفاتها ومعايناتها. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | يعرض المهام المحلية عند الطلب وملخص التشخيص دون بيانات الحساب أو المهمة. |
 | [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | قراءة المشاريع المحلية والنص المحفوظ مؤقتًا |
 | [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | البحث في المهام وعرض النص المحلي |
 | [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | قراءة الجلسات المضغوطة في الذاكرة |
-| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | يتحقق من معرّفات المشاريع والمجلدات وارتباط المحادثات قبل بدء التشغيل وبعده. |
-| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | يحدّث إعدادات المشروع مع النسخ الاحتياطي والتحقق من التعارضات. |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | يتحقق من السجلات المحلية ويحمي وصلات المجلدات المستخدمة. |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | قراءة معرّفات المشاريع والمسارات وارتباط المحادثات |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | قراءة إعدادات المشاريع من SQLite أو JSON |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | التحقق من السجل وحماية الوصلات المستخدمة |
 
 ## البناء والرسومات
 
@@ -79,6 +82,8 @@
 | [qa/tokentests.cs](../../qa/tokentests.cs) | اختبارات الإجماليات والإسناد والضغط والتسعير |
 | [qa/uitests.cs](../../qa/uitests.cs) | النوافذ والمزامنة والتحديث |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | محاكاة التبديل والاستعادة |
+| [qa/removaltests.cs](../../qa/removaltests.cs) | اختبار الإزالة دون اتصال وحماية البيانات وهوية الحساب |
+| [qa/traytests.cs](../../qa/traytests.cs) | اختبار الأيقونة والإزالة الذاتية لنسخة مؤقتة |
 | [qa/closetests.cs](../../qa/closetests.cs) | التحقق من إغلاق العمليات |
 | [qa/historytests.cs](../../qa/historytests.cs) | اختبار وصلات المجلدات |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | يقارن الفهرس المشترك وارتباطات المشاريع ومواضع التثبيت اليدوي. |

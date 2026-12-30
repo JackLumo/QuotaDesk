@@ -7,6 +7,14 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace QuotaDesk {
 internal static partial class SessionIndex {
+    // Only synthetic databases created by the test suite may be opened writable.
+    static void WithDatabase(string root,string name,bool write,Action<IntPtr> action){
+        if(!write){WithDatabase(root,name,action);return;}
+        var file=Path.GetFullPath(Path.Combine(root,name));
+        if(!file.StartsWith(Directory.GetCurrentDirectory()+"\\",StringComparison.OrdinalIgnoreCase)||!File.Exists(file))
+            throw new InvalidDataException("unexpected fixture path");
+        ProjectDb(file,action);
+    }
     static void WithIndex(string original,bool write,Action<IntPtr> action){
         WithDatabase(original,"state_5.sqlite",write,action);
     }

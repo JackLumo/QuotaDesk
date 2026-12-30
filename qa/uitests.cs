@@ -174,7 +174,7 @@ internal static partial class UiTests {
         d.LoadRows(items);
         ((Border)d.Win.FindName("Toast")).Visibility=Visibility.Collapsed;
         var st=(TextBlock)d.Win.FindName("Status");
-        st.Text="请先保存工作。切换会请求 ChatGPT 正常退出，跨账号会话可在「本机任务」中查找。";
+        st.Text="请先保存工作。切换时 Codex 将自动重启，6 秒未退出会强制关闭。";
         d.Win.Width=1440;d.Win.Height=934;
         Assert(!HasText(rows,"当前窗口"),"no current marker when no running window was verified");
         d.SimulateWindow(items[0]);
@@ -237,18 +237,13 @@ internal static partial class UiTests {
         d.LoadRows(new[]{row});d.SimulateWindow(row);
         var items=Enumerable.Range(0,32).Select(i=>new LocalTask{Id=Guid.NewGuid().ToString(),
             Modified=1797608540000L-i*60000L,Name=i==0?"示例任务 · 项目计划":i==1?"":"本地测试任务 "+i}).ToList();
-        var report=new HistoryCheck{Home=row.Home,Before=items[0].Id,Verified=true};
         items[0].Project=Guid.NewGuid().ToString();
         items[0].ProjectName="产品设计";
         items[3].Project=items[0].Project;
         items[3].ProjectName=items[0].ProjectName;
         items[7].Project=Guid.NewGuid().ToString();
         items[7].ProjectName=items[0].ProjectName;
-        report.Projects.Enabled=report.Projects.Checked=true;
-        report.Projects.Total=report.Projects.Kept=3;
-        report.Projects.Added=1;
-        report.Projects.Linked=2;
-        d.TaskFixture=items;d.SimulateHistory(report);
+        d.TaskFixture=items;
         var tasks=(StackPanel)d.Win.FindName("TasksList");
         var panel=(Grid)d.Win.FindName("TasksPanel");
         var button=(Button)d.Win.FindName("RecentTasks");
@@ -256,11 +251,8 @@ internal static partial class UiTests {
         Click(button);Pump(80);
         Test.Snap(d,"local-tasks",980,626);
         var policy=(TextBlock)d.Win.FindName("PreserveHistory");
-        var keep=(CheckBox)d.Win.FindName("KeepProjects");
-        Assert(keep.IsChecked==true&&keep.IsEnabled&&keep.ActualHeight>12,"local projects are protected by default");
-        keep.IsChecked=false;keep.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
-        Assert(keep.IsChecked==false&&d.Win.FindName("PinLatest")==null,"disabling project display updates leaves no automatic pins");
-        keep.IsChecked=true;keep.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+        Assert(d.Win.FindName("KeepProjects")==null&&d.Win.FindName("PinLatest")==null,
+            "project reconciliation and automatic pinning have no switch control");
         var corner=policy.TranslatePoint(new Point(policy.ActualWidth,policy.ActualHeight),panel);
         Assert(policy.Text.Contains("不改写聊天索引")&&policy.Visibility==Visibility.Visible&&policy.ActualHeight>12&&
             corner.X<=panel.ActualWidth&&corner.Y<=panel.ActualHeight,"read-only history policy fits the rendered panel");
@@ -292,6 +284,21 @@ internal static partial class UiTests {
         Assert(HasText(tasks,"Case 86")&&((TextBlock)d.Win.FindName("TaskPage")).Text=="1 / 1","including archives reapplies the search");
         Click((Button)d.Win.FindName("CloseTasks"));
         Assert(search.Text==""&&archive.IsChecked==false,"closing clears private search terms and restores the archive filter");
+        var independent=Profiles.Add(1);
+        d.LoadRows(new[]{independent});d.SimulateWindow(independent);
+        Click(button);
+        var source=(ComboBox)d.Win.FindName("TaskSource");
+        Assert(source.Visibility==Visibility.Visible&&source.SelectedIndex==1,"independent accounts default to their own read-only task index");
+        source.SelectedIndex=0;
+        Assert(source.SelectedIndex==0&&tasks.Children.Count>0,"the original history remains selectable without linking or copying it");
+        Click((Button)d.Win.FindName("CloseTasks"));
+        var stats=(Button)d.Win.FindName("ShowTokens");
+        Click(stats);
+        var scope=(ComboBox)d.Win.FindName("TokenSource");
+        Assert(scope.Visibility==Visibility.Visible&&scope.SelectedIndex==1,"token view follows the independent profile and offers the default index");
+        Click((Button)d.Win.FindName("CloseTokens"));
+        Profiles.Forget(independent);
+        d.LoadRows(new[]{row});d.SimulateWindow(row);
         d.TaskFixture.Clear();
         Click(button);Pump(60);
         Assert(tasks.Children.Count==0&&((TextBlock)d.Win.FindName("TasksHint")).Text.Contains("没有"),"empty task view does not create sample data");
@@ -357,7 +364,7 @@ internal static partial class UiTests {
                ((Grid)d.Win.FindName("DetailsPanel")).Visibility==Visibility.Visible,"open account dialog stays open and reflects live usage");
         Click((Button)d.Win.FindName("CloseDetails"));
         Assert(HasText((Panel)d.Win.FindName("Tiles"),"71%"),"active card updated in place");
-        var baseDir=Path.GetFullPath("qa-live-"+Guid.NewGuid().ToString("N"));
+        var baseDir=Path.GetFullPath("live-"+Guid.NewGuid().ToString("N").Substring(0,10));
         var dir=Directory.CreateDirectory(Path.Combine(baseDir,"2031","01","12")).FullName;
         var file=Path.Combine(dir,"rollout-2031-01-12T09-30-10-"+Guid.NewGuid().ToString("D")+"_"+Guid.NewGuid().ToString("D")+".jsonl");
         File.WriteAllText(file,json+"\n");

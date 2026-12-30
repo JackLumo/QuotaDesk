@@ -32,7 +32,7 @@ internal static class SwitchTests {
         public Map Current=Identity();
         internal readonly List<string> Calls=new List<string>();
         internal readonly List<string> Notes=new List<string>();
-        internal bool Live=true,Owner,RejectCommit,BadProfile,MountFailure,NoExit,CloseError,Ambiguous,OwnerMismatch;
+        internal bool Live=true,Owner,RejectCommit,BadProfile,LegacyFailure,NoExit,CloseError,Ambiguous,OwnerMismatch;
         internal bool CancelOnRead,CancelOnClose,CheckFailure,ReportFailure,DefaultFailure;
         internal readonly CancellationTokenSource Stop=new CancellationTokenSource();
         public Map Read(string home,CancellationToken token){
@@ -72,10 +72,10 @@ internal static class SwitchTests {
             Calls.Add("validate");
             if(BadProfile)throw new Problem("invalid profile");
         }
-        void Prepare(string home){
-            if(home!=Home)throw new Exception("Unexpected history destination.");
-            Calls.Add("prepare");
-            if(MountFailure)throw new Problem("cannot connect to shared history");
+        void CloseLegacy(string home){
+            if(home!=Home)throw new Exception("Unexpected legacy profile.");
+            Calls.Add("legacy");
+            if(LegacyFailure)throw new Problem("cannot close legacy window");
         }
         void Report(string message){
             if(ReportFailure)throw new Problem("progress blocked");
@@ -83,11 +83,11 @@ internal static class SwitchTests {
         }
         bool Commit(){Calls.Add("commit");return !RejectCommit;}
         internal string Switch(){
-            return new ProfileSwitch(this,this,Check,Prepare).Run(Row,Stop.Token,Report,Commit);
+            return new ProfileSwitch(this,this,Check,CloseLegacy).Run(Row,Stop.Token,Report,Commit);
         }
         internal string Restore(){return ProfileSwitch.Restore(this,Stop.Token,Report,Commit);}
         internal string Trace {get{return String.Join(",",Calls);}}
-        internal bool Untouched {get{return Live&&!Calls.Any(x=>x=="prepare"||x=="close"||x=="launch"||x=="default");}}
+        internal bool Untouched {get{return Live&&!Calls.Any(x=>x=="legacy"||x=="close"||x=="launch"||x=="default");}}
     }
     static void Arguments(){
         const string exe=@"C:\Test Client\ChatGPT.exe";
@@ -109,6 +109,9 @@ internal static class SwitchTests {
         var info=PackagedLaunch.Info(exe,Home,DefaultHome);
         Assert(!info.UseShellExecute&&info.FileName==exe&&info.WorkingDirectory==@"C:\Test Client"&&String.IsNullOrEmpty(info.Arguments),
             "no CLI arguments, shell forwarding or independent --user-data-dir");
+        var independent=PackagedLaunch.Info(exe,Home,Home);
+        Assert(independent.EnvironmentVariables["CODEX_HOME"]==Home&&independent.EnvironmentVariables["CODEX_SQLITE_HOME"]==null,
+            "an unlinked profile uses its existing independent history and no shared database override");
         var env=info.EnvironmentVariables;
         Assert(env["CODEX_HOME"]==Home&&env["CODEX_SQLITE_HOME"]==DefaultHome&&env["CODEX_ELECTRON_USER_DATA_PATH"]==null,
             "reuse profile authorization with the original SQLite location and default desktop data");
@@ -127,18 +130,14 @@ internal static class SwitchTests {
         Arguments();
         var f=new Fixture();
         f.Switch();
-        Assert(f.Trace=="validate,identity,owner,running,commit,prepare,close,running,launch,owner"&&f.Live&&f.Owner,
+        Assert(f.Trace=="validate,identity,owner,running,commit,legacy,close,running,launch,owner"&&f.Live&&f.Owner,
             "cached authorization checked once, no browser redirect, single graceful restart");
         Assert(typeof(IProfileReader).GetMethods().Length==1&&typeof(IProfileReader).GetMethods()[0].Name=="Read"&&
             typeof(IProfileReader).GetMethods()[0].GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[]{typeof(string),typeof(CancellationToken)}),
             "profile reader accepts no login flag, URL or credentials");
         Assert(f.Notes.Count>0&&f.Notes.All(s=>!s.Contains(Address)&&!s.Contains(Home)&&!s.Contains(User)),"progress messages keep synthetic identity private");
-        var sync=new Fixture();
-        new ProfileSwitch(sync,sync,h=>{},h=>{},null,h=>{
-            Assert(!sync.Live&&!sync.Calls.Contains("launch"),"repair shared history after exit before first launch");
-            sync.Calls.Add("sync");
-        }).Run(sync.Row,sync.Stop.Token,s=>{},()=>true);
-        Assert(sync.Trace.EndsWith("close,running,sync,running,launch,owner"),"one launch only after session reconciliation");
+        Assert(!f.Notes.Any(s=>s.Contains("项目")||s.Contains("会话目录")||s.Contains("本机任务")),
+            "switch has no project, session or reconciliation stage");
         f.Calls.Clear();f.Switch();
         Assert(f.Trace=="validate,identity,owner"&&f.Untouched,"same selected process does not restart");
         f=new Fixture{Live=false};f.Switch();
@@ -192,14 +191,10 @@ internal static class SwitchTests {
         Assert(!f.Calls.Contains("default"),"a cancelled exit never launches the default client");
         f=new Fixture{RejectCommit=true};Cancelled(()=>f.Switch());
         Assert(f.Trace.EndsWith("commit")&&f.Untouched,"cancelled commit leaves original process untouched");
-        f=new Fixture{MountFailure=true};Fails(()=>f.Switch());
-        Assert(f.Live&&f.Trace.EndsWith("prepare")&&!f.Calls.Contains("close"),"history preparation failure before shutdown");
+        f=new Fixture{LegacyFailure=true};Fails(()=>f.Switch());
+        Assert(f.Live&&f.Trace.EndsWith("legacy")&&!f.Calls.Contains("close"),"failed legacy window verification prevents shutdown");
         f=new Fixture{CloseError=true};Fails(()=>f.Switch());
         Assert(f.Live&&f.Trace.EndsWith("close")&&!f.Calls.Contains("launch"),"refused close preserves client");
-        int disconnected=0;
-        var guarded=new ProfileSwitch(f,f,h=>{},h=>{},h=>{if(h==Home)disconnected++;});
-        Fails(()=>guarded.Run(f.Row,f.Stop.Token,s=>{},()=>true));
-        Assert(disconnected==1&&f.Live&&!f.Calls.Contains("launch"),"disconnect history on failed shutdown");
         f=new Fixture{NoExit=true};Fails(()=>f.Switch());
         Assert(f.Live&&f.Trace.EndsWith("close,running")&&!f.Calls.Contains("launch"),"tray process blocks second window");
         f=new Fixture{Ambiguous=true};Fails(()=>f.Switch());

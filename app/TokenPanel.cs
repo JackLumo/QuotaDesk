@@ -34,6 +34,7 @@ internal sealed partial class Desk {
             Get<CheckBox>("TokenAgents").IsChecked=true;
             Get<Grid>("MainPanel").IsEnabled=false;
             Get<Grid>("TokensPanel").Visibility=Visibility.Visible;
+            InitSource("TokenSource");
             Btn("CloseTokens").Focus();
             LoadTokens();
         };
@@ -42,6 +43,9 @@ internal sealed partial class Desk {
         Get<Border>("TokensShade").MouseLeftButtonDown+=(s,e)=>{e.Handled=true;HideTokens();};
         Btn("ReloadTokens").Content=Label("refresh","重读",Blue,12,15);
         Btn("ReloadTokens").Click+=delegate{LoadTokens();};
+        Get<ComboBox>("TokenSource").SelectionChanged+=delegate{
+            if(!changingSource&&tokensOpen)LoadTokens();
+        };
         Btn("TokenModels").Click+=delegate{showModels=!showModels;ShowTokenRows();};
         Btn("TokenAll").Click+=delegate{ChooseTokens(true,true);};
         Btn("TokenLinked").Click+=delegate{ChooseTokens(true,false);};
@@ -82,10 +86,11 @@ internal sealed partial class Desk {
 #else
             var rows=real.Select(x=>x.UsageCopy()).ToArray();
             var progress=new Progress<int>(p=>{
-                if(!closing&&tokensOpen&&source==tokenRead&&tokens==null)
+                if(!closing&&tokensOpen&&source==tokenRead&&!source.IsCancellationRequested&&tokens==null)
                     Txt("TokenComposition").Text="正在只读统计本机用量…  "+p+"%";
             });
-            var report=await Task.Run(()=>SessionIndex.Usage(LocalProfiles.Default,rows,source.Token));
+            var root=ChosenRoot("TokenSource",ActiveRow());
+            var report=await Task.Run(()=>SessionIndex.Usage(root,rows,source.Token,progress));
 #endif
             if(source!=tokenRead||source.IsCancellationRequested||!tokensOpen||closing)return;
             tokens=report;
@@ -96,6 +101,7 @@ internal sealed partial class Desk {
         catch{
             if(source==tokenRead&&!closing&&tokensOpen){
                 ClearTokens();
+                Get<DockPanel>("TokenToolbar").IsEnabled=true;
                 Txt("TokenComposition").Text="无法读取本机用量，索引可能尚未就绪或版本不兼容。请稍后重读。";
             }
         }finally{

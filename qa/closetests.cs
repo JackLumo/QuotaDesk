@@ -110,10 +110,10 @@ internal static class CloseTests {
             checks=0;
             var timer=Stopwatch.StartNew();
             int notices=0;
-            Assert(Blocked(()=>AutoClose.Stop(target,()=>{checks++;return true;},s=>{
+            Assert(Blocked(()=>AutoClose.Stop(target,()=>++checks==1,s=>{
                 if(s==AutoClose.WaitHint)notices++;
             },NoQuit,CancellationToken.None,180))&&!target.HasExited&&checks>=2&&notices==1,
-                "stalled tray process stays alive and receives a single manual quit hint");
+                "single warning and fresh verification before force, changed identity stays alive");
             Assert(timer.ElapsedMilliseconds>=150,"no-window sleeper still receives grace period");
             using(var cts=new CancellationTokenSource()){
                 bool canceled=false;
@@ -121,6 +121,15 @@ internal static class CloseTests {
                 catch(OperationCanceledException){canceled=true;}
                 Assert(canceled&&!target.HasExited,"user can cancel the exit wait without terminating the client");
             }
+            using(var cts=new CancellationTokenSource()){
+                bool canceled=false;checks=0;
+                try{AutoClose.Stop(target,()=>{if(++checks==2)cts.Cancel();return true;},s=>{},NoQuit,cts.Token,120);}
+                catch(OperationCanceledException){canceled=true;}
+                Assert(canceled&&!target.HasExited,"last-moment cancellation wins before forced exit");
+            }
+            notices=0;checks=0;
+            AutoClose.Stop(target,()=>{checks++;return true;},s=>{if(s==AutoClose.ForceHint)notices++;},NoQuit,CancellationToken.None,180);
+            Assert(target.HasExited&&target.ExitCode==1&&checks>=2&&notices==1,"a verified hidden sleeper exits automatically after grace");
             Assert(!untouched.HasExited,"other QA process with the same executable remains alive");
         }finally{
             Release(target);Release(untouched);Release(brief);Release(guard);
@@ -128,11 +137,15 @@ internal static class CloseTests {
         using(var host=new TestHost()){
             var row=new Entry{Home="fixture",UserId="fixture-id",Email="fixture@example.invalid",Authorized=true};
             host.SimulateStall=true;
-            Assert(Blocked(()=>new ProfileSwitch(host,host,x=>{},x=>{}).Run(row,CancellationToken.None,x=>{},()=>true))&&
-                host.Running()&&host.LaunchCount==0&&host.QuitRequests==1,"a tray timeout never launches a second client");
+            new ProfileSwitch(host,host,x=>{},x=>{}).Run(row,CancellationToken.None,x=>{},()=>true);
+            Assert(host.Released&&host.LaunchCount==1&&host.OwnsWindow("fixture")&&host.QuitRequests==1,
+                "a tray timeout automatically closes only the old process before one verified launch");
+        }
+        using(var host=new TestHost()){
+            var row=new Entry{Home="fixture",UserId="fixture-id",Email="fixture@example.invalid",Authorized=true};
             host.SimulateStall=false;
             new ProfileSwitch(host,host,x=>{},x=>{}).Run(row,CancellationToken.None,x=>{},()=>true);
-            Assert(host.Released&&host.LaunchCount==1&&host.OwnsWindow("fixture")&&host.QuitRequests==2,
+            Assert(host.Released&&host.LaunchCount==1&&host.OwnsWindow("fixture")&&host.QuitRequests==1,
                 "a cooperative exit allows exactly one verified replacement");
         }
     }

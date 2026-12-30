@@ -67,7 +67,9 @@
    <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="178"/><RowDefinition Height="20"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Image Name="Logo" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <Button Name="AppMenu" Style="{StaticResource icon}" Padding="0" Width="46" Height="46" ToolTip="程序菜单 · 收起到托盘、仅卸载 EXE 或退出" AutomationProperties.Name="额度管家菜单">
+      <Image Name="Logo" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
+     </Button>
      <TextBlock VerticalAlignment="Center" Margin="9,0,0,0" FontSize="23" FontWeight="Bold">QuotaDesk<Run FontSize="17" Foreground="#425473" FontWeight="SemiBold">（额度管家）</Run></TextBlock>
      <Border VerticalAlignment="Center" Background="#E6F0FF" Padding="7,2" CornerRadius="6"><TextBlock Name="BuildVersion" Foreground="#295DA2" FontSize="12" FontWeight="SemiBold"/></Border>
     </StackPanel>
@@ -215,7 +217,7 @@
       <DockPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
         <Button Name="Manual" Padding="4,3" Margin="-4,0,0,0" Style="{StaticResource icon}"/><Border Width="1" Height="14" Margin="10,0" Background="#DFE6F0"/>
-        <Button Name="RecentTasks" Padding="5,3" Style="{StaticResource icon}" Margin="0,0,12,0" AutomationProperties.Name="本机任务" ToolTip="按项目查找本机共享索引里的全部用户会话，可能包含其他账号的标题"/>
+        <Button Name="RecentTasks" Padding="5,3" Style="{StaticResource icon}" Margin="0,0,12,0" AutomationProperties.Name="本机任务" ToolTip="按项目查找本机历史，可能包含其他账号的标题"/>
         <Button Name="ShowTokens" Padding="5,3" Style="{StaticResource icon}" Margin="0,0,12,0" AutomationProperties.Name="Token 统计" ToolTip="勾选账号，汇总本机 Token 用量和 API 标准价估算"/>
        </StackPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
@@ -267,6 +269,9 @@
       <Button Name="CloseTasks" Style="{StaticResource icon}" DockPanel.Dock="Right" Width="34" Height="34" ToolTip="关闭 (Esc)" AutomationProperties.Name="关闭本机任务"/>
       <Button Name="CopyCheck" Style="{StaticResource icon}" DockPanel.Dock="Right" Visibility="Collapsed" Padding="8,4" Margin="0,0,12,0" AutomationProperties.Name="复制排查结果" ToolTip="仅复制版本、核对状态和计数，不含任务内容和账号信息"/>
       <Button Name="ReloadTasks" Style="{StaticResource icon}" DockPanel.Dock="Right" Padding="8,4" Margin="0,0,4,0" AutomationProperties.Name="重新读取本机任务"/>
+      <ComboBox Name="TaskSource" DockPanel.Dock="Right" Width="132" Margin="0,0,12,0" Padding="8,4" SelectedIndex="0" VerticalContentAlignment="Center" Visibility="Collapsed" AutomationProperties.Name="会话来源">
+       <ComboBoxItem Content="默认历史"/><ComboBoxItem Content="当前独立历史"/>
+      </ComboBox>
       <TextBlock Text="本机任务" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
      </DockPanel>
      <TextBlock Name="TasksHint" Grid.Row="1" TextWrapping="Wrap" Margin="0,5,8,12" Foreground="#536986" LineHeight="19"/>
@@ -293,8 +298,7 @@
      </DockPanel>
      <Border Grid.Row="5" Background="#F1F6FF" CornerRadius="10" Padding="13,10" Margin="0,12,0,0">
         <StackPanel>
-         <CheckBox Name="KeepProjects" Content="切换时补齐已有本机项目的侧栏记录" Foreground="#183C6A" FontSize="13" FontWeight="SemiBold" Cursor="Hand" VerticalContentAlignment="Center" ToolTip="沿用原项目 ID 和目录，保留目标账号的自定义名称。不新建项目，不改名。"/>
-         <TextBlock Name="PreserveHistory" Margin="0,7,0,0" Text="切换不改写聊天索引、项目名或置顶。账号限定的会话可能不出现在另一个账号的侧栏。" FontSize="12" Foreground="#506781" TextWrapping="Wrap"/>
+         <TextBlock Name="PreserveHistory" Text="切换只重启客户端，不改写聊天索引、项目、分组或置顶。不同账号看到的原生侧栏可能不同。" FontSize="12" Foreground="#506781" TextWrapping="Wrap"/>
          <TextBlock Name="TaskPrivacy" Text="只在允许共享的账号间使用。继续对话时，历史上下文可能随新消息提交。" Foreground="#39577D" Margin="0,5,0,0" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
         </StackPanel>
      </Border>
@@ -347,8 +351,11 @@
      </Border>
      <DockPanel Grid.Row="2" Name="TokenToolbar" Margin="0,9,0,9">
       <Button Name="TokenModels" Content="分模型查看" DockPanel.Dock="Right" Padding="11,5" Foreground="#205FD7" Background="#F7FAFF" BorderBrush="#D5E4FB"/>
+      <ComboBox Name="TokenSource" DockPanel.Dock="Right" Width="132" Margin="0,0,12,0" Padding="8,4" SelectedIndex="0" VerticalContentAlignment="Center" Visibility="Collapsed" AutomationProperties.Name="用量来源">
+       <ComboBoxItem Content="默认历史"/><ComboBoxItem Content="当前独立历史"/>
+      </ComboBox>
       <StackPanel Orientation="Horizontal" Name="TokenChoices">
-       <Button Name="TokenAll" Content="本机全部" Style="{StaticResource icon}" Padding="8,5" Foreground="#205FD7" ToolTip="合计所有可核实的本机记录，含未匹配用量"/>
+       <Button Name="TokenAll" Content="本机全部" Style="{StaticResource icon}" Padding="8,5" Foreground="#205FD7" ToolTip="合计所选历史中所有可核实的记录，含未匹配用量"/>
        <Button Name="TokenLinked" Content="全选账号" Style="{StaticResource icon}" Padding="8,5" Foreground="#205FD7" ToolTip="仅统计可以匹配到账号的记录"/>
        <Button Name="TokenNone" Content="清空选择" Style="{StaticResource icon}" Padding="8,5" Foreground="#496484"/>
        <TextBlock Margin="10,0,0,0" Foreground="#5F7590" FontSize="12" VerticalAlignment="Center" Text="勾选多个账号即可合计"/>

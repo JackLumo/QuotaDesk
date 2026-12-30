@@ -35,8 +35,14 @@ internal sealed class ProfileReader:IProfileReader {
     }
 }
 internal static class LocalProfiles {
+#if QA
+    static readonly string TestRoot=Path.Combine(Directory.GetCurrentDirectory(),"r-"+Guid.NewGuid().ToString("N").Substring(0,8));
+    internal static string Default {get{return Path.Combine(TestRoot,"original");}}
+    internal static string Folder {get{return Path.Combine(TestRoot,"Profiles");}}
+#else
     internal static string Default {get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".codex");}}
     internal static string Folder {get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QuotaDesk","Profiles");}}
+#endif
     internal static string Resolve(string id){
         if(!Desktop.Valid(id))throw new Problem("账号标识无效。");
         string dir=Path.Combine(Folder,id);
@@ -89,9 +95,9 @@ internal static class LocalProfiles {
 internal sealed class ProfileSwitch {
     readonly IProfileHost client;
     readonly IProfileReader identity;
-    readonly Action<string> check,prepare,abort,afterClose;
-    internal ProfileSwitch(IProfileHost app,IProfileReader reader,Action<string> precheck,Action<string> mount,Action<string> detach=null,Action<string> reconcile=null){
-        client=app;identity=reader;check=precheck;prepare=mount;abort=detach;afterClose=reconcile;
+    readonly Action<string> check,closeLegacy;
+    internal ProfileSwitch(IProfileHost app,IProfileReader reader,Action<string> precheck,Action<string> closeOld){
+        client=app;identity=reader;check=precheck;closeLegacy=closeOld;
     }
     static void CheckAccount(Entry row,Map current){
         if(!row.SameIdentity(current))throw new Problem("已授权的邮箱、用户或工作区与这行记录不一致。请刷新核对。");
@@ -112,26 +118,15 @@ internal sealed class ProfileSwitch {
         bool wasRunning=client.Running();
         stop.ThrowIfCancellationRequested();
         if(!commit())throw new OperationCanceledException();
-        report("正在连接原本机会话目录…");
-        try{
-            prepare(row.Home);
-            stop.ThrowIfCancellationRequested();
-            if(wasRunning){
-                report("正在等待 ChatGPT 正常退出…");
-                client.Close();
-            }
-            stop.ThrowIfCancellationRequested();
-            if(client.Running())throw new Problem("检测到 Codex 仍在运行或已由其他程序启动，已阻止重复启动。");
-            if(afterClose!=null){
-                report("正在只读核对本机任务…");
-                afterClose(row.Home);
-                stop.ThrowIfCancellationRequested();
-                if(client.Running())throw new Problem("Codex 已由其他进程启动，已阻止重复启动。");
-            }
-        }catch{
-            if(abort!=null)try{abort(row.Home);}catch{}
-            throw;
+        closeLegacy(row.Home);
+        stop.ThrowIfCancellationRequested();
+        if(wasRunning){
+            report("正在请求 Codex 正常退出…");
+            client.Close();
         }
+        stop.ThrowIfCancellationRequested();
+        if(client.Running())throw new Problem("检测到 Codex 仍在运行或已由其他程序启动，已阻止重复启动。");
+        stop.ThrowIfCancellationRequested();
         report("正在用已有授权启动原客户端…");
         client.StartProfile(row.Home);
         if(!client.OwnsWindow(row.Home))throw new Problem("未确认新进程属于所选配置。请核对任务栏和头像。");
@@ -140,7 +135,7 @@ internal sealed class ProfileSwitch {
     internal static string Restore(IProfileHost client,CancellationToken stop,Action<string> report,Func<bool> commit){
         bool running=client.Running();stop.ThrowIfCancellationRequested();
         if(!commit())throw new OperationCanceledException();
-        report(running?"正在等待 ChatGPT 正常退出…":"正在返回原来的默认配置…");
+        report(running?"正在请求 Codex 正常退出…":"正在返回原来的默认配置…");
         if(running)client.Close();
         stop.ThrowIfCancellationRequested();
         if(client.Running())throw new Problem("检测到另一个客户端主进程，已阻止重复启动。");
@@ -159,7 +154,8 @@ internal static class PackagedLaunch {
             if(new[]{"CODEX_","OPENAI_","CHATGPT_","QD_","ELECTRON_","NODE_OPTIONS","OTEL_","RUST_LOG","SENTRY_","MCP_"}.Any(x=>name.StartsWith(x,StringComparison.OrdinalIgnoreCase)))
                 si.EnvironmentVariables.Remove(name);
         si.EnvironmentVariables["CODEX_HOME"]=home;
-        si.EnvironmentVariables["CODEX_SQLITE_HOME"]=original;
+        if(!String.Equals(home,original,StringComparison.OrdinalIgnoreCase))
+            si.EnvironmentVariables["CODEX_SQLITE_HOME"]=original;
         return si;
     }
     internal static int Inside(string[] args){
@@ -171,14 +167,14 @@ internal static class PackagedLaunch {
                 var home=LocalProfiles.Resolve(args[1]);
                 var exe=WindowsHost.RegisteredExe();
                 if(new WindowsHost().Running())return 4;
-                SharedHistory.RequireLinks(home,LocalProfiles.Default);
+                var index=SharedHistory.IndexRoot(home,LocalProfiles.Default);
                 string marker=LocalProfiles.Marker(home);
                 if(File.Exists(marker)){
                     if((File.GetAttributes(marker)&FileAttributes.ReparsePoint)!=0)return 5;
                     File.Delete(marker);
                 }
                 using(var f=new FileStream(marker,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-                using(var app=Process.Start(Info(exe,home,LocalProfiles.Default))){
+                using(var app=Process.Start(Info(exe,home,index))){
                     var b=Encoding.ASCII.GetBytes(app.Id+" "+app.StartTime.ToUniversalTime().Ticks);
                     f.Write(b,0,b.Length);f.Flush(true);
                 }
@@ -202,12 +198,16 @@ internal static class PackagedLaunch {
             if(!launched.WaitOne(18000))throw new Problem("未收到 Windows 应用启动确认。请核对任务栏。如需恢复默认配置，请完全退出 Codex 后从 Windows 开始菜单打开。");
         }
         var stamp=File.ReadAllText(LocalProfiles.Marker(home));
-        var clock=Stopwatch.StartNew();
+        var clock=Stopwatch.StartNew();bool triedShow=false;
         while(clock.ElapsedMilliseconds<20000){
             Thread.Sleep(360);
             using(var target=Desktop.Existing(id,stamp)){
                 if(target==null)break;
                 if(target.MainWindowHandle!=IntPtr.Zero&&!target.WaitForExit(700))return;
+                if(!triedShow&&clock.ElapsedMilliseconds>=4000&&!target.HasExited){
+                    triedShow=true;
+                    if(new WindowsHost().OwnsWindow(home)&&DesktopQuit.Reveal(target)&&!target.WaitForExit(700))return;
+                }
             }
         }
         throw new Problem("客户端已收到启动请求，但未确认窗口就绪。请先检查任务栏，未再次启动。");

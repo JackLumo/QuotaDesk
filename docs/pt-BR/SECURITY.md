@@ -4,13 +4,17 @@
 
 [QuotaDesk](./README.md) · [Guia de uso](./GUIDE.md) · [Guia de arquivos](./FILES.md)
 
-Salve o trabalho e aguarde o término das tarefas antes de trocar de conta. A versão 1.10.0 usa as sessões locais existentes e consulta o índice em modo somente leitura. Os arquivos, as prévias, os caminhos, os vínculos com projetos e as conversas fixadas são preservados.
+Salve seu trabalho e aguarde a conclusão das tarefas. O QuotaDesk solicita o encerramento normal do Codex. Após seis segundos, pode confirmar novamente a identidade do processo principal e forçar seu encerramento. Alterações não salvas podem ser perdidas. Você pode cancelar durante a espera.
 
 As estatísticas leem sob demanda as sessões locais comuns e compactadas com Zstandard sem consultar a cobrança. O cache protegido pela DPAPI do Windows guarda até 160 ciclos de cota por conta para estimar o uso. A visualização somente leitura pode exibir mensagens e respostas privadas de outras contas do mesmo usuário do Windows.
 
-A verificação de projetos vem ativada e a opção é salva em `%LOCALAPPDATA%\QuotaDesk\keep-projects.txt`. Com o Codex fechado, o programa completa a lista local, a ordem, o mapeamento de IDs e os vínculos no perfil de destino. Antes de gravar, o Windows protege os valores anteriores dos campos alterados para o usuário atual e os salva em `quotadesk-projects.bak` nesse perfil. Use apenas onde for permitido compartilhar nomes, caminhos e títulos. As permissões não mudam. Projetos remotos e na nuvem permanecem separados.
+A troca preserva projetos, conversas, prévias, itens fixados e configurações da barra lateral. As junções existentes são mantidas. Perfis sem junções continuam com histórico próprio. A opção antiga keep-projects.txt é ignorada.
 
-Use apenas contas autorizadas a compartilhar o histórico. As junções de diretório são preservadas na troca. Se ainda houver tarefas que dependam delas ao remover a conta, o programa marca o perfil como removido na pasta original. Mantenha a pasta para poder abrir as tarefas.
+**••• → 仅从列表移除** remove a linha e o cache de cota mesmo offline e preserva a autorização. **退出并移除** também solicita o logout pela CLI oficial após verificar a identidade. As duas opções preservam projetos e conversas.
+
+Escolha **仅卸载此 EXE…** no menu da bandeja ou do logotipo e confira o caminho. Ao sair, só esse EXE será excluído. Outras cópias, downloads, atalhos, contas e conversas permanecem.
+
+Nas versões anteriores, encerre o QuotaDesk e exclua somente o EXE antigo. Nunca exclua recursivamente %LOCALAPPDATA%\QuotaDesk ou %USERPROFILE%\.codex. As junções podem apontar para conversas originais. As credenciais do Windows são mantidas.
 
 ## Autorização e armazenamento
 

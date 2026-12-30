@@ -71,6 +71,8 @@ internal static class SharedHistory {
             !String.Equals(Encoding.Unicode.GetString(buf,offset,length),@"\??\"+target,StringComparison.OrdinalIgnoreCase))
             throw new Problem("已有目录链接指向其他位置，未更改该链接。");
     }
+#if QA
+    // 只有隔离测试需要构造旧版联接。正式版没有安装新联接的入口。
     static void Put16(byte[] dst,int offset,int value){
         Array.Copy(BitConverter.GetBytes(checked((ushort)value)),0,dst,offset,2);
     }
@@ -87,6 +89,7 @@ internal static class SharedHistory {
             throw new Problem("Windows 无法建立会话目录联接。请检查本地 NTFS 权限和目录是否为空。");
         Verify(h,target);
     }
+#endif
     static void Unlink(string local,string target){
         // 只移除联接，不遍历或删除目标目录。
         if(Attr(local)<0)return;
@@ -99,7 +102,7 @@ internal static class SharedHistory {
                 throw new Problem("未能解除会话目录联接，请关闭占用目录的程序后重试。");
         }
     }
-    // 预检允许待建目录，真正启动时要求两条联接都已生效。回滚只处理新建联接。
+    // 正式版仅检查已有目录，或在用户单独确认时断开无引用的旧版联接。
     static int Run(string profile,string original,int action,int mask=3){
         try{
             profile=Root(profile);original=Root(original);
@@ -109,7 +112,6 @@ internal static class SharedHistory {
                 if(IsPoint(p)||IsPoint(o))throw new Problem(UnsafePath);
                 if(action!=2){CheckConfig(profile);CheckConfig(original);}
                 bool[] apply=new bool[2];
-                int created=0;
                 for(int i=0;i<2;i++){
                     if((mask&(1<<i))==0)continue;
                     string target=Path.Combine(original,Folders[i]),local=Path.Combine(profile,Folders[i]);
@@ -131,12 +133,18 @@ internal static class SharedHistory {
                     apply[i]=action==1;
                 }
                 if(action==0||action==3)return 0;
+                if(action==2){
+                    for(int i=0;i<2;i++)if(apply[i])
+                        Unlink(Path.Combine(profile,Folders[i]),Path.Combine(original,Folders[i]));
+                    return 0;
+                }
+#if QA
+                int created=0;
                 bool[] made=new bool[2];
                 try{
                     for(int i=0;i<2;i++){
                         if(!apply[i])continue;
                         string target=Path.Combine(original,Folders[i]),local=Path.Combine(profile,Folders[i]);
-                        if(action==2){Unlink(local,target);continue;}
                         // 在首次归档之前也必须联接，否则客户端会在账号目录里独立创建归档。
                         if(i==1&&Attr(target)==-1)Directory.CreateDirectory(target);
                         using(var source=Open(target,false)){
@@ -154,10 +162,22 @@ internal static class SharedHistory {
                     throw;
                 }
                 return created;
+#else
+                throw new Problem(UnsafePath);
+#endif
             }
         }catch(Problem){throw;}catch{throw new Problem(UnsafePath);}
     }
     internal static void Check(string profile,string original){Run(profile,original,0);}
+    // 只识别已经存在的布局。切换和启动均不得创建、拆除或更换联接。
+    // 存在独立会话的配置沿用自己的数据库，避免把独立文件登记到默认索引。
+    internal static string IndexRoot(string profile,string original){
+        Root(profile);
+        CheckConfig(profile);
+        if(!HasLinks(profile))return profile;
+        RequireLinks(profile,original);
+        return original;
+    }
     internal static bool EmptyOrMissing(string path){
         int attr=Attr(path);
         return attr==-1||IsPlain(attr)&&!Directory.EnumerateFileSystemEntries(path).Any();
@@ -172,6 +192,7 @@ internal static class SharedHistory {
         }
         return false;
     }
+#if QA
     // 新用户尚未发起过任务时可能没有 .codex 或 sessions。已有会话却少了目录时不做初始化。
     internal static bool FirstUse(string profile,string original){
         var source=Path.Combine(original,"sessions");
@@ -206,10 +227,8 @@ internal static class SharedHistory {
         return Ensure(profile,original);
     }
     internal static int Ensure(string profile,string original){return Run(profile,original,1);}
+#endif
     internal static void RequireLinks(string profile,string original){Run(profile,original,3);}
     internal static void Detach(string profile,string original){Run(profile,original,2);}
-    internal static void Undo(string profile,string original,int created){
-        if(created!=0&&SessionIndex.ReadyToDetach(original,profile))Run(profile,original,2,created);
-    }
 }
 }

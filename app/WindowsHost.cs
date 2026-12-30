@@ -150,6 +150,10 @@ internal sealed class WindowsHost : IProfileHost {
         using(var owner=Desktop.Existing(Path.GetFileName(home),stamp))
             return owner!=null&&current!=null&&current.Id==owner.Id&&!owner.HasExited;
     }
+    internal static bool Reveal(){
+        using(var main=FindMain(RegisteredExe()))
+            return main!=null&&!main.HasExited&&DesktopQuit.Reveal(main);
+    }
     public void StartProfile(string home){
         if(Running())throw new Problem("Codex 仍在运行，停止重复启动。");
         PackagedLaunch.Start(home);
@@ -161,6 +165,7 @@ internal sealed class WindowsHost : IProfileHost {
                 if(main==null)return;
                 if(Stamp(main)!=expected)throw new Problem(Changed);
                 AutoClose.Stop(main,delegate{
+                    if(!SamePath(RegisteredExe(),exe))return false;
                     using(var current=FindMain(exe,directory))
                         return current!=null&&!current.HasExited&&Stamp(current)==expected;
                 },notice,DesktopQuit.Request,stop);

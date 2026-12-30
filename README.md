@@ -7,13 +7,13 @@
 
 <p align="center">在 Windows 上集中查看多个 Codex 账号的剩余额度和下次重置时间。</p>
 
-<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.10.0/QuotaDesk-1.10.0-Windows.zip">下载 Windows 版 1.10.0（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.10.0/QuotaDesk-1.10.0.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.10.0">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a>　·　<a href="#联系与反馈">联系与反馈</a></p>
+<p align="center"><strong><a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0-Windows.zip">下载 Windows 版 1.11.0（ZIP）</a></strong>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0.exe">独立 EXE</a>　·　<a href="https://github.com/JackLumo/QuotaDesk/releases/tag/v1.11.0">发布说明与校验值</a>　·　<a href="./docs/zh-CN/GUIDE.md">使用说明</a>　·　<a href="./docs/zh-CN/FILES.md">文件导览</a>　·　<a href="#联系与反馈">联系与反馈</a></p>
 
-**1.10.0** 切换账号时沿用原项目编号、名称和本机会话，不建项目、不复制聊天。支持搜索压缩会话和归档，勾选多个账号即可查看 Token 合计和按 [OpenAI API 标准价](https://developers.openai.com/api/docs/pricing) 估算的美元金额。
+**1.11.0** 支持托盘常驻、离线移除账号和仅卸载当前 EXE。切换时自动关闭并重启 Codex，沿用每个配置已有的历史路径，不改写项目、聊天或置顶。支持搜索压缩会话、归档和多账号 Token 统计。
 
 **运行环境**　Windows、Microsoft Store 版 Codex、经官方签名的 Codex CLI 和 .NET Framework 4.8。共享历史需要 NTFS 支持。
 
-本项目由社区独立开发，与 OpenAI 无隶属关系。1.10.0 的 EXE 未签名。请对照 [SHA-256 清单](https://github.com/JackLumo/QuotaDesk/releases/download/v1.10.0/SHA256SUMS.txt) 核验下载文件，或自行构建。
+本项目由社区独立开发，与 OpenAI 无隶属关系。1.11.0 的 EXE 未签名。请对照 [SHA-256 清单](https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/SHA256SUMS.txt) 核验下载文件，或自行构建。
 
 ![列表视图，使用模拟账号展示 5 小时与 7 天额度、重置时间和订阅信息](./docs/overview.png)
 
@@ -21,15 +21,20 @@
 
 ## 第一次使用
 
-1. 解压 Windows 包后双击 `QuotaDesk-1.10.0.exe`，也可以直接使用独立 EXE。左上角显示运行版本。
+1. 解压 Windows 包后双击 `QuotaDesk-1.11.0.exe`，也可以直接使用独立 EXE。左上角显示运行版本。
 2. 点击「添加账号」，在 OpenAI 官方网页授权。添加成功后，程序会查询一次该账号。
 3. 点击头像、邮箱或额度条，查看 **5 小时和 7 天**的剩余比例及重置时间。所有时间采用电脑本地时区。按 **Ctrl + K** 搜索账号。
 
-> **切换前请保存工作并等正在运行的任务结束。** 额度管家请求 ChatGPT 正常退出。若窗口已隐藏，请根据提示按 Ctrl+Q 或从托盘退出。超时或取消会停止切换。继续旧会话时，先核对目标账号和工作区是否允许接收历史上下文。
+> **切换前请保存工作并等任务结束。** 点击「切换并重启」后，程序核对目标账号，优先请求 Codex 正常退出。等候 6 秒仍未退出时，将再次核验并强制结束原主进程。期间可点「取消」。强制退出可能中断任务或丢失未保存的内容。
+
+### 托盘与账号移除
+
+- 右上角 **X** 收起到系统托盘。单击额度管家图标或再次运行 EXE 可恢复窗口。右键图标或点左上角徽标，选择「退出额度管家」才会退出。Codex 自己的图标由官方客户端控制。
+- 在账号的「•••」菜单选择「仅从列表移除」，失效、离线或正在使用的账号也能移除。此操作保留登录授权。要同时退出该配置的登录，请选「退出并移除」。无法确认退出时，程序会让你选择是否只移除本地记录。
 
 ### 切换后从哪里找会话
 
-「本机任务」按项目和标题搜索本机共享索引里的用户会话，归档需勾选「含归档」。普通文件和压缩文件均可核对。在 [Codex 按账号筛选](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md#local-history-by-account) 时，其他账号创建的会话可能不显示在原生侧栏。额度管家保留原归属，可按需查看本地文字缓存。是否可以继续由官方客户端决定。
+已联接的旧配置继续使用原索引，未联接的配置保留独立历史。独立配置可在「本机任务」和「Token 统计」切换到「默认历史」。这只改变查看范围。「本机任务」可按项目和标题搜索，归档需勾选「含归档」。普通文件和压缩文件均可核对。在 [Codex 按账号筛选](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md#local-history-by-account) 时，其他账号创建的会话可能不显示在原生侧栏。额度管家保留原归属，可按需查看本地文字缓存。是否可以继续由官方客户端决定。
 
 ### 查看几个账号合计用了多少
 
@@ -39,9 +44,9 @@
 
 ## 升级与卸载
 
-- **保留账号升级**　退出旧版 QuotaDesk，替换 EXE 或解压新版后运行。保留 `%LOCALAPPDATA%\QuotaDesk`，无需修改注册表。
-- **只移除程序**　退出 QuotaDesk，删除 EXE 或只含程序文件的解压目录。账号和设置会保留。
-- **同时清除本地配置**　先保存工作并退出 Codex，在 QuotaDesk 中逐个账号选择「••• → 退出并移除」，再退出程序。清理残留数据前按[卸载步骤](./docs/zh-CN/GUIDE.md#升级与卸载)核对目录联接。**不要直接清空会话文件夹或删除 `%USERPROFILE%\.codex`。**
+- **升级**　退出旧版额度管家，替换 EXE 或解压新版后运行。无需关闭 Codex。若有自建快捷方式，请确认它指向新版。
+- **仅卸载程序**　右键托盘图标或点左上角徽标，选择「仅卸载此 EXE…」，核对路径后确认。程序退出后只删除当前 EXE，不关闭 Codex，不写入常驻卸载程序。旧版可先退出，再手动删除对应 EXE。
+- **保留的数据**　删除整个解压文件夹也会保留 `%LOCALAPPDATA%\QuotaDesk` 的配置、Windows 密钥环授权和 `%USERPROFILE%\.codex` 的数据，另外下载的 ZIP、其他副本和快捷方式也会保留。**勿清空这些数据目录，旧版联接可能直达原会话。** 详见[升级与卸载](./docs/zh-CN/GUIDE.md#升级与卸载)。
 
 ## 哪些数据会自动更新？
 
@@ -72,13 +77,13 @@ Plus 订阅日期、重置卡数量和有效期以联网查询为准。服务可
 
 ## 从源码构建
 
-在仓库根目录打开 Windows PowerShell。构建脚本使用 .NET Framework 自带的 C# 编译器。首次构建从 NuGet 获取固定版本的 ZstdSharp.Port 及其依赖，按 SHA-256 核验后嵌入 EXE。如需离线构建，可下载已附带 6 个依赖包的 [源码压缩包](https://github.com/JackLumo/QuotaDesk/releases/download/v1.10.0/QuotaDesk-1.10.0-source.zip)。运行时无需另装解压库。若本机脚本策略限制执行，按设备管理要求使用获准的 PowerShell 环境。
+在仓库根目录打开 Windows PowerShell。构建脚本使用 .NET Framework 自带的 C# 编译器。首次构建从 NuGet 获取固定版本的 ZstdSharp.Port 及其依赖，按 SHA-256 核验后嵌入 EXE。如需离线构建，可下载已附带 6 个依赖包的 [源码压缩包](https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0-source.zip)。运行时无需另装解压库。若本机脚本策略限制执行，按设备管理要求使用获准的 PowerShell 环境。
 
 ```powershell
 powershell.exe -NoProfile -File .\app\build.ps1
 ```
 
-生成的程序位于 `app\QuotaDesk（额度管家）.exe`。在同一目录运行 `powershell.exe -NoProfile -File .\qa\check.ps1`。测试使用模拟账号和临时进程，未覆盖真实账号的端到端切换。若已安装官方 CLI，可先在 PowerShell 设置 `$env:QD_QA_OFFICIAL="1"`，再运行测试，在隔离目录中验证项目显示、重复切换、索引只读和置顶保护。
+生成的程序位于 `app\QuotaDesk（额度管家）.exe`。在同一目录运行 `powershell.exe -NoProfile -File .\qa\check.ps1`。测试需要有托盘的 Windows 桌面，使用模拟账号、临时进程和可自行卸载的测试副本，未覆盖真实账号的端到端切换。若已安装官方 CLI，可先在 PowerShell 设置 `$env:QD_QA_OFFICIAL="1"`，再运行测试，在隔离目录中验证项目显示、重复切换、索引只读和置顶保护。
 
 ## 联系与反馈
 

@@ -17,6 +17,9 @@
 | --- | --- |
 | [app/Desk.xaml](../../app/Desk.xaml) | Diseño y estilos de la ventana WPF |
 | [app/Desk.cs](../../app/Desk.cs) | Inicio, cuentas y consultas |
+| [app/AppTray.cs](../../app/AppTray.cs) | Gestiona el icono, la ventana, los menús y la salida. |
+| [app/Uninstall.cs](../../app/Uninstall.cs) | Verifica el EXE en ejecución y prepara su eliminación. |
+| [app/Uninstall.ps1](../../app/Uninstall.ps1) | Comando integrado que elimina solo el EXE verificado al salir. |
 | [app/Views.cs](../../app/Views.cs) | Lista, tarjetas, filtros y detalles |
 | [app/Sky.cs](../../app/Sky.cs) | Recursos visuales e identificación de la ventana |
 
@@ -43,17 +46,17 @@
 | [app/Desktop.cs](../../app/Desktop.cs) | Verificación del proceso y de la hora de inicio |
 | [app/Switch.cs](../../app/Switch.cs) | Cambio de cuenta y recuperación |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Detección e inicio del cliente de Windows |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | Comprueba el foco y solicita el cierre normal con opción de cancelar y tiempo de espera. |
-| [app/SharedHistory.cs](../../app/SharedHistory.cs) | Gestión de uniones del historial |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | Solicita el cierre normal y verifica el proceso antes de forzar su cierre. Permite cancelar. |
+| [app/SharedHistory.cs](../../app/SharedHistory.cs) | Valida rutas y desconecta enlaces antiguos sin uso solo a petición del usuario. |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | Abre el índice compartido en modo de solo lectura y comprueba las rutas y cabeceras. |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | Lista las tareas recientes y comprueba sus archivos y vistas previas. |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | Muestra tareas locales a petición y genera un diagnóstico sin datos de la cuenta ni del contenido. |
 | [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | Proyectos locales y texto en caché. |
 | [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | Búsqueda de tareas y lectura de texto local. |
 | [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | Lectura en memoria de sesiones comprimidas. |
-| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Comprueba ID, carpetas y pertenencia de los chats antes y después del inicio. |
-| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Actualiza los ajustes de proyectos con copias de seguridad y control de conflictos. |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | Comprueba los registros locales y conserva las uniones de directorios en uso. |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | Lee identificadores, rutas y asociaciones de conversaciones. |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | Lee la configuración de proyectos en SQLite y JSON antiguo. |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | Verifica el historial y protege enlaces en uso. |
 
 ## Compilación y recursos
 
@@ -77,6 +80,8 @@
 | [qa/tokentests.cs](../../qa/tokentests.cs) | Pruebas de totales, atribución, compresión y tarifas. |
 | [qa/uitests.cs](../../qa/uitests.cs) | Interfaz, eventos y temporizador |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | Simulación de cambios y recuperación |
+| [qa/removaltests.cs](../../qa/removaltests.cs) | Prueba la eliminación sin conexión, la identidad y la conservación de datos. |
+| [qa/traytests.cs](../../qa/traytests.cs) | Prueba la bandeja y la eliminación de un EXE temporal. |
 | [qa/closetests.cs](../../qa/closetests.cs) | Pruebas del cierre de procesos |
 | [qa/historytests.cs](../../qa/historytests.cs) | Verificación de uniones de directorios |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | Compara el índice compartido, la pertenencia a proyectos y los chats fijados. |

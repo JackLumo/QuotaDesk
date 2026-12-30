@@ -12,7 +12,7 @@ internal static class HistoryTests {
     static bool Linked(string path){return Directory.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0;}
     static string Folder(string p,string child){return Directory.CreateDirectory(Path.Combine(p,child)).FullName;}
     public static void Run(){
-        string root=Folder(Directory.GetCurrentDirectory(),"ht-"+Guid.NewGuid().ToString("N").Substring(0,12));
+        string root=Folder(Directory.GetCurrentDirectory(),"h"+Guid.NewGuid().ToString("N").Substring(0,8));
         SessionIndex.CheckProjectFixtures(root,Assert);
         SessionIndex.CheckCompression(root,Assert);
         SessionIndex.CheckTokenUsage(root,Assert);
@@ -24,15 +24,14 @@ internal static class HistoryTests {
             int created=SharedHistory.Mount(otherUser,fresh);
             Assert(created==3&&Linked(Path.Combine(otherUser,"sessions"))&&Linked(Path.Combine(otherUser,"archived_sessions")),
                 "first switch initializes both shared folders on a new computer");
-            var empty=SessionIndex.InspectForSwitch(otherUser,fresh,null,null,true,()=>false);
-            Assert(empty.Verified&&empty.Expected==0&&empty.Projects.Total==0&&
+            Assert(SharedHistory.IndexRoot(otherUser,fresh)==fresh&&
                 !File.Exists(Path.Combine(otherUser,".codex-global-state.json")),"new account without a history index gets no invented projects");
         }finally{SharedHistory.Detach(otherUser,fresh);}
         string damaged=Folder(root,"有历史无文件夹");
         File.WriteAllText(Path.Combine(damaged,"state_5.sqlite"),"fixture");
         Assert(Refused(()=>SharedHistory.Mount(otherUser,damaged))&&!Directory.Exists(Path.Combine(damaged,"sessions")),
             "existing history with a lost session folder is never treated as a fresh installation");
-        string home=Folder(root,"original fixture"),managed=Folder(root,"资料 01"),alternate=Folder(root,"other");
+        string home=Folder(root,"原 A"),managed=Folder(root,"资料 01"),alternate=Folder(root,"other");
         string s=Path.Combine(managed,"sessions"),a=Path.Combine(managed,"archived_sessions");
         Assert(Refused(()=>SharedHistory.Ensure(managed,home))&&!Directory.EnumerateFileSystemEntries(home).Any(),"missing default sessions safely rejected");
         string marker=Path.Combine(Folder(home,"sessions"),"history-test.txt");
@@ -65,7 +64,7 @@ internal static class HistoryTests {
         string local=Path.Combine(Folder(managed,"sessions"),"private.txt");
         File.WriteAllText(local,"local");
         Assert(Refused(()=>SharedHistory.Check(managed,home))&&File.ReadAllText(local)=="local","nonempty local sessions preserved");
-        managed=Folder(root,"managed 02");s=Folder(managed,"sessions");a=Folder(managed,"archived_sessions");
+        managed=Folder(root,"账 B");s=Folder(managed,"sessions");a=Folder(managed,"archived_sessions");
         string cfg=Path.Combine(managed,"config.toml");
         File.WriteAllText(cfg,"  \"sqlite_home\" = 'explicit'\n");
         Assert(Refused(()=>SharedHistory.Check(managed,home))&&!Linked(s),"custom sqlite_home rejected");
@@ -73,9 +72,7 @@ internal static class HistoryTests {
         SharedHistory.Ensure(managed,home);
         try{
             SessionIndex.CheckFixture(managed,home,Assert);
-            var audit=SessionIndex.InspectForSwitch(managed,home,null,null,false,()=>false);
-            Assert(!audit.Verified&&audit.Empty==2&&audit.UnconfirmedFiles==1&&!audit.Projects.Enabled,
-                   "read-only audit flags empty previews and mismatched task files without starting a server");
+            Assert(SharedHistory.IndexRoot(managed,home)==home,"use only previously verified shared paths");
             Assert(Linked(s)&&Linked(a)&&File.ReadAllText(Path.Combine(a,"old.txt"))=="synthetic archive","empty managed directories linked, including archive");
             File.WriteAllText(cfg,"sqlite_home = 'override'\n");
         }finally{SharedHistory.Detach(managed,home);}
@@ -89,15 +86,15 @@ internal static partial class SessionIndex {
     internal const string ZId="aaf3e6fa-baa0-47fd-8f87-e5daf0df7c38";
     internal const string ZData="KLUv/aDDSgIAtAQAkokdHHAlbgMwsNLqvERIn1vk2tH/P2NtjOqMS9WHq4jN2oKm+RHTo1cptn3K8Ecb6/RUZZFVJ20R7+dMuak8ZUf/XHORB5C15Z8bBBYrh3VJUFQYy0C5igEa7gDQrYIS6+7piZxJz9uA5ZSfX6uAShZhVn66KkufCQoAJv8omW26KBoBCA+EgjvDasdyi1R4eGopKcBmRQAACGUBAL/KDoQ=";
     internal static void CheckCompression(string root,Action<bool,string> verify){
-        var folder=TestDir(root,"全新用户 帐号 A");
+        var folder=TestDir(root,"新 A");
         var day=TestDir(folder,@"sessions\2026\01\03");
         string path=Path.Combine(day,"rollout-2026-01-03T08-02-01-"+ZId+".jsonl");
         var bytes=Convert.FromBase64String(ZData);
         File.WriteAllBytes(path+".zst",bytes);
         verify(Resolve(folder,folder,ZId,path)==path&&Resolve(folder,folder,ZId,path+".zst")==path&&
             !File.Exists(path),"read a compressed rollout from a logical or physical path without extracting it");
-        verify(Resolve(folder,folder,ZId,path,true)==null&&FreshIds(folder,new DateTime(2026,1,4)).Single()==ZId,
-            "compressed rollouts keep account scope and participate in fresh-file detection");
+        verify(Resolve(folder,folder,ZId,path,true)==null,
+            "compressed rollouts keep account scope");
         var branch=path.Replace(".jsonl","_"+Guid.NewGuid()+".jsonl");
         verify(Resolve(folder,folder,ZId,branch)==null,"a sibling ID never selects another compressed rollout");
         File.WriteAllText(path,"partial");
@@ -113,6 +110,21 @@ internal static partial class SessionIndex {
     internal static void CheckOfficial(Action<bool,string> verify){
         var cli=Official.Find();
         var root=Path.GetFullPath("hq-"+Guid.NewGuid().ToString("N").Substring(0,8));
+        var privateHome=TestDir(root,"isolated");
+        string privateIndex=Path.Combine(privateHome,"state_5.sqlite");
+        string privateProject=Path.Combine(privateHome,DesktopJson);
+        string privateSession=Path.Combine(TestDir(privateHome,"sessions"),"keep.jsonl");
+        File.WriteAllText(Path.Combine(privateHome,"config.toml"),"cli_auth_credentials_store = \"file\"\n");
+        File.WriteAllText(privateIndex,"unchanged index");File.WriteAllText(privateProject,"{}");File.WriteAllText(privateSession,"keep");
+        var privateFiles=new[]{privateIndex,privateProject,privateSession};
+        var saved=privateFiles.Select(File.GetLastWriteTimeUtc).ToArray();
+        using(var isolated=new Bridge(cli,privateHome,System.Threading.CancellationToken.None,HomeMode.Existing)){
+            var identity=isolated.Call("account/read",new{refreshToken=false},12);
+            verify(identity.ContainsKey("account")&&Json.Val(identity,"account")==null,"signed identity check runs in the isolated profile without a saved login");
+        }
+        verify(privateFiles.Select(File.GetLastWriteTimeUtc).SequenceEqual(saved)&&File.ReadAllText(privateIndex)=="unchanged index"&&
+            File.ReadAllText(privateProject)=="{}"&&File.ReadAllText(privateSession)=="keep"&&Directory.Exists(Path.Combine(privateHome,"quotadesk-cli")),
+            "signed CLI identity check cannot initialize or overwrite the private desktop index, projects or sessions");
         var source=Path.Combine(root,"A");var target=Path.Combine(root,"B");
         var original=Path.Combine(root,"shared");var homes=new[]{source,target};
         var stamp=DateTime.UtcNow.AddSeconds(-30);
@@ -149,11 +161,9 @@ internal static partial class SessionIndex {
                     Indexed(initial,ids,false).SetEquals(new[]{ids[0]}),"scan sees both tasks while the indexed view drops the new one");
             }
             var before=HistoryDigest(original);
-            var result=InspectForSwitch(target,original,ids[1],source,false,()=>false);
-            verify(!result.Verified&&result.Empty==1&&result.Missing.Count==0&&result.UnconfirmedFiles==0,
-                "an empty preview is reported without guessing or rewriting it");
-            verify(!result.Diagnostic.Contains(ids[1])&&!result.Diagnostic.Contains(root)&&!result.Summary.Contains(ids[1]),
-                "diagnostics contain no title, path or task ID");
+            var host=new ReadOnlyDesktop();
+            host.Switch(target,original,original);
+            verify(Recent(original,false,8).Any(t=>t.Id==ids[1]&&t.Empty),"an empty preview stays empty during switching");
             verify(HistoryDigest(original)==before&&!ReadyToDetach(original,source),"switch leaves the original index and linked paths intact");
             verify(!File.Exists(Path.Combine(target,DesktopJson))&&!File.Exists(Path.Combine(target,DesktopState)),
                 "strict switch does not create sidebar files");
@@ -196,8 +206,7 @@ internal static partial class SessionIndex {
             Sql(db,"INSERT INTO threads VALUES(?1,?2,0,'keep')",null,id,@"\\?\"+Path.Combine(profile,name));
             Sql(db,"INSERT INTO threads VALUES(?1,?2,0,'skip')",null,wrong,Path.Combine(profile,invalid));
             var before=HistoryDigest(original);
-            var audit=InspectForSwitch(profile,original,id,null,false,()=>false);
-            verify(!audit.Verified&&audit.UnconfirmedFiles==1&&audit.Missing.Count==0,"invalid file metadata never passes the task check");
+            verify(VerifiedFile(original,profile,wrong,Path.Combine(profile,invalid))==null,"invalid file metadata never passes the task check");
             string path="",title="",bad="";
             Sql(db,"SELECT rollout_path,title FROM threads WHERE id=?1",s=>{path=Text(s,0);title=Text(s,1);},id);
             Sql(db,"SELECT rollout_path FROM threads WHERE id=?1",s=>bad=Text(s,0),wrong);
@@ -208,7 +217,7 @@ internal static partial class SessionIndex {
             Sql(db,"UPDATE threads SET archived=1",null);
             verify(!ReadyToDetach(original,profile)&&!LocalProfiles.TryDetachHistory(profile,original)&&
                 File.Exists(Path.Combine(profile,name)),"archived references also protect the junction");
-            Profiles.Retire(profile,false);
+            Profiles.Retire(profile);
             verify(Profiles.Retired(profile)&&File.Exists(Path.Combine(profile,name)),
                 "a removed account can leave the original session path usable without renaming its parent");
             Sql(db,"UPDATE threads SET archived=0",null);
@@ -225,18 +234,8 @@ internal static partial class SessionIndex {
             Sql(db,"ALTER TABLE threads ADD COLUMN thread_source TEXT DEFAULT 'user'",null);
             Sql(db,"ALTER TABLE threads ADD COLUMN updated_at INTEGER DEFAULT 1",null);
             var stamp=HistoryDigest(original);
-            var pending=InspectForSwitch(profile,original,id,null,false,()=>false);
-            verify(pending.Empty==2&&HistoryDigest(original)==stamp,"even an available first message is never copied into a preview");
-            string extra=Guid.NewGuid().ToString();
-            string extraFile=Path.Combine(original,folder+"rollout-2031-01-12T15-00-00-"+extra+".jsonl");
-            var today=new DateTime(2031,1,12);
-            string head="{\"type\":\"session_meta\",\"payload\":{\"id\":\""+extra+"\",\"source\":\"vscode\",\"thread_source\":\"user\",\"title\":\""+new string('A',320000)+"\"}}\n";
-            File.WriteAllText(extraFile,head);
-            verify(Absent(original,FreshIds(original,today)).SetEquals(new[]{extra}),"large fresh metadata identifies a missing row outside both lists");
-            File.WriteAllText(extraFile,head.Replace("\"user\"","\"subagent\""));
-            verify(!FreshIds(original,today).Contains(extra),"fresh scan excludes subagents");
-            File.WriteAllText(extraFile,head.Substring(0,2048));
-            verify(!FreshIds(original,today).Contains(extra),"partial header does not supply a task ID");
+            verify(Recent(original,false,8).Count(t=>t.Empty)==2&&HistoryDigest(original)==stamp,
+                "even an available first message is never copied into a preview");
         }finally{sqlite3_close(db);}
     }
 

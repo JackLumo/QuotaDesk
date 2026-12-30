@@ -17,6 +17,9 @@
 | --- | --- |
 | [app/Desk.xaml](../../app/Desk.xaml) | WPF の画面レイアウトとスタイル |
 | [app/Desk.cs](../../app/Desk.cs) | 起動、アカウント操作、照会の制御 |
+| [app/AppTray.cs](../../app/AppTray.cs) | 通知領域のアイコン、ウィンドウ、メニュー、終了処理を管理。 |
+| [app/Uninstall.cs](../../app/Uninstall.cs) | 実行中の EXE を検証して削除を準備。 |
+| [app/Uninstall.ps1](../../app/Uninstall.ps1) | 終了後に検証済みの EXE だけを削除する埋め込みコマンド。 |
 | [app/Views.cs](../../app/Views.cs) | 一覧、カード、絞り込み、詳細画面 |
 | [app/Sky.cs](../../app/Sky.cs) | 画像の読み込みとウィンドウ照合 |
 
@@ -43,17 +46,17 @@
 | [app/Desktop.cs](../../app/Desktop.cs) | プロセスの身元と起動時刻の確認 |
 | [app/Switch.cs](../../app/Switch.cs) | 切り替え処理と失敗時の復旧 |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | Windows クライアントの検出と起動 |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | 最前面のウィンドウを確認して通常終了を要求し、キャンセルや時間切れに対応します。 |
-| [app/SharedHistory.cs](../../app/SharedHistory.cs) | 履歴フォルダーの接続と解除 |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | 通常終了を要求し、強制終了前に対象を再確認。待機中はキャンセル可能。 |
+| [app/SharedHistory.cs](../../app/SharedHistory.cs) | 履歴のパスを確認し、明示的な操作で未使用の旧リンクを解除。 |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 共有索引を読み取り専用で開き、パスとヘッダーを確認します。 |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | 最近のタスクと不足しているファイルやプレビューを確認します。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 要求時にローカルタスクを表示し、アカウントや会話内容を含まない診断情報を作成します。 |
 | [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | ローカルプロジェクトとテキストキャッシュの読み取り。 |
 | [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | タスク検索とキャッシュの表示。 |
 | [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | 圧縮した会話をメモリ内で展開。 |
-| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | 起動前後にプロジェクト ID、フォルダー、所属情報を確認します。 |
-| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | 競合を検出し、変更項目をバックアップして設定を補います。 |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | ローカル記録を確認し、参照中のジャンクションを保護します。 |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | プロジェクト ID、パス、会話の所属を読み取り。 |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | SQLite と旧 JSON のプロジェクト設定を読み取り。 |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | 履歴を確認し、参照中のリンクを保護。 |
 
 ## ビルドと画像
 
@@ -77,6 +80,8 @@
 | [qa/tokentests.cs](../../qa/tokentests.cs) | 集計、帰属、圧縮、料金の検証。 |
 | [qa/uitests.cs](../../qa/uitests.cs) | 画面、同期、タイマーのテスト |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | 切り替えと復旧のテスト |
+| [qa/removaltests.cs](../../qa/removaltests.cs) | オフライン削除、本人確認、データ保護を検証。 |
+| [qa/traytests.cs](../../qa/traytests.cs) | 通知アイコンとテスト用 EXE の自己削除を検証。 |
 | [qa/closetests.cs](../../qa/closetests.cs) | プロセス終了の検証 |
 | [qa/historytests.cs](../../qa/historytests.cs) | 履歴共有の検証 |
 | [qa/sidebartests.cs](../../qa/sidebartests.cs) | 共有索引、プロジェクトの所属、手動のピンを比較します。 |

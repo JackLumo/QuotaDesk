@@ -8,15 +8,19 @@
 
 Gerenciador de cotas do Codex para Windows. Acompanhe o saldo de várias contas nas janelas de 5 horas e 7 dias, os horários de renovação, as datas do Plus e os créditos de redefinição.
 
-**[Baixar para Windows · 1.10.0 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.10.0/QuotaDesk-1.10.0-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.10.0)
+**[Baixar para Windows · 1.11.0 (ZIP)](https://github.com/JackLumo/QuotaDesk/releases/download/v1.11.0/QuotaDesk-1.11.0-Windows.zip)** · [SHA-256](https://github.com/JackLumo/QuotaDesk/releases/tag/v1.11.0)
 
 [Guia de uso](./GUIDE.md) · [Segurança e privacidade](./SECURITY.md) · [Guia de arquivos](./FILES.md) · [Contato](#contato-e-sugestões)
 
 Você precisa do Codex da Microsoft Store, da CLI do Codex com assinatura oficial e do .NET Framework 4.8. O compartilhamento de histórico exige NTFS. A interface está em chinês simplificado. O guia explica os botões em português. Este projeto é independente da OpenAI.
 
-**O executável não tem assinatura digital.** Confira o SHA-256 do ZIP na página da versão. Feche a versão anterior do QuotaDesk, extraia o arquivo e execute `QuotaDesk-1.10.0.exe`. Selecione **添加账号** para autorizar sua conta no site oficial.
+**O executável não tem assinatura digital.** Confira o SHA-256 do ZIP na página da versão. Feche a versão anterior do QuotaDesk, extraia o arquivo e execute `QuotaDesk-1.11.0.exe`. Selecione **添加账号** para autorizar sua conta no site oficial.
 
-> **Salve o trabalho e aguarde o fim das tarefas.** Se solicitado, use Ctrl+Q no ChatGPT ou saia pela bandeja do sistema. A troca é cancelada se o tempo se esgotar. Continuar uma conversa pode enviar o contexto anterior pela nova conta. Só use contas que possam compartilhar o histórico.
+> **Salve seu trabalho e aguarde a conclusão das tarefas. O QuotaDesk solicita o encerramento normal do Codex. Após seis segundos, pode confirmar novamente a identidade do processo principal e forçar seu encerramento. Alterações não salvas podem ser perdidas. Você pode cancelar durante a espera.**
+
+O **X** oculta o QuotaDesk na bandeja. Clique no ícone ou execute o EXE de novo para restaurar a janela. Para sair, clique com o botão direito no ícone ou use o logotipo no canto superior esquerdo e escolha **退出额度管家**.
+
+Escolha **仅卸载此 EXE…** no menu da bandeja ou do logotipo e confira o caminho. Ao sair, só esse EXE será excluído. Outras cópias, downloads, atalhos, contas e conversas permanecem.
 
 A sincronização local vem ativada e atualiza a conta identificada sem tráfego adicional. A atualização automática pela internet vem desativada. Ao adicionar uma conta ou concluir uma troca, o aplicativo consulta a conta de destino uma vez.
 
@@ -24,13 +28,13 @@ A sincronização local vem ativada e atualiza a conta identificada sem tráfego
 
 [Exibição em cartões](../cards.png) · [Detalhes da conta](../detail.png)
 
-**Novidades da versão 1.10.0**　A troca preserva os projetos e as sessões locais sem criar projetos nem copiar conversas. Pesquise o histórico compactado em **本机任务** e escolha várias contas em [Token 统计](../token-usage.png) para estimar o custo da API em dólares. [Atualização e remoção](./GUIDE.md#atualização-e-remoção)
+**1.11.0**　Remova contas da lista offline, mantenha o QuotaDesk na bandeja e desinstale apenas o EXE em execução. A troca preserva projetos, conversas e itens fixados.
 
 ## Compilação e testes
 
 Execute os comandos no Windows PowerShell na raiz do repositório. O executável será gerado em `app\QuotaDesk（额度管家）.exe`. Os testes usam perfis simulados e não cobrem a troca completa entre contas reais.
 
-A compilação verifica os pacotes do NuGet com SHA-256 e incorpora as bibliotecas ao EXE. **QuotaDesk-1.10.0-source.zip** inclui os pacotes para compilar offline.
+A compilação verifica os pacotes do NuGet com SHA-256 e incorpora as bibliotecas ao EXE. **QuotaDesk-1.11.0-source.zip** inclui os pacotes para compilar offline.
 
 ```powershell
 powershell.exe -NoProfile -File .\app\build.ps1

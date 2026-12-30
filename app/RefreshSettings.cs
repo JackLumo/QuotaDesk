@@ -77,12 +77,18 @@ internal sealed partial class Desk {
         autoTimer.Start();
     }
     void OnRefreshTick(){
-        if(interval==0||closing||busy||confirming||detailAccount!=null||tasksOpen||tokensOpen||real.Count==0||
+        if(interval==0||closing||busy||uninstalling||confirming||detailAccount!=null||tasksOpen||tokensOpen||real.Count==0||
            ComponentDispatcher.IsThreadModal||Get<ComboBox>("AutoRefresh").IsDropDownOpen||
            Get<ComboBox>("Filter").IsDropDownOpen)return;
         Run(real.ToList(),false,"定时刷新");
     }
+#if QA
+    internal Func<string,string,MessageBoxResult> TestConfirm;
+#endif
     MessageBoxResult Confirm(string message,string title,MessageBoxButton buttons,MessageBoxImage image,MessageBoxResult initial=MessageBoxResult.None){
+#if QA
+        if(TestConfirm!=null)return TestConfirm(title,message);
+#endif
         confirming=true;
         try{return MessageBox.Show(Win,message,title,buttons,image,initial);}
         finally{confirming=false;}

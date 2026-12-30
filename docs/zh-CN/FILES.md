@@ -19,6 +19,9 @@
 | --- | --- |
 | [app/Desk.xaml](../../app/Desk.xaml) | 定义 WPF 主窗口、控件布局和样式。 |
 | [app/Desk.cs](../../app/Desk.cs) | 启动程序，调度账号加载、添加、查询、切换和移除操作。 |
+| [app/AppTray.cs](../../app/AppTray.cs) | 创建和恢复托盘图标，管理窗口收起、唤醒、退出和卸载确认。 |
+| [app/Uninstall.cs](../../app/Uninstall.cs) | 校验当前 EXE 路径和内容，启动卸载并等待准备确认。 |
+| [app/Uninstall.ps1](../../app/Uninstall.ps1) | 内嵌命令，核对原进程退出和文件内容，只删除当前 EXE。 |
 | [app/Views.cs](../../app/Views.cs) | 绘制列表和卡片，处理排序、筛选、复制邮箱及账号详情弹窗。 |
 | [app/Sky.cs](../../app/Sky.cs) | 加载图标和背景，设置视图模式，识别并标记当前窗口。 |
 
@@ -45,17 +48,17 @@
 | [app/Desktop.cs](../../app/Desktop.cs) | 读取配置的进程标记，核对进程编号、启动时间和程序签名。 |
 | [app/Switch.cs](../../app/Switch.cs) | 检查目标账号，协调关闭旧客户端、启动目标配置和失败恢复。 |
 | [app/WindowsHost.cs](../../app/WindowsHost.cs) | 定位 Windows 客户端，判断窗口归属，执行关闭与启动操作。 |
-| [app/AutoClose.cs](../../app/AutoClose.cs) | 校验焦点后请求正常退出，支持手动退出、取消与超时停止。 |
-| [app/SharedHistory.cs](../../app/SharedHistory.cs) | 检查共享历史路径，建立或断开本机会话目录联接。 |
+| [app/AutoClose.cs](../../app/AutoClose.cs) | 优先正常退出，支持取消，超时复核后强制关闭原主进程。 |
+| [app/SharedHistory.cs](../../app/SharedHistory.cs) | 验证历史路径。仅按用户独立请求断开无引用的旧联接。 |
 | [app/SessionIndex.cs](../../app/SessionIndex.cs) | 只读核对共享索引、会话路径和文件头。 |
 | [app/TaskHistory.cs](../../app/TaskHistory.cs) | 读取近期任务并检查文件和预览是否存在。 |
 | [app/CompressedHistory.cs](../../app/CompressedHistory.cs) | 从 EXE 加载固定版本的 Zstandard 解压库，在内存中解压。 |
 | [app/LocalLibrary.cs](../../app/LocalLibrary.cs) | 合并已核实的本机项目和归属，只读选中对话的本机文字。 |
 | [app/LibraryPanel.cs](../../app/LibraryPanel.cs) | 搜索、分页、筛选本机任务，按需阅读缓存。 |
 | [app/TaskPanel.cs](../../app/TaskPanel.cs) | 按需列出本机任务，生成不含账号和任务内容的核对结果。 |
-| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | 核对项目编号、目录和聊天归属，并在启动后复查。 |
-| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | 读写项目相关的桌面设置，备份变更字段，遇到冲突时保留原值。 |
-| [app/Sidebar.cs](../../app/Sidebar.cs) | 核对切换前后的本机记录，保护仍被引用的目录联接。 |
+| [app/ProjectHistory.cs](../../app/ProjectHistory.cs) | 只读核对本机项目编号、目录和聊天归属。 |
+| [app/ProjectSettings.cs](../../app/ProjectSettings.cs) | 只读解析桌面项目设置，兼容 SQLite 和旧版 JSON。 |
+| [app/Sidebar.cs](../../app/Sidebar.cs) | 识别空历史，保护仍被引用的目录联接。 |
 
 ## 构建与视觉资源
 
@@ -76,6 +79,8 @@
 | --- | --- |
 | [qa/check.ps1](../../qa/check.ps1) | 编译并运行测试程序，检查编译和测试退出状态。 |
 | [qa/test.cs](../../qa/test.cs) | 测试入口，检查额度解析、旧版缓存、订阅日期和错误判断。 |
+| [qa/removaltests.cs](../../qa/removaltests.cs) | 测试离线移除、授权不符、取消及保留历史。 |
+| [qa/traytests.cs](../../qa/traytests.cs) | 测试真实托盘图标、收起和恢复、测试副本自卸载。 |
 | [qa/uitests.cs](../../qa/uitests.cs) | 检查弹窗、额度点击区域、窗口标记、本地事件和定时刷新。 |
 | [qa/switchtests.cs](../../qa/switchtests.cs) | 模拟账号切换，检查身份核对、取消和失败恢复。 |
 | [qa/closetests.cs](../../qa/closetests.cs) | 用临时进程验证客户端关闭、等待和进程身份保护。 |
